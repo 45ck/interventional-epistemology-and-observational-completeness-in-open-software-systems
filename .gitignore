@@ -1,0 +1,8 @@
+.DS_Store
+.blood/
+states/
+*.olean
+*.ilean
+*.trace
+Frontier_TTrace_*
+observatory

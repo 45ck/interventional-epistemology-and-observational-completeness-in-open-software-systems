@@ -1,0 +1,65 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:Method .
+obs:Method
+    dcterms:title "How to search for distinctions before anyone can name them"@en ;
+    obs:argument (obs:Primitives obs:Frontier obs:Distinguishability obs:Raw
+                  obs:Deletion obs:Recoverable obs:Capacity obs:Countermodel) .
+
+obs:Primitives
+    rdfs:label "What must be supplied"@en ;
+    rdfs:comment """We start with an equality test on readings, a way to align repeated observations of the same case, an initial reference to an instrument, and a rule for obtaining a response and further references. The optional second source supplies finite aligned bit strings. These commitments are themselves a vocabulary. They let us discover a distinction without first specifying what it means. Even a bit stream assumes some choice of instrument, timing and encoding."""@en .
+
+obs:Frontier
+    rdfs:label "Discover instruments by following references"@en ;
+    obs:requires "The graph is fixed for the run. A response gives every outgoing reference from that instrument and no spurious references. Each successful inspection uses a previously pending reference."@en ;
+    obs:rule """Initially known = {seed} and visited = ∅. Inspect a member of known ∖ visited, add its outgoing references to known and add it to visited. A repeated reading can expose a new instrument. Always process the references, even when the reading has zero immediate information gain."""@en ;
+    obs:proof """Every discovered node is reachable by induction on inspections. At closure every known node has been visited. The seed is then visited, and every edge out of a visited node leads to another visited node. Induction on path length gives the reverse inclusion. For a finite reachable set each inspection consumes a fresh node. This bounds the number of visits, while eventual scheduling and successful responses remain separate premises."""@en ;
+    obs:theorem "Boundary.invariant", "Boundary.closure_iff", "Boundary.visit_bound", "Boundary.finite_completion" ;
+    obs:source "proofs/Boundary.lean", "temporal/Frontier.tla" ;
+    dcterms:references obs:NewActions, obs:Frontiers, obs:LinkTraversal .
+
+obs:Distinguishability
+    rdfs:label "Find evidence of an unnamed gap"@en ;
+    obs:definition """Write x ≡ y when the currently accessible profile is equal on cases x and y. A new reading strictly refines the partition precisely when it differs on some currently tied pair. This procedure needs no target names. If an independent decision is supplied and differs on a tied pair, the current profile is insufficient for that decision. Equal decisions on tied pairs do not establish that every case is distinguishable."""@en ;
+    obs:proof """Any decoder maps identical inputs to identical answers. Conversely, if the decision is constant on every equivalence class, assign that answer to the common profile of the class. This gives a mathematical decoder on realised profiles. Neither a practical computation for infinite sets nor a causal explanation follows."""@en ;
+    obs:theorem "Boundary.decodes_iff", "Boundary.decision_iff", "Frames.decoder_iff" .
+
+obs:Raw
+    rdfs:label "Expand the vocabulary with anonymous coordinates"@en ;
+    obs:requires """A second instrument provides frames aligned by case. The meaning and usefulness of each position may be unknown. The presence of the instrument, its alignment and its bit resolution are assumptions."""@en ;
+    obs:definition """Let B(x) be the existing profile and F(x) the raw frame. For each x,y with B(x)=B(y) and F(x)≠F(y), form D(x,y) = { i | F(x)[i]≠F(y)[i] }. Retaining K preserves the full combined profile precisely when K intersects every such D. Failing to intersect a set loses that pair. Hitting every set preserves all separations."""@en ;
+    obs:theorem "Frames.determines_iff_hits", "Frames.full_frame_iff_hits", "Frames.cube_iff" ;
+    obs:source "proofs/Frames.lean" .
+
+obs:Deletion
+    rdfs:label "Construct a small, auditable basis"@en ;
+    obs:rule """Start with all offsets. Try deleting each in increasing order. Keep it if a pair agrees on the linked readings and every other remaining bit but differs here. Emit that witness pair. After reduction, independently compare retained equality against complete frame equality on every linked tie."""@en ;
+    obs:proof """Each accepted deletion preserves agreement on the original combined profile. A rejection remains justified after later deletions because its witness still agrees on every other remaining offset. Hence no single surviving coordinate can be deleted. This establishes inclusion minimality conditional on the retained link profile."""@en ;
+    obs:limitation """Several bases can exist. Deletion order can change the size. For cases 000, 101 and 110, all three pairs of coordinates distinguish the cases, so more than one basis works. The general algorithm makes no minimum-cardinality claim. A lower bound follows separately if a collection of target-changing pairs has disjoint sets of separating coordinates. Each such pair must consume a different coordinate."""@en ;
+    obs:theorem "Frames.deletion_iff", "Frames.minimal_iff", "Frames.packing_bound",
+                "Expansion.preserves", "Expansion.persists" ;
+    obs:source "proofs/Frames.lean", "proofs/Expansion.lean" .
+
+obs:Recoverable
+    rdfs:label "What if nobody has even asked the question?"@en ;
+    obs:statement """For a stipulated set of worlds W, every Boolean question on W is determined by the combined readings if and only if the combined profile is injective on W. The proof quantifies over predicates. It never enumerates a language of questions."""@en ;
+    obs:proof """If two cases x and y collide, the predicate 'is exactly x' separates them. If no cases collide, equality of profiles implies equality of cases, hence agreement on any predicate. For N finite cases and c realised profiles, exactly 2^c of the 2^N Boolean labellings are recoverable. Choose one truth value per profile. This count gives no probability that any rule is useful."""@en ;
+    obs:example """In the isolated example c=8 and N=16. Exactly 256 of 65,536 Boolean labellings admit a decoder. After adding the independent frames, c=16 and all 65,536 do. The result says nothing about a seventeenth case."""@en ;
+    obs:theorem "Boundary.universal_iff", "Expansion.all_questions", "Expansion.trial" .
+
+obs:Capacity
+    rdfs:label "Measure how much more information is necessary"@en ;
+    obs:proof """Take the largest tied class, of size m. Any additional measurement separating every case must have at least m possible outputs on this class. A binary code of length k has 2^k possible values, so k ≥ ceil(log₂ m). Arbitrary encodings could number members within each class and reuse the codes between classes. Physical sensors may require more readings or may make separation impossible. The bound is for full case separation."""@en ;
+    obs:theorem "Expansion.extra_capacity" ;
+    obs:implementation "Report.extra_bits_lower_bound computes the bit length of m − 1. All inputs have at least one case."@en .
+
+obs:Countermodel
+    rdfs:label "Why a universal stopping certificate is impossible"@en ;
+    obs:proof """For any nonempty W, form W × {0,1}. Every old reading ignores the second coordinate. Give the two copies identical available instruments, referrals, clocks, messages and intervention responses. For each case x the two copies produce the same transcript. A terminating adaptive policy makes the same choice after identical prefixes and returns the same answer in both copies. It cannot predict the additional coordinate correctly in both."""@en ;
+    obs:scopeLimit """Lean formalises adaptive decision trees for stable readings over a fixed set of accessible probes. The following extension is a mathematical argument. Fix the random choices of every communicating agent and regard the joint query and message schedule as part of the transcript. If the worlds still give identical responses, the same induction applies. Under equal priors on the two copies any forced binary guess averages one half correct. New independent evidence changes the premise."""@en ;
+    obs:theorem "Boundary.adaptive_agreement", "Boundary.adaptive_obstruction", "Boundary.fresh_coordinate", "Boundary.omitted_link" ;
+    dcterms:references obs:Awareness, obs:SequentialExperiments .

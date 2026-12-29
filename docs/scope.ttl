@@ -1,0 +1,47 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:Scope .
+obs:Scope
+    dcterms:title "From a synthetic panel to a software system"@en ;
+    obs:sections (obs:Receipt obs:EvidenceRoles obs:Route obs:Time obs:Statistics obs:Risks) .
+
+obs:Receipt
+    rdfs:label "A service returns success while a second route changes the outcome"@en ;
+    rdfs:comment """Consider a service that records a reservation. Its UI, API, database and worker all agree that the seat is free. A staff member can allocate the seat offline. A later independent occupancy record differs between two apparently identical application histories. The pair establishes missing information before anyone has named an offline allocation. The record may identify a symptom more easily than its cause."""@en ;
+    obs:designLesson """Collect observations available before the next assignment separately from evidence that arrived after it. A later outcome can reveal a blind spot without being usable at the decision point. A proposed extra measurement must be available in time, under the relevant operating conditions."""@en .
+
+obs:EvidenceRoles
+    rdfs:label "A proposed division of work for an agent swarm"@en ;
+    obs:roles (
+      [ obs:role "Receiver" ; obs:returns "Independent records of actual effects together with independently expected obligations. Effects alone leave non-deliveries invisible."@en ]
+      [ obs:role "Application" ; obs:returns "Enabled interactions and references from UI actions, service contracts, queues, recovery operations and providers."@en ]
+      [ obs:role "Measurement" ; obs:returns "Aligned observations, their resolution and timing, missing feeds and the basis of any identity joins."@en ]
+      [ obs:role "Experiment" ; obs:returns "Permitted pairs of interventions that would expose differences between competing explanations, with prerequisites and side effects."@en ]
+      [ obs:role "Verification" ; obs:returns "Witnesses for lost distinctions, a coverage certificate under named assumptions, or an explicit unresolved pair."@en ]
+    ) ;
+    obs:scopeLimit """Separate sources can expose common omissions. Adding more agents to a shared feed cannot make hidden evidence appear. The research used separate workstreams for proofs, temporal modelling and prior art. The shipped program is deterministic and has no agent service, production connectors or authorisation to collect live data."""@en .
+
+obs:Route
+    rdfs:label "How an independently justified boundary could support a larger proof"@en ;
+    obs:argument """Choose the effects or populations to cover. For each one, justify that every allowed way it can happen crosses an observed point. Show that each crossing causes a faithful record. Link the record to a reachable instrument, and prove that its representation preserves all relevant distinctions. Compose these obligations along an arbitrary execution. A complete inventory of in-app calls cannot establish the first obligation for physical handoffs or other applications."""@en ;
+    obs:designLesson """Look for ways to disprove each step. Try alternate writers, manual work, imported data, rollback, stale caches, recovery after an outage, loss of acknowledgement, screen readers and recipients outside the signed-in population. Compare observed and independently expected outcomes in both directions. Reopen coverage claims when any route or interpretation changes."""@en .
+
+obs:Time
+    rdfs:label "What the static abstraction omits"@en ;
+    obs:scopeLimit """Trial identifiers indicate position. They cannot identify causes. The program assumes stable responses, aligned case identities and faithful supplied readings. It cannot detect an unreported reference by introspecting a list that omits it. It has no model of latency, probability, adversarial reporting, policy authority or human understanding. A changing service needs time-indexed cases, explicit scheduler choices, bounds or invariants, and separate progress obligations. An instrument that changes the process needs an intervention model."""@en ;
+    dcterms:references obs:CausalRecovery, obs:SequentialExperiments, obs:TestChoice .
+
+obs:Statistics
+    rdfs:label "What zero observed omissions can bound"@en ;
+    obs:requires """Freeze the discovery procedure and sampling plan first. Suppose the audit has an independent and accurate way to tell whether each sampled case contains any missed distinction, and cases are independent draws from one unchanged population."""@en ;
+    obs:argument """If the per-case miss probability is p, zero detected misses in n trials has probability (1 − p)^n. Inverting this probability at 0.05 yields a one-sided 95 percent upper confidence limit after zero misses of 1 − 0.05^(1/n). At n=299 the bound is just under 1 percent. This is a worked calculation. No such production observations were collected."""@en ;
+    obs:scopeLimit """The calculation bounds the rate of detectable misses under the stated conditions. It gives no count of unobserved event types. An omission invisible to the audit can have arbitrarily high prevalence. Reused discovery samples, selective stopping, dependence and changing populations require separate analysis."""@en ;
+    dcterms:references obs:Concentration, obs:RelativeError .
+
+obs:Risks
+    rdfs:label "How to falsify apparent success"@en ;
+    obs:designLesson """Introduce a previously unseen input path. Repeat with a disconnected observer, altered record order, duplicated frames, fields arriving after the cutoff, contradictory cases and an intentionally truncated run. Split by environment, time or actor before selecting features. Check that selected coordinates retain their meaning outside the original panel. A unique trial identifier, timestamp or random noise can distinguish every sample without predicting anything useful in a new case."""@en ;
+    obs:scopeLimit """The supplied trials are constructed controls. There is no held-out performance claim, causal discovery claim, statistical estimate of real systems or end-to-end production certification. The formal proof does not show that the chosen frame is an adequate description of the world."""@en .

@@ -1,0 +1,106 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:PriorArt .
+
+obs:PriorArt
+    dcterms:title "What can reveal a distinction that no agent has named?"@en ;
+    dcterms:description """A name can be missing while evidence survives. A returned handle may lead to an unfamiliar instrument. A repeatable difference between readings can reveal a new distinction before anyone understands its cause. When every permitted experiment produces identical evidence, additional agents alone cannot resolve the difference."""@en ;
+    dcterms:references obs:Awareness, obs:NewActions, obs:Frontiers,
+        obs:LinkTraversal, obs:SequentialExperiments, obs:TestChoice,
+        obs:CausalRecovery, obs:Concentration, obs:RelativeError .
+
+obs:reportedResult rdfs:label "Result or construction in the cited work"@en .
+obs:designLesson rdfs:label "How the present study uses the idea"@en .
+obs:scopeLimit rdfs:label "Where the inference stops"@en .
+
+# An absent name and an absent observation create different problems.
+
+obs:Awareness
+    dcterms:title "Reasoning About Knowledge of Unawareness"@en ;
+    dcterms:creator "Joseph Y. Halpern", "Leandro Chaves Rêgo" ;
+    dcterms:issued "2006"^^xsd:gYear ;
+    dcterms:source <https://cdn.aaai.org/KR/2006/KR06-004.pdf> ;
+    obs:reportedResult "Quantification lets an agent express that some fact escapes its awareness without specifying which fact it is."@en ;
+    obs:designLesson "Keep an unresolved existence claim separate from a named missing sensor. Conflicting independent decisions on identical readings can establish a gap before identifying its cause."@en ;
+    obs:scopeLimit "The logic supplies a language and semantics for quantification. Expressing the possibility of an omission supplies no measurement of it."@en .
+
+obs:NewActions
+    dcterms:title "MDPs with Unawareness"@en ;
+    dcterms:creator "Joseph Y. Halpern", "Nan Rong", "Ashutosh Saxena" ;
+    dcterms:issued "2010"^^xsd:gYear ;
+    dcterms:source <https://proceedings.mlr.press/r8/halpern10a.html> ;
+    obs:reportedResult "An exploration action can reveal previously unknown choices. The probability of discovery affects whether a decision maker can learn a near-optimal policy."@en ;
+    obs:designLesson "Supply the ability to request connected handles even when no agent can list the handles in advance."@en ;
+    obs:scopeLimit "The paper assumes an exploration mechanism. Its performance criterion concerns rewards. Near-optimal reward is compatible with leaving some actions undiscovered."@en .
+
+# Why closure depends on roots, links and a faithful account of available paths.
+
+obs:Frontiers
+    dcterms:title "A Frontier-Based Approach for Autonomous Exploration"@en ;
+    dcterms:creator "Brian Yamauchi" ;
+    dcterms:issued "1997"^^xsd:gYear ;
+    dcterms:source <https://www.cs.cmu.edu/~motionplanning/papers/sbp_papers/integrated2/yamauchi_frontier_explor.pdf> ;
+    obs:reportedResult "A robot chooses destinations bordering unexplored space and updates its map as it travels. Accessibility depends on paths from its starting position."@en ;
+    obs:designLesson "An intermediate instrument can expose another instrument even when its own reading duplicates an earlier one. Explore the route before discarding a duplicate reading."@en ;
+    obs:scopeLimit "The robotics experiments depend on sensing and navigation. Physical accessibility is an analogy for this study's explicit directed links."@en .
+
+obs:LinkTraversal
+    dcterms:title "SPARQL for a Web of Linked Data: Semantics and Computability (Extended Version)"@en ;
+    dcterms:creator "Olaf Hartig" ;
+    dcterms:issued "2012"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1203.1569> ;
+    obs:reportedResult "Hartig distinguishes queries over an entire Web from queries scoped by seed identifiers and a rule for following links. These choices affect computability."@en ;
+    obs:designLesson "Name the root and the link rule in every coverage claim. A new root can expose an entire component excluded from the earlier search."@en ;
+    obs:scopeLimit "An empty work queue can establish exhaustion of the reachable region under faithful traversal. The existence of a disconnected region is still compatible with the same traversal record."@en .
+
+# Selecting informative tests is a separate task from discovering test capabilities.
+
+obs:SequentialExperiments
+    dcterms:title "Gedanken-Experiments on Sequential Machines"@en ;
+    dcterms:creator "Edward F. Moore" ;
+    dcterms:issued "1956"^^xsd:gYear ;
+    dcterms:source <https://www.cs.cmu.edu/~cdm/resources/Moore1956-gedanken-experiments.pdf> ;
+    obs:reportedResult "Moore studies what external experiments on deterministic finite machines can establish about their internal states."@en ;
+    obs:designLesson "When two worlds need different decisions, seek a permitted experiment with different readings. Keep the pair as evidence of an unresolved decision if all available readings agree."@en ;
+    obs:scopeLimit "Two systems can agree on the chosen interface. Changing the interface changes which distinctions are testable."@en .
+
+obs:TestChoice
+    dcterms:title "Near-Optimal Bayesian Active Learning with Noisy Observations"@en ;
+    dcterms:creator "Daniel Golovin", "Andreas Krause", "Debajyoti Ray" ;
+    dcterms:issued "2010"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1010.3091> ;
+    obs:reportedResult "The EC2 algorithm uses test costs and a prior over hypotheses to prioritise eliminating pairs that belong to different answer classes."@en ;
+    obs:designLesson "Use a decision-relevant split to prioritise already available readings. Retain the separate obligation to examine which new handles each instrument exposes."@en ;
+    obs:scopeLimit "The bound uses the specified test and hypothesis model. Immediate separation of known pairs alone cannot value a route to an unknown test."@en .
+
+obs:CausalRecovery
+    dcterms:title "Linear Causal Disentanglement via Interventions"@en ;
+    dcterms:creator "Chandler Squires", "Anna Seigal", "Salil S. Bhate", "Caroline Uhler" ;
+    dcterms:issued "2023"^^xsd:gYear ;
+    dcterms:source <https://proceedings.mlr.press/v202/squires23a.html> ;
+    obs:reportedResult "For linear observations of a linear latent causal system, omitting an intervention on a latent variable can leave distinct models indistinguishable."@en ;
+    obs:designLesson "Record which interventions are possible before interpreting a newly observed difference as evidence of a particular internal mechanism."@en ;
+    obs:scopeLimit "The linear model's intervention conditions cannot be assumed for arbitrary software. A reading may separate cases while several causal explanations still fit."@en .
+
+# Statistical evidence for unseen outcomes requires a specified sampling process.
+
+obs:Concentration
+    dcterms:title "Concentration Inequalities for the Missing Mass and for Histogram Rule Error"@en ;
+    dcterms:creator "David McAllester", "Luis Ortiz" ;
+    dcterms:issued "2003"^^xsd:gYear ;
+    dcterms:source <https://www.jmlr.org/papers/v4/mcallester03a.html> ;
+    obs:reportedResult "For independent draws from a fixed discrete distribution, the probability mass of unseen outcomes concentrates around its expectation. The authors derive upper and lower tail bounds."@en ;
+    obs:designLesson "An audit can ask how much probability the sampling process assigns to outcomes absent from a sample. Specify the distribution, unit of observation and sampling conditions."@en ;
+    obs:scopeLimit "The number of unseen types and their importance are different quantities. An effect outside the sampling process can be consequential despite having zero selection probability."@en .
+
+obs:RelativeError
+    dcterms:title "On the Impossibility of Learning the Missing Mass"@en ;
+    dcterms:creator "Elchanan Mossel", "Mesrob I. Ohannessian" ;
+    dcterms:issued "2015"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1503.03613> ;
+    obs:reportedResult "No estimator gives the paper's distribution-free relative-error learning guarantee for missing mass over arbitrary discrete distributions."@en ;
+    obs:designLesson "Keep a statistical uncertainty statement distinct from a proof of exact coverage. A quiet run cannot certify that every outcome has appeared."@en ;
+    obs:scopeLimit "This result concerns relative error. Additive concentration and results for restricted distribution families remain possible."@en .

@@ -1,0 +1,5 @@
+Package {
+    name: "observatory"
+    version: "0.1.0"
+    entry: "observatory.main"
+}

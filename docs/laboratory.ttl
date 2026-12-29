@@ -1,0 +1,116 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:Laboratory .
+obs:Laboratory
+    dcterms:title "Reproduce the observation experiments"@en ;
+    obs:instructions (obs:Tools obs:Run obs:Input obs:Output obs:Proofs obs:Schedules obs:CheckGraph) ;
+    obs:measurements (obs:Baseline obs:Isolated obs:Linked obs:Frames obs:Xor) ;
+    obs:temporalTrials (obs:TBase obs:TGap obs:TLinked obs:TPrune obs:TOverclaim obs:TStutter) ;
+    obs:provenance "Synthetic local trials. All measurements are scoped to the supplied cases. JSON files are input data. The executable and its tests are written entirely in Blood."@en .
+
+obs:Tools
+    dcterms:title "Tools used for the recorded checks"@en ;
+    obs:tool "Blood 0.0.26, build 26b18274, standard store 33f2e756",
+             "Lean 4.19.0 with bundled Std",
+             "TLC 2026.12.16.022133",
+             "Apache Jena 5.3.0" ;
+    dcterms:references <https://github.com/anomalyco/blood>,
+        <https://lean-lang.org/doc/reference/latest/ValidatingProofs/>,
+        <https://lamport.azurewebsites.net/tla/tla.html>,
+        <https://jena.apache.org/documentation/shacl/>,
+        <https://www.w3.org/TR/turtle/> ;
+    rdfs:comment """Use each tool independently. The repository contains no compiler binaries or package dependencies. Blood needs its matching standard store. If BLOOD_DB points at another project, unset it or give this checkout a fresh store. TLC may be installed as tlc or invoked as java -cp /path/to/tla2tools.jar tlc2.TLC."""@en .
+
+obs:Run
+    dcterms:title "Run at the repository root"@en ;
+    obs:commands """blood check
+blood lint
+blood test --engine vm
+blood run --dev -- examples/isolated.json
+blood run --dev -- examples/frames.json
+blood build --dev -o observatory
+./observatory examples/baseline.json
+./observatory examples/linked.json
+./observatory examples/xor.json""" ;
+    obs:expected """The default without a file is the baseline. The test run executed nine tests with zero failures. The lint run produced zero findings. The suite includes all 64 two-bit frame tables on three cases, unknown numeric handles, cycles, tied cases, no target and malformed inputs."""@en .
+
+obs:Input
+    dcterms:title "Provide a local JSON panel"@en ;
+    obs:fields (
+      [ obs:field "seed" ; obs:meaning "Unsigned integer identifier of the initial channel."@en ]
+      [ obs:field "channels" ; obs:meaning "A nonempty array. Each entry has a unique unsigned id, a nonempty binary string signal in trial order and an array links of unsigned references. Signals have the same length N. The file represents a synthetic response service. Only visited rows supply measurements or outgoing links to the search."@en ]
+      [ obs:field "frames" ; obs:meaning "An empty array for no additional source, otherwise N binary strings of equal positive width, one per trial. Position zero is the leftmost bit. Unlike signal, a frame is a row across measurements."@en ]
+      [ obs:field "target" ; obs:meaning "An empty string for discovery without a specified decision, otherwise N binary answers in trial order. The answers are withheld from traversal and offset selection."@en ]
+    ) ;
+    obs:warning """The complete local file is available to the simulator and envelope validator. This is a test of discovery through a restricted lookup protocol. It is not a blind experiment on an inaccessible service. A dangling reference encountered during exploration is an error. Keep trial alignment stable and use modest, trusted research fixtures."""@en .
+
+obs:Output
+    dcterms:title "Read the JSON result"@en ;
+    obs:meaning """Each visit reports the inspected handle, remaining unordered pairs and count of newly encountered handles. pairs_after_links freezes the first-stage result. indispensable_offsets contains a conditional basis with a pair witnessing why each offset remains. Indices are zero-based. observation_classes and largest_class refer to the final combined profile. extra_bits_lower_bound concerns the largest tied class. unresolved_pairs counts all final ties. decision_conflicts counts only ties with different supplied targets. The first examples are returned as index pairs, or empty arrays when absent."""@en ;
+    obs:status "no_target", "determined_on_panel", "unresolved" ;
+    obs:warning """A successful process exit means an analysis was computed. Read the status and counts. With no target a zero count of target conflicts is vacuous. An unavailable input or malformed reachable measurement does not produce a valid certificate."""@en ;
+    obs:complexity """Let N be trials, R reachable instruments, H supplied instruments, E outgoing references scanned and B frame width. Linear handle lookup and validation cost up to quadratic time in H plus O(ER). Pair rescans take O(N²R²) for referral discovery and O(N²B(R+B)) for reduction and witnesses, in addition to input reading and the final audit. Large collections require indexed references, partition refinement or symbolic evidence."""@en .
+
+obs:Baseline a obs:Measurement ;
+    obs:file "examples/baseline.json" ; obs:cases 8 ; obs:inspections 4 ;
+    obs:pairsAfterLinks 0 ; obs:ties 0 ; obs:classes 8 ; obs:extraBits 0 ;
+    obs:decision "determined_on_panel" ; obs:conflicts 0 ;
+    obs:reading """Starting from 41, visits 41, 73, 19, 88 leave 12, 12, 4, 0 pairs. Instrument 73 repeats the first bit. Its referral to 88 is essential."""@en .
+
+obs:Isolated a obs:Measurement ;
+    obs:file "examples/isolated.json" ; obs:cases 16 ; obs:inspections 4 ;
+    obs:pairsAfterLinks 8 ; obs:ties 8 ; obs:classes 8 ; obs:extraBits 1 ;
+    obs:decision "unresolved" ; obs:conflicts 8 ; obs:pair (0 8) ;
+    obs:reading "Instrument 52 exists in the fixture. No reachable channel refers to it. Finishing the queue leaves all pairs (i, i+8) for i from 0 to 7."@en .
+
+obs:Linked a obs:Measurement ;
+    obs:file "examples/linked.json" ; obs:cases 16 ; obs:inspections 5 ;
+    obs:pairsAfterLinks 0 ; obs:ties 0 ; obs:classes 16 ; obs:extraBits 0 ;
+    obs:decision "determined_on_panel" ; obs:conflicts 0 ;
+    obs:reading "The only change from the isolated fixture is a reference from 88 to 52. This makes an existing fourth measurement reachable."@en .
+
+obs:Frames a obs:Measurement ;
+    obs:file "examples/frames.json" ; obs:cases 16 ; obs:inspections 4 ;
+    obs:pairsAfterLinks 8 ; obs:ties 0 ; obs:classes 16 ; obs:extraBits 0 ;
+    obs:decision "determined_on_panel" ; obs:conflicts 0 ; obs:offsets (2) ; obs:pair (0 8) ;
+    obs:reading "Instrument 52 remains unreachable. An independent frame has four unnamed coordinates. Offset 2 separates each of the eight remaining pairs."@en .
+
+obs:Xor a obs:Measurement ;
+    obs:file "examples/xor.json" ; obs:cases 4 ; obs:inspections 1 ;
+    obs:pairsAfterLinks 6 ; obs:ties 0 ; obs:classes 4 ; obs:extraBits 0 ;
+    obs:decision "determined_on_panel" ; obs:conflicts 0 ; obs:offsets (1 2) ;
+    obs:reading "Offsets 0 and 2 are duplicates. Deletion retains 1 and 2. Neither bit alone determines the parity label. The program establishes recoverability without inferring that parity is the intended rule."@en .
+
+obs:Proofs
+    obs:commands """lean proofs/Boundary.lean
+lean proofs/Frames.lean
+lean proofs/Expansion.lean""" ;
+    obs:expected """All three exit successfully. There are 11, 8 and 5 named theorems respectively. The union of dependencies reported by #print axioms is propext, Classical.choice and Quot.sound. No proof holes or native_decide are used. Expansion.trial checks the separate 16-case arithmetic encoding. These results concern definitions in Lean. There is no proof of equivalence between the source languages."""@en .
+
+obs:Schedules
+    obs:commands """cd temporal
+tlc -workers 1 -config Baseline.cfg Frontier.tla
+tlc -workers 1 -config Isolated.cfg Frontier.tla
+tlc -workers 1 -config Linked.cfg Frontier.tla""" ;
+    obs:expectedFailures """tlc -workers 1 -config PruneFails.cfg Frontier.tla
+tlc -workers 1 -config HiddenFails.cfg Frontier.tla
+tlc -workers 1 -config UnfairFails.cfg Frontier.tla""" ;
+    obs:expected """Run the three negative controls individually in temporal. The first two must report their named invariant. The third must report a temporal violation. A syntax or tool failure is not evidence of the expected counterexample. Distinct states in negative safety runs count only the explored prefix. TLC covers a fixed finite graph and nondeterministic inspection order. It models the first stage only."""@en .
+
+obs:TBase a obs:TemporalTrial ; obs:file "temporal/Baseline.cfg" ; obs:distinctStates 7 ; obs:outcome "pass" .
+obs:TGap a obs:TemporalTrial ; obs:file "temporal/Isolated.cfg" ; obs:distinctStates 7 ; obs:outcome "pass" .
+obs:TLinked a obs:TemporalTrial ; obs:file "temporal/Linked.cfg" ; obs:distinctStates 9 ; obs:outcome "pass" .
+obs:TPrune a obs:TemporalTrial ; obs:file "temporal/PruneFails.cfg" ; obs:distinctStates 5 ; obs:outcome "counterexample" ;
+    obs:violates "Distinctions" ; obs:reading "Skipping referrals from a redundant reading hides 88 and leaves four ties."@en .
+obs:TOverclaim a obs:TemporalTrial ; obs:file "temporal/HiddenFails.cfg" ; obs:distinctStates 7 ; obs:outcome "counterexample" ;
+    obs:violates "AbsoluteCompleteness" ; obs:reading "Closure on the isolated graph leaves eight ties."@en .
+obs:TStutter a obs:TemporalTrial ; obs:file "temporal/UnfairFails.cfg" ; obs:distinctStates 7 ; obs:outcome "counterexample" ;
+    obs:violates "Terminates" ; obs:reading "Remove weak fairness and a pending inspection may wait forever."@en .
+
+obs:CheckGraph
+    obs:commands """riot --validate --count README.ttl docs/*.ttl
+shacl validate --shapes docs/validation.ttl --data docs/laboratory.ttl""" ;
+    obs:expected "Turtle parses. The SHACL report declares conformance. These checks validate the recorded graph structure. The actual measurements require independent execution."@en .

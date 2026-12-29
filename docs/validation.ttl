@@ -1,0 +1,47 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+obs:Validation
+    dcterms:title "Checks for the laboratory results"@en ;
+    dcterms:description """Check counts and outcomes, require conflicts for unresolved cases, and distinguish expected counterexamples from successful TLC runs. This graph cannot establish that an experiment ran."""@en .
+
+obs:File a sh:PropertyShape ;
+    sh:path obs:file ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 .
+
+obs:MeasurementShape a sh:NodeShape ;
+    sh:targetClass obs:Measurement ;
+    sh:targetNode obs:Baseline, obs:Isolated, obs:Linked, obs:Frames, obs:Xor ;
+    sh:class obs:Measurement ;
+    sh:property obs:File ;
+    sh:property [ sh:path obs:cases ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path obs:classes ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:lessThanOrEquals obs:cases ] ;
+    sh:property [ sh:path obs:inspections ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path obs:ties ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:lessThanOrEquals obs:pairsAfterLinks ] ;
+    sh:property [ sh:path obs:pairsAfterLinks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path obs:extraBits ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path obs:conflicts ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:lessThanOrEquals obs:ties ] ;
+    sh:property [ sh:path obs:decision ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+       [ sh:property [ sh:path obs:decision ; sh:in ("determined_on_panel" "no_target") ] ;
+         sh:property [ sh:path obs:conflicts ; sh:hasValue 0 ] ]
+       [ sh:property [ sh:path obs:decision ; sh:hasValue "unresolved" ] ;
+         sh:property [ sh:path obs:conflicts ; sh:minInclusive 1 ] ;
+         sh:property [ sh:path obs:pair ; sh:minCount 1 ] ]
+    ) .
+
+obs:TemporalShape a sh:NodeShape ;
+    sh:targetClass obs:TemporalTrial ;
+    sh:targetNode obs:TBase, obs:TGap, obs:TLinked, obs:TPrune, obs:TOverclaim, obs:TStutter ;
+    sh:class obs:TemporalTrial ;
+    sh:property obs:File ;
+    sh:property [ sh:path obs:distinctStates ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path obs:outcome ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+       [ sh:property [ sh:path obs:outcome ; sh:hasValue "pass" ] ;
+         sh:property [ sh:path obs:violates ; sh:maxCount 0 ] ]
+       [ sh:property [ sh:path obs:outcome ; sh:hasValue "counterexample" ] ;
+         sh:property [ sh:path obs:violates ; sh:minCount 1 ; sh:maxCount 1 ; sh:minLength 1 ] ]
+    ) .

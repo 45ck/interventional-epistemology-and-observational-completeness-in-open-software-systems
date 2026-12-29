@@ -1,0 +1,51 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <https://schema.org/> .
+
+# Begin here. This file is human-readable RDF 1.1 Turtle.
+# Run from the repository root with Blood 0.0.26 installed.
+#   blood test --engine vm
+#   blood run --dev -- examples/isolated.json
+#   blood run --dev -- examples/frames.json
+
+obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
+    dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
+    schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
+    schema:version "0.1.0" ;
+    dcterms:creator "45ck and contributors" ;
+    dcterms:license <https://spdx.org/licenses/MIT.html> ;
+    schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
+    dcterms:description """Can agents discover a distinction none of them has named? Yes, if some accessible evidence varies with it. This experiment follows previously unknown references and examines anonymous positions in raw observations. It records exactly which pairs of cases are still indistinguishable. There is no universal guarantee that a phenomenon left an observable trace."""@en ;
+    dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation ;
+    obs:entryPoint "main.blood" ;
+    obs:readingOrder (obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# A concrete example
+
+obs:Contrast
+    dcterms:title "What changes when a new observation arrives?"@en ;
+    obs:before obs:Isolated ;
+    obs:after obs:Frames ;
+    rdfs:comment """Sixteen trials. The same four reachable instruments. The first run leaves eight pairs tied, including trials 0 and 8. The second adds four unnamed bits to each trial. The program finds that offset 2 alone, in combination with the original readings, separates every remaining pair. The supplied outcome labels play no part in discovering that offset. We designed this example to make the recovery testable."""@en .
+
+obs:Finding
+    obs:withinScope """Given a fixed set of cases, if two different cases always give different combined readings, every Boolean question about those cases has a decoder. This includes questions nobody has formulated. It does not supply the intended answers to those questions."""@en ;
+    obs:outsideScope """Duplicate any possible situation, add a hidden yes-or-no fact, and leave every accessible reading and referral unchanged. A swarm will receive identical evidence in both copies. Even an adaptive strategy cannot determine the hidden answer. Lean checks the impossibility for terminating decision trees."""@en ;
+    obs:source "proofs/Boundary.lean", "proofs/Expansion.lean" .
+
+# Reading and reproduction
+
+obs:Laboratory obs:file "docs/laboratory.ttl" ;
+    rdfs:label "Commands, input schema, expected measurements and negative controls"@en .
+obs:Method obs:file "docs/method.ttl" ;
+    rdfs:label "Construction from first principles and the mathematics of unnamed distinctions"@en .
+obs:Scope obs:file "docs/scope.ttl" ;
+    rdfs:label "Using the method in a full stack, statistical limits and unsolved questions"@en .
+obs:PriorArt obs:file "docs/prior-art.ttl" ;
+    rdfs:label "Nine primary sources and what each one establishes"@en .
+obs:Validation obs:file "docs/validation.ttl" ;
+    rdfs:label "SHACL constraints on experimental claims in the laboratory graph"@en .
+
+obs:Study obs:limits """This is a local, deterministic research implementation with synthetic data. No live instrumentation or production access is included. The formal models are independent specifications. No proof connects a Blood compiler or an arbitrary deployed service to these specifications."""@en .

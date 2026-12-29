@@ -1,0 +1,370 @@
+namespace observatory
+
+// Trial order is fixed across every sensor column and the independent oracle.
+@derive(std.Json)
+pub struct Channel {
+    id: u64,
+    signal: str,
+    links: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct Panel {
+    seed: u64,
+    target: str,
+    channels: Vec<Channel>,
+    frames: Vec<str>
+}
+
+@derive(Copy, std.Json)
+pub struct Visit {
+    handle: u64,
+    remaining_pairs: u64,
+    new_handles: u64
+}
+
+@derive(Copy, std.Json)
+pub struct Witness {
+    coordinate: u64,
+    left: u64,
+    right: u64
+}
+
+@derive(std.Json)
+pub struct Report {
+    visits: Vec<Visit>,
+    cases: u64,
+    pairs_after_links: u64,
+    frame_width: u64,
+    indispensable_offsets: Vec<Witness>,
+    observation_classes: u64,
+    largest_class: u64,
+    extra_bits_lower_bound: u64,
+    unresolved_pairs: u64,
+    unresolved_example: Vec<u64>,
+    decision_status: str,
+    decision_conflicts: u64,
+    decision_example: Vec<u64>
+}
+
+priv fn binary(s: str) -> bool {
+    for i in 0..s.len() {
+        if s.byte(i) != 48 && s.byte(i) != 49 { return false }
+    }
+    true
+}
+
+// The simulator checks its envelope separately. The search obtains a new
+// handle only from the current reply. A missing referral is an error.
+priv fn locate(channels: Vec<Channel>, h: u64) -> u64 fails { std.Malformed } {
+    for i in 0..channels.len() {
+        if channels[i].id == h { return i }
+    }
+    fail std.Malformed { at: h }
+}
+
+priv fn validate(p: Panel) -> u64 fails { std.Malformed } {
+    if p.channels.is_empty() { fail std.Malformed { at: 0 } }
+    let n = p.channels[0].signal.len()
+    if n == 0 { fail std.Malformed { at: 0 } }
+    if !p.target.is_empty() && (p.target.len() != n || !binary(p.target)) {
+        fail std.Malformed { at: n }
+    }
+    let ids = Vec.new<u64>()
+    for i in 0..p.channels.len() {
+        let id = p.channels[i].id
+        if ids.contains(id) || p.channels[i].signal.len() != n || !binary(p.channels[i].signal) {
+            fail std.Malformed { at: i }
+        }
+        ids.push(id)
+    }
+    if !p.frames.is_empty() {
+        if p.frames.len() != n || p.frames[0].is_empty() { fail std.Malformed { at: n } }
+        for j in 0..n {
+            if p.frames[j].len() != p.frames[0].len() || !binary(p.frames[j]) {
+                fail std.Malformed { at: j }
+            }
+        }
+    }
+    n
+}
+
+priv fn same_link(channels: Vec<Channel>, scanned: Vec<u64>, x: u64, y: u64) -> bool {
+    for i in 0..scanned.len() {
+        let k = scanned[i]
+        if channels[k].signal.byte(x) != channels[k].signal.byte(y) { return false }
+    }
+    true
+}
+
+priv fn count_pairs(channels: Vec<Channel>, scanned: Vec<u64>, n: u64) -> u64 {
+    let count: u64 = 0
+    for y in 0..n {
+        for x in 0..y {
+            if same_link(channels, scanned, x, y) { count = count + 1 }
+        }
+    }
+    count
+}
+
+// Explore the reported links even when a reply repeats a previous reading.
+priv fn walk(channels: Vec<Channel>, seed: u64, n: u64, mut scanned: Vec<u64>) -> Vec<Visit> fails { std.Malformed } {
+    let handles = Vec.new<u64>()
+    let visits = Vec.new<Visit>()
+    handles.push(seed)
+    let pos: u64 = 0
+    while pos < handles.len() {
+        let h = handles[pos]
+        let slot = locate(channels, h)?
+        scanned.push(slot)
+        let remaining = count_pairs(channels, scanned, n)
+        let before = handles.len()
+        for i in 0..channels[slot].links.len() {
+            let next = channels[slot].links[i]
+            if !handles.contains(next) { handles.push(next) }
+        }
+        visits.push(Visit { handle: h, remaining_pairs: remaining, new_handles: handles.len() - before })
+        pos = pos + 1
+    }
+    visits
+}
+
+
+// The second evidence source consists of aligned raw binary frames.
+// Keep the original linked observations fixed. A pair must be separated
+// by at least one retained offset whenever the complete frames differ.
+priv fn equal_frame(frames: Vec<str>, offsets: Vec<u64>, x: u64, y: u64, skip: u64) -> bool {
+    for j in 0..offsets.len() {
+        let k = offsets[j]
+        if k != skip && frames[x].byte(k) != frames[y].byte(k) { return false }
+    }
+    true
+}
+
+// Return a pair whose distinction depends on k, or an empty list.
+priv fn evidence(p: Panel, scanned: Vec<u64>, keep: Vec<u64>, k: u64) -> Vec<u64> {
+    let pair = Vec.new<u64>()
+    for y in 0..p.frames.len() {
+        for x in 0..y {
+            if p.frames[x].byte(k) != p.frames[y].byte(k) &&
+                same_link(p.channels, scanned, x, y) && equal_frame(p.frames, keep, x, y, k) {
+                pair.push(x)
+                pair.push(y)
+                return pair
+            }
+        }
+    }
+    pair
+}
+
+// Deletion in index order yields an inclusion-minimal conditional basis.
+// A shortest basis is not promised. No semantic labels enter this step.
+priv fn basis(p: Panel, scanned: Vec<u64>, width: u64) -> Vec<u64> {
+    let keep = Vec.new<u64>()
+    for k in 0..width { keep.push(k) }
+    for k in 0..width {
+        let pair = evidence(p, scanned, keep, k)
+        if pair.is_empty() {
+            let next = Vec.new<u64>()
+            for j in 0..keep.len() {
+                if keep[j] != k { next.push(keep[j]) }
+            }
+            keep = move next
+        }
+    }
+    keep
+}
+
+pub fn discover(p: Panel) -> Report fails { std.Malformed } {
+    let n = validate(p)?
+    let scanned = Vec.new<u64>()
+    let visits = walk(p.channels, p.seed, n, mut scanned)?
+    let after_links = count_pairs(p.channels, scanned, n)
+    let width: u64 = if p.frames.is_empty() { 0 } else { p.frames[0].len() }
+    let keep = basis(p, scanned, width)
+    let witnesses = Vec.new<Witness>()
+    for i in 0..keep.len() {
+        let k = keep[i]
+        let pair = evidence(p, scanned, keep, k)
+        assert pair.len() == 2
+        witnesses.push(Witness { coordinate: k, left: pair[0], right: pair[1] })
+    }
+
+    // The target is used only for this final audit. With no target we
+    // still enumerate every unresolved distinction on the supplied panel.
+    let classes: u64 = 0
+    let largest: u64 = 1
+    let unknown: u64 = 0
+    let conflicts: u64 = 0
+    let example = Vec.new<u64>()
+    let conflict = Vec.new<u64>()
+    for y in 0..n {
+        let class_size: u64 = 1
+        for x in 0..y {
+            if same_link(p.channels, scanned, x, y) {
+                let same = equal_frame(p.frames, keep, x, y, width)
+                // Cross-check the reduction against entire frame equality.
+                assert same == (width == 0 || p.frames[x] == p.frames[y])
+                if same {
+                    class_size = class_size + 1
+                    unknown = unknown + 1
+                    if example.is_empty() { example.push(x); example.push(y) }
+                    if !p.target.is_empty() && p.target.byte(x) != p.target.byte(y) {
+                        conflicts = conflicts + 1
+                        if conflict.is_empty() { conflict.push(x); conflict.push(y) }
+                    }
+                }
+            }
+        }
+        if class_size == 1 { classes = classes + 1 }
+        if largest < class_size { largest = class_size }
+    }
+    // In one class of size m, k more binary readings encode at most
+    // 2^k outcomes. Bit length of (m - 1) is ceil(log2 m).
+    let remaining = largest - 1
+    let bits: u64 = 0
+    while remaining > 0 {
+        bits = bits + 1
+        remaining = remaining / 2
+    }
+    let decision = if p.target.is_empty() { "no_target" } else if conflicts > 0 { "unresolved" } else { "determined_on_panel" }
+    Report {
+        visits: move visits, cases: n, pairs_after_links: after_links,
+        observation_classes: classes, largest_class: largest, extra_bits_lower_bound: bits,
+        frame_width: width, indispensable_offsets: move witnesses, unresolved_pairs: unknown,
+        unresolved_example: move example, decision_status: move decision, decision_conflicts: conflicts,
+        decision_example: move conflict
+    }
+}
+
+priv fn fixture() -> str {
+    r#"{"seed":41,"target":"00001111","frames":[],"channels":[{"id":41,"signal":"01010101","links":[73,19]},{"id":73,"signal":"01010101","links":[88]},{"id":19,"signal":"00110011","links":[41]},{"id":88,"signal":"00001111","links":[73]}]}"#
+}
+
+pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let args = std.os.args()
+    if args.len() > 1 { fail std.Malformed { at: args.len() } }
+    let source = if args.len() == 0 { fixture() } else { std.sys.Fs.read_text(args[0])? }
+    let p = std.json.decode<Panel>(source)?
+    let report = discover(p)?
+    std.sys.Stdio.write_out(std.json.encode(report))?
+    std.sys.Stdio.write_out("\n")?
+}
+
+
+test "referral through a repeated observation breaks a tie" {
+    let p = std.json.decode<Panel>(fixture())?
+    let r = discover(p)?
+    assert r.visits.len() == 4
+    assert r.visits[0].remaining_pairs == 12
+    assert r.visits[1].handle == 73
+    assert r.visits[1].remaining_pairs == 12
+    assert r.visits[1].new_handles == 1
+    assert r.visits[2].remaining_pairs == 4
+    assert r.visits[3].remaining_pairs == 0
+    assert r.unresolved_pairs == 0
+    assert r.decision_status == "determined_on_panel"
+}
+
+// Controls are synthetic reply tables. These tests never open a network.
+test "a disconnected fourth bit and a newly registered link" {
+    let isolated = std.json.decode<Panel>(r#"{"seed":41,"target":"0000000011111111","frames":[],"channels":[{"id":41,"signal":"0101010101010101","links":[73,19]},{"id":73,"signal":"0101010101010101","links":[88]},{"id":19,"signal":"0011001100110011","links":[41]},{"id":88,"signal":"0000111100001111","links":[73]},{"id":52,"signal":"0000000011111111","links":[]}]}"#)?
+    let gap = discover(isolated)?
+    assert gap.visits.len() == 4
+    assert gap.pairs_after_links == 8
+    assert gap.unresolved_pairs == 8
+    assert gap.observation_classes == 8 && gap.largest_class == 2
+    assert gap.extra_bits_lower_bound == 1 && gap.decision_conflicts == 8
+    assert gap.decision_status == "unresolved"
+    assert gap.decision_example[0] == 0 && gap.decision_example[1] == 8
+    let linked = std.json.decode<Panel>(r#"{"seed":41,"target":"0000000011111111","frames":[],"channels":[{"id":41,"signal":"0101010101010101","links":[73,19]},{"id":73,"signal":"0101010101010101","links":[88]},{"id":19,"signal":"0011001100110011","links":[41]},{"id":88,"signal":"0000111100001111","links":[73,52]},{"id":52,"signal":"0000000011111111","links":[]}]}"#)?
+    let resolved = discover(linked)?
+    assert resolved.visits.len() == 5 && resolved.visits[4].handle == 52
+    assert resolved.unresolved_pairs == 0
+    assert resolved.decision_conflicts == 0
+    assert resolved.observation_classes == 16 && resolved.extra_bits_lower_bound == 0
+}
+
+test "an additional aligned reading reveals an unnamed offset" {
+    let p = std.json.decode<Panel>(r#"{"seed":41,"target":"0000000011111111","frames":["0000","1000","0000","1000","0000","1000","0000","1000","0010","1010","0010","1010","0010","1010","0010","1010"],"channels":[{"id":41,"signal":"0101010101010101","links":[73,19]},{"id":73,"signal":"0101010101010101","links":[88]},{"id":19,"signal":"0011001100110011","links":[41]},{"id":88,"signal":"0000111100001111","links":[73]},{"id":52,"signal":"0000000011111111","links":[]}]}"#)?
+    let r = discover(p)?
+    assert r.visits.len() == 4 && r.pairs_after_links == 8
+    assert r.indispensable_offsets.len() == 1
+    assert r.indispensable_offsets[0].coordinate == 2
+    assert r.indispensable_offsets[0].left == 0 && r.indispensable_offsets[0].right == 8
+    assert r.unresolved_pairs == 0
+}
+
+test "joint signal and redundant encoding" {
+    let p = std.json.decode<Panel>(r#"{"seed":902,"target":"0110","frames":["000","010","101","111"],"channels":[{"id":902,"signal":"0000","links":[902]}]}"#)?
+    let r = discover(p)?
+    assert r.pairs_after_links == 6 && r.unresolved_pairs == 0
+    assert r.indispensable_offsets.len() == 2
+    assert r.indispensable_offsets[0].coordinate == 1
+    assert r.indispensable_offsets[1].coordinate == 2
+    assert r.decision_status == "determined_on_panel"
+}
+
+test "no target still detects observational loss with unknown handles and cycles" {
+    let p = std.json.decode<Panel>(r#"{"seed":1009,"target":"","frames":["0","0","1"],"channels":[{"id":8,"signal":"111","links":[1009]},{"id":1009,"signal":"000","links":[8,8,1009]}]}"#)?
+    let r = discover(p)?
+    assert r.visits.len() == 2 && r.visits[0].new_handles == 1
+    assert r.decision_status == "no_target"
+    assert r.unresolved_pairs == 1
+    assert r.unresolved_example[0] == 0 && r.unresolved_example[1] == 1
+}
+
+test "decision sufficiency is weaker than preserving every distinction" {
+    let p = std.json.decode<Panel>(r#"{"seed":0,"target":"1100","frames":[],"channels":[{"id":0,"signal":"0011","links":[]}]}"#)?
+    let r = discover(p)?
+    assert r.decision_conflicts == 0 && r.unresolved_pairs == 2
+    assert r.decision_status == "determined_on_panel"
+}
+
+priv fn refused(p: Panel) -> bool {
+    let result = try discover(p)
+    result.is_err()
+}
+
+test "unavailable replies and malformed evidence never certify completion" {
+    assert refused(std.json.decode<Panel>(r#"{"seed":0,"target":"","frames":[],"channels":[]}"#)?)
+    assert refused(std.json.decode<Panel>(r#"{"seed":1,"target":"","frames":[],"channels":[{"id":1,"signal":"01","links":[2]}]}"#)?)
+    assert refused(std.json.decode<Panel>(r#"{"seed":1,"target":"","frames":[],"channels":[{"id":1,"signal":"0","links":[]},{"id":1,"signal":"1","links":[]}]}"#)?)
+    assert refused(std.json.decode<Panel>(r#"{"seed":1,"target":"1","frames":[],"channels":[{"id":1,"signal":"01","links":[]}]}"#)?)
+    assert refused(std.json.decode<Panel>(r#"{"seed":1,"target":"","frames":["0","11"],"channels":[{"id":1,"signal":"01","links":[]}]}"#)?)
+    assert refused(std.json.decode<Panel>(r#"{"seed":1,"target":"","frames":[],"channels":[{"id":1,"signal":"0?","links":[]}]}"#)?)
+}
+
+priv fn digit(x: u64) -> str {
+    if x % 2 == 1 { "1" } else { "0" }
+}
+
+test "all 64 two-bit frame tables on three cases" {
+    for n in 0..64 {
+        let p = std.json.decode<Panel>(r#"{"seed":37,"target":"","frames":[],"channels":[{"id":37,"signal":"000","links":[]}]}"#)?
+        let x: u64 = n
+        for j in 0..3 {
+            let frame = digit(x)
+            frame.push(digit(x / 2))
+            p.frames.push(move frame)
+            x = x / 4
+        }
+        let r = discover(p)?
+        let expected: u64 = 0
+        for y in 0..3 {
+            for a in 0..y {
+                if p.frames[a] == p.frames[y] { expected = expected + 1 }
+            }
+        }
+        assert r.unresolved_pairs == expected
+        let count: u64 = if expected == 3 { 0 } else if expected == 1 { 1 } else { 2 }
+        assert r.indispensable_offsets.len() == count
+    }
+}
+
+test "five anonymous cases need at least three more binary readings" {
+    let p = std.json.decode<Panel>(r#"{"seed":1,"target":"","frames":[],"channels":[{"id":1,"signal":"00000","links":[]}]}"#)?
+    let r = discover(p)?
+    assert r.observation_classes == 1 && r.largest_class == 5
+    assert r.unresolved_pairs == 10 && r.extra_bits_lower_bound == 3
+}
