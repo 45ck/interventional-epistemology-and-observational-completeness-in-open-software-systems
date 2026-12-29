@@ -28,14 +28,14 @@ obs:Run
     dcterms:title "Run at the repository root"@en ;
     obs:commands """blood check
 blood lint
-blood test --engine vm
+blood test --engine vm --timeout 120
 blood run --dev -- examples/isolated.json
 blood run --dev -- examples/frames.json
 blood build --dev -o observatory
 ./observatory examples/baseline.json
 ./observatory examples/linked.json
 ./observatory examples/xor.json""" ;
-    obs:expected """The default without a file is the baseline. The test run executed nine tests with zero failures. The lint run produced zero findings. The suite includes all 64 two-bit frame tables on three cases, unknown numeric handles, cycles, tied cases, no target and malformed inputs."""@en .
+    obs:expected """The default without a file is the baseline. The original laboratory contributes nine passing tests. The current command also exercises the synthesis study. The original suite includes all 64 two-bit frame tables on three cases, unknown numeric handles, cycles, tied cases, no target and malformed inputs."""@en .
 
 obs:Input
     dcterms:title "Provide a local JSON panel"@en ;

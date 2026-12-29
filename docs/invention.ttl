@@ -1,0 +1,83 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:Invention .
+
+obs:Invention
+    dcterms:title "Can we invent an instrument whose output we have never observed?"@en ;
+    obs:argument (obs:Question obs:Apparatus obs:FirstDesign obs:ClosureProof
+        obs:AffineLimit obs:Feedback obs:Redesign obs:BeyondDesign) ;
+    dcterms:references obs:InventionSources .
+
+obs:Question
+    rdfs:label "Start with what can change and what can be read"@en ;
+    rdfs:comment """Two pieces of software look identical at the only available indicator. Could an experiment temporarily couple a hidden difference into that indicator, take a reading, and restore the system? Begin with a set of possible starting states, permitted elementary changes, a readout and a definition of acceptable disturbance. The search constructs the experiment. There is no need to specify a sequence, its length or the name of every possible measurement in advance."""@en ;
+    obs:assumption """The experimenter has a correct transition model for each primitive. The running example uses deterministic, reversible operations and a passive meter. The ability to reverse the operations, read the meter and retain the reading in an external controller is an explicit resource. We assume the system is isolated for the duration of each experiment."""@en .
+
+obs:Apparatus
+    rdfs:label "One meter m and three system bits x, y, z"@en ;
+    obs:rule """Each instruction updates one bit and leaves the others alone. The symbol ⊕ denotes exclusive OR. Executing any one instruction twice restores its input. Run words from left to right."""@en ;
+    obs:primitive
+        [ obs:letter "R" ; obs:update "m ← m ⊕ x" ],
+        [ obs:letter "A" ; obs:update "x ← x ⊕ y" ],
+        [ obs:letter "B" ; obs:update "y ← y ⊕ z" ],
+        [ obs:letter "C" ; obs:update "z ← z ⊕ 1" ] ;
+    obs:reading """Only the meter can be read directly. A clean measurement toggles the meter by f(x,y,z) and restores the original system at the end. A pure intervention preserves m and changes the system independently of m. The more general command-line goal specifies any full final state for each starting state with m=0."""@en .
+
+obs:FirstDesign
+    rdfs:label "Automatically measure z and restore all three bits"@en ;
+    obs:program "RABARABA" ;
+    obs:steps (
+        "R records x in the meter by XOR."
+        "ABA changes x to x ⊕ z and leaves y at y ⊕ z."
+        "R combines the new x with its old value in the meter. The two copies of the original x cancel."
+        "ABA restores x and y. The final meter is its initial value toggled by z."
+    ) ;
+    obs:intervention """ABCBABCB flips x while restoring y, z and m. The only unconditional original switch acts on z. Both eight-operation sequences were synthesised from their desired final states. Exhaustive breadth-first search in Blood and a separate TLC model give the minimum lengths. Lean verifies the displayed effects on every starting state."""@en ;
+    obs:theorem "Synthesis.Wires.measure_z", "Synthesis.Wires.flip_x" .
+
+obs:ClosureProof
+    rdfs:label "Prove that no finite fixed program was missed"@en ;
+    obs:algorithm """Represent each word by the transformation it induces on the entire state space. Start from identity. Append each generator to each new transformation. Retain the first representative of every different table until none remain. Equal transformations compose equally with every future operation. Equal current readings alone do not. For example A leaves m untouched, yet AR and R yield different readings when y=1."""@en ;
+    obs:proof """Check a realising word for every stored table, identity membership and closure under every generator. The words prove the stored set contains no invented effects. By induction on word length, closure proves it contains every possible effect, even for sequences longer than any search example. For minimum length also check a zero-depth identity and that every successor has depth at most its predecessor's depth plus one. These inequalities bound the recorded depth by the length of any path. The stored word attains the bound."""@en ;
+    obs:implementation """Blood replays each complete library against the primitive tables and audits all successor depths. A fixed-width key represents the full map without collisions within a request. Lean proves the abstract criterion and the breadth-first theorem. TLC calculates the layers independently on the four-wire example."""@en ;
+    obs:theorem "Synthesis.exact_iff", "Synthesis.continuation", "Synthesis.layer_iff",
+                "Synthesis.first_hit", "Synthesis.fixed_point" ;
+    dcterms:references obs:FiniteGenerators, obs:SemanticsChoice .
+
+obs:AffineLimit
+    rdfs:label "Derive the entire universe of fixed effects"@en ;
+    obs:equation """m′ = m ⊕ a×x ⊕ b×y ⊕ c×z ⊕ d
+x′ = x ⊕ e×y ⊕ f×z ⊕ g
+y′ = y ⊕ h×z ⊕ i
+z′ = z ⊕ j""" ;
+    obs:proof """Every coefficient is a bit. Composition with each generator preserves this form. Different coefficients can be distinguished by the zero input and unit vectors. Conversely Lean constructs a word for any assignment of the ten coefficients. There are exactly 2^10 = 1,024 transformations. Setting the six system coefficients to zero gives 16 clean meters. Setting the four meter coefficients to zero gives 64 pure interventions. Identity belongs to both families."""@en ;
+    obs:impossibility """For fixed x=m=0 a meter of this form gives a function of y and z whose four answers XOR to zero. The answers of AND XOR to one. No fixed word can measure y AND z, even if we relax the requirement to restore the system. Searching longer cannot change this fact."""@en ;
+    obs:theorem "Synthesis.Wires.triangular", "Synthesis.Wires.unique", "Synthesis.Wires.construct",
+                "Synthesis.Wires.characterisation", "Synthesis.Wires.no_and" .
+
+obs:Feedback
+    rdfs:label "Let the next action depend on the answer"@en ;
+    obs:algorithm """Look for a word that meets the goal on every remaining case. Otherwise choose a word whose meter splits the cases. Execute it, read the meter, undo the word in reverse order, then apply the plan for that branch. Every split makes both subproblems smaller. If no word separates the remaining cases and no common word works, return the cases as an obstruction."""@en ;
+    obs:proof """Call two inputs equivalent if every finite word gives them the same meter reading. Even a controller that does not undo its queries must follow a single common path on equivalent inputs. So one terminal word must work throughout each equivalence class. Conversely the closed table supplies finitely many questions separating the classes. Ask them with undo, then execute the common word in the selected class. This yields a necessary and sufficient condition for a terminating feedback program. The solver stops early when one word handles several classes."""@en ;
+    obs:consequence """The empty word, R, AR and BAR together distinguish all 16 full starting states in the main example. From a known state we can reverse its preparation from zero and prepare any requested final state. Lean proves that a controller can therefore realise every deterministic final-state function on those 16 states. On the eight blank-meter inputs this includes 16^8 = 4,294,967,296 assignments. The proof constructs a controller for any such assignment. The experimental survey runs all 256 system-restoring yes-or-no tasks."""@en ;
+    obs:cost """A reset of every input to zero is possible because a controller remembers a branch. Fixed words are permutations, so no such word can merge distinct inputs. The total apparatus includes external memory. The result does not assert that the controller also returns to its initial state or that its logs reveal nothing."""@en ;
+    obs:theorem "Feedback.collapse", "Feedback.compile", "Feedback.exact", "Feedback.Wires.universal" ;
+    dcterms:references obs:RestoredWorkspace, obs:SensorlessOrientation .
+
+obs:Redesign
+    rdfs:label "Invent an extra actuator while leaving the meter untouched"@en ;
+    obs:constraints """Permit one additional reversible operation D. It changes one fixed system wire. It has no access to the meter. In the order x,y,z, it may read the chosen bit and the bits to its right. The device has no scratch state. These are design choices for a finite inverse problem."""@en ;
+    obs:derivation """Hold the bits to the right fixed. The only reversible functions of one bit are identity and complement. Thus every admissible operation toggles the selected bit by some Boolean function of the bits to its right. For x there are 16 truth tables of y,z. For y there are four of z. For z there are two constants. All 22 descriptions are generated. Their three identity descriptions coincide, leaving exactly 20 distinct effects."""@en ;
+    obs:result """For the AND task, eight descriptions enable a fixed solution. The best descriptor toggles x exactly when y and z are both one. The meter remains unchanged by D. The sequence RDRD records x, changes x, records it again and restores it. The change alone survives on the meter. Blood finds four operations optimal for this design. Lean proves no shorter clean solution exists, even if a different allowed actuator can be chosen on each step."""@en ;
+    obs:tradeoff """Enabling an arbitrary truth table on the permitted inputs gives the designer substantial hardware capability. Here the winning control law contains the conjunction we want to detect. The optimisation counts invocations and assigns no fabrication cost to that logic. It cannot show that this is the least expensive physical sensor. A new actuator that replicates an existing word may shorten the solution without adding a new effect."""@en ;
+    obs:theorem "Actuator.reversible_iff", "Actuator.cardinalities", "Actuator.clean_and", "Actuator.optimal" .
+
+obs:BeyondDesign
+    rdfs:label "What remains outside the proof?"@en ;
+    obs:scopeLimit """If an additional hidden variable affects no permitted operation or reading, two worlds differing only in it still produce identical transcripts. Synthesis cannot certify that every real coupling, sensor or source of disturbance has been considered. The mathematical certificate quantifies over every design generated by the stated laws. Establishing those laws for a real apparatus requires separate evidence."""@en ;
+    obs:application """For a software example, imagine a service that exposes one aggregate counter while hiding which worker processed an item. A controlled probe can sometimes transfer that difference to the counter. Before applying the method, model other observers, retries, duration, intermediate writes and irreversible effects. A final-state rollback cannot withdraw a sent message. When transient events matter, include their traces or monitoring state in the representation before merging equivalent programs."""@en ;
+    obs:theorem "Boundary.fresh_coordinate" ;
+    dcterms:references obs:OpticalDemonstration, obs:DetectorDesign .

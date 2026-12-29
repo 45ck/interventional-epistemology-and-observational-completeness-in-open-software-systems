@@ -1,0 +1,101 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:InventionSources .
+
+obs:InventionSources
+    dcterms:title "What does it mean to invent a measurement?"@en ;
+    dcterms:description """A sequence of existing operations can expose a variable that no single instrument reads. To check a proposed device, specify which inputs it must work on, what the meter must report, what else may change, and whether those changes are permitted during the run or only at the end. Three distinct questions then arise. Which transformations are expressible? Which experiments identify the answer? Does a physical implementation behave as predicted?"""@en ;
+    dcterms:references obs:FiniteGenerators, obs:ReversibleSynthesis, obs:RestoredWorkspace,
+        obs:SensorlessOrientation, obs:InterventionBudget, obs:MelvinSearch,
+        obs:OpticalDemonstration, obs:DetectorDesign ;
+    obs:localImplication obs:ReuseOrExtend, obs:SemanticsChoice .
+
+obs:ReuseOrExtend
+    rdfs:label "Does a new component expand the set of possible effects?"@en ;
+    obs:argument """Suppose a component is just a name for a fixed sequence of available steps. Substitute that sequence for every occurrence of the name. Every resulting effect was already possible. The name can shorten descriptions or accelerate search. A proposed component with a transformation outside the old closure strictly expands the set because the single new step itself witnesses an additional effect. This argument assumes a fixed state space, exact substitution and no extra timing or resource constraints."""@en .
+
+obs:SemanticsChoice
+    rdfs:label "When can the search discard a duplicate?"@en ;
+    obs:argument """If two sequences induce the same transformation on every starting state, appending the same deterministic operation preserves equality. A search may keep one representative per transformation when only final effects matter. A matching meter reading alone is weaker. The system state can differ, and a later measurement can expose the difference. If transient changes or consumed resources matter, include them in the comparison before merging candidates."""@en .
+
+# Exact finite synthesis
+
+obs:FiniteGenerators
+    dcterms:title "Two variants of the Froidure–Pin Algorithm for finite semigroups"@en ;
+    dcterms:creator "Julius Jonušas", "James D. Mitchell", "Markus Pfeiffer" ;
+    dcterms:issued "2017"^^xsd:gYear ;
+    dcterms:source <https://ems.press/journals/pm/articles/15298> ;
+    obs:reportedResult "The authors compute finite semigroups from generators, with a representative word for each element and graphs recording multiplication. One variant reuses existing work when generators are added."@en ;
+    obs:designLesson "Treat a program as a word of elementary actions. For finite transformations with identity included, check that every recorded effect has a realising word and that appending each generator stays inside the table."@en ;
+    obs:scopeLimit "Exhaustive coverage concerns the generated algebra. The choice of physical generators still needs independent justification."@en .
+
+obs:ReversibleSynthesis
+    dcterms:title "Synthesis of Reversible Logic Circuits"@en ;
+    dcterms:creator "Vivek V. Shende", "Aditya K. Prasad", "Igor L. Markov", "John P. Hayes" ;
+    dcterms:issued "2003"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/quant-ph/0207001> ;
+    obs:reportedResult "The paper develops minimum-gate synthesis and proves a realisability result for even permutations using NOT, controlled NOT and Toffoli gates without extra lines."@en ;
+    obs:designLesson "Record the allowed connections and cost model. A shortest sequence under equal gate costs is a precise claim. Its time, reliability and physical cost require separate models."@en ;
+    obs:scopeLimit "The repository's directed XOR couplings and constant flip preserve affine dependence. The paper's wider gate library includes a nonlinear operation. Its expressiveness cannot be transferred to the smaller library."@en .
+
+obs:RestoredWorkspace
+    dcterms:title "Logical Reversibility of Computation"@en ;
+    dcterms:creator "Charles H. Bennett" ;
+    dcterms:issued "1973"^^xsd:gYear ;
+    dcterms:source <https://doi.org/10.1147/rd.176.0525> ;
+    obs:reportedResult "A reversible computation can retain an output copy while retracing earlier steps to restore the remaining machine state."@en ;
+    obs:designLesson "An instrument can temporarily bring a hidden quantity to an accessible wire, transfer information into the meter and restore the system. Check the final value of each protected wire for every input. A meter updated by XOR reports the quantity directly when initialised to zero, or by comparison with a known initial reading."@en ;
+    obs:scopeLimit "Restoration of the final state allows changes along the way. It gives no guarantee that another observer saw no intermediate change or that a physical process can be reversed."@en .
+
+# Interventions and what can be inferred from them
+
+obs:SensorlessOrientation
+    dcterms:title "Orienting Polygonal Parts Without Sensors"@en ;
+    dcterms:creator "Kenneth Y. Goldberg" ;
+    dcterms:issued "1993"^^xsd:gYear ;
+    dcterms:source <https://goldberg.berkeley.edu/Orienting-Polygonal-Parts-without-Sensors-Algorithmica-1993.pdf> ;
+    obs:reportedResult "Given a polygonal part, the algorithm finds a shortest sequence of gripper squeezes that orients the part from an unknown initial angle, up to symmetries of its convex hull."@en ;
+    obs:designLesson "A fixed intervention can guarantee a final condition despite uncertainty about the initial state. Test success across all admitted starting states. A separate question asks which starting states can be distinguished."@en ;
+    obs:scopeLimit "The gripper model can bring different initial orientations to the same result. Reversible Boolean actions cannot merge distinct complete states. The geometrical construction and its complexity bound depend on the mechanics."@en .
+
+obs:InterventionBudget
+    dcterms:title "On the Number of Experiments Sufficient and in the Worst Case Necessary to Identify All Causal Relations Among N Variables"@en ;
+    dcterms:creator "Frederick Eberhardt", "Clark Glymour", "Richard Scheines" ;
+    dcterms:issued "2005"^^xsd:gYear ;
+    dcterms:source <https://www.its.caltech.edu/~fehardt/papers/EGS_UAI2005.pdf> ;
+    obs:reportedResult "The authors derive bounds for identifying causal relations as the permitted number of independently randomised variables per experiment changes."@en ;
+    obs:designLesson "Specify which variables can be manipulated together, which effects are observable and whether the objective is a desired change or knowledge of its cause. Reaching a desired state alone leaves the causal explanation open."@en ;
+    obs:scopeLimit "The bounds presuppose a given variable set, no latent common causes, no selection bias, no feedback cycles and ideal information about conditional independence. A deterministic bit flip is different from independent randomisation."@en .
+
+# From a catalogue of components to physical instruments
+
+obs:MelvinSearch
+    dcterms:title "Automated Search for New Quantum Experiments"@en ;
+    dcterms:creator "Mario Krenn", "Mehul Malik", "Robert Fickler", "Radek Lapkiewicz", "Anton Zeilinger" ;
+    dcterms:issued "2016"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1509.02749> ;
+    obs:reportedResult "MELVIN composes modelled optical elements, tests the resulting configurations against a desired property and can reuse successful combinations in later searches."@en ;
+    obs:designLesson "Store a new measurement as a reusable recipe with its component sequence and an explicit response contract. Retain enough information to expand the recipe and verify its effect."@en ;
+    obs:scopeLimit "A useful configuration can be discovered without enumerating every arrangement. Search success gives no general certificate of coverage of optical designs."@en .
+
+obs:OpticalDemonstration
+    dcterms:title "Experimental Greenberger–Horne–Zeilinger entanglement beyond qubits"@en ;
+    dcterms:creator "Manuel Erhard", "Mehul Malik", "Mario Krenn", "Anton Zeilinger" ;
+    dcterms:issued "2018"^^xsd:gYear ;
+    dcterms:source <https://www.nature.com/articles/s41566-018-0257-6> ;
+    rdfs:seeAlso <https://arxiv.org/abs/1708.03881>, obs:MelvinSearch ;
+    obs:reportedResult "The team experimentally generated a three-dimensional, three-photon entangled state using a setup inspired by MELVIN's proposal."@en ;
+    obs:designLesson "Separate the simulated proposal, the apparatus actually built and independent evidence of the physical outcome. Changes made during implementation can alter the mechanism."@en ;
+    obs:scopeLimit "This is a physical state-preparation experiment. It provides no validation of the repository's simulated meters."@en .
+
+obs:DetectorDesign
+    dcterms:title "Digital Discovery of Interferometric Gravitational Wave Detectors"@en ;
+    dcterms:creator "Mario Krenn", "Yehonathan Drori", "Rana X Adhikari" ;
+    dcterms:issued "2025"^^xsd:gYear ;
+    dcterms:source <https://journals.aps.org/prx/abstract/10.1103/PhysRevX.15.021012> ;
+    obs:reportedResult "The authors computationally designed alternative interferometer layouts and compared their predicted detection performance under experimental constraints."@en ;
+    obs:designLesson "For a physical sensor, define which signal must become measurable and under which noise and engineering constraints. Compare candidate arrangements against the same baseline and test sensitivity to errors in the assumed response."@en ;
+    obs:scopeLimit "The comparison rests on a physical model. It neither establishes operation of a deployed detector nor proves optimality across every realisable instrument."@en .

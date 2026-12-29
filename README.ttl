@@ -6,23 +6,42 @@
 
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
-#   blood test --engine vm
+#   blood test --engine vm --timeout 120
+#   blood run --dev -- invent designs/measure-z.json
+#   blood run --dev -- survey designs/joint.json
+#   blood run --dev -- redesign designs/joint.json
 #   blood run --dev -- examples/isolated.json
 #   blood run --dev -- examples/frames.json
 
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.1.0" ;
+    schema:version "0.2.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? Yes, if some accessible evidence varies with it. This experiment follows previously unknown references and examines anonymous positions in raw observations. It records exactly which pairs of cases are still indistinguishable. There is no universal guarantee that a phenomenon left an observable trace."""@en ;
-    dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study follows previously unknown references and examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. It can prove that no finite sequence was missed and can propose a new actuator when existing ones are insufficient. Both studies rely on an explicit account of what is physically possible. There is no guarantee that every real phenomenon has an accessible trace."""@en ;
+    dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
+        obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+    obs:readingOrder (obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
+                      obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
 
-# A concrete example
+# What can we build if no available instrument gives the answer?
+
+obs:Invention obs:file "docs/invention.ttl" ;
+    rdfs:label "Synthesise a measurement, an intervention or a new coupling"@en ;
+    obs:source "invention.blood" ;
+    rdfs:comment """The meter reads only x. The task is to report whether y and z are both set, while restoring all three bits. No fixed sequence of the four original operations can do this. The synthesiser finds two solutions. It can branch on intermediate readings, or design one additional actuator, keep the meter unchanged and use four operations. Lean proves the four-step minimum in the stated fixed-sequence design class."""@en .
+
+obs:Experiments obs:file "docs/experiments.ttl" ;
+    rdfs:label "Replay the five designs, run a 256-goal survey or supply your own apparatus"@en .
+obs:InventionSources obs:file "docs/invention-sources.ttl" ;
+    rdfs:label "Eight sources on experimental design, reversible programs and new instruments"@en .
+obs:DesignValidation obs:file "docs/design-validation.ttl" ;
+    rdfs:label "Check the structure and scope of the synthesis results with SHACL"@en .
+
+# Earlier experiment. What can we discover from existing instruments?
 
 obs:Contrast
     dcterms:title "What changes when a new observation arrives?"@en ;

@@ -1,0 +1,639 @@
+namespace observatory
+
+// Finite reversible experiments. States 0..n-1 start with a blank meter.
+// Adding n sets the meter. All primitive actions must be involutions.
+@derive(std.Json)
+pub struct Primitive {
+    label: str,
+    table: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct Design {
+    goal: Vec<u64>,
+    gates: Vec<Primitive>,
+    max_tables: u64
+}
+
+priv struct Word {
+    text: str,
+    table: Vec<u64>
+}
+
+priv struct Library {
+    words: Vec<Word>,
+    layers: Vec<u64>,
+    complete: bool
+}
+
+@derive(std.Json)
+pub struct Instruction {
+    kind: str,
+    word: str,
+    zero: u64,
+    one: u64,
+    cases: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct Invention {
+    status: str,
+    closure: bool,
+    tables: u64,
+    layer_counts: Vec<u64>,
+    clean_meters: u64,
+    pure_interventions: u64,
+    fixed_status: str,
+    shortest_word: str,
+    nodes: Vec<Instruction>,
+    root: u64,
+    obstruction: Vec<u64>,
+    replay: Vec<u64>
+}
+
+priv fn check_design(d: Design) fails { std.Malformed } {
+    let n = d.goal.len()
+    if n == 0 || n > 8 || d.max_tables == 0 || d.max_tables > 65536 {
+        fail std.Malformed { at: n }
+    }
+    for i in 0..n {
+        if d.goal[i] >= 2 * n { fail std.Malformed { at: i } }
+    }
+    for j in 0..d.gates.len() {
+        if d.gates[j].label.len() != 1 || d.gates[j].label.byte(0) < 65 ||
+            d.gates[j].label.byte(0) > 90 || d.gates[j].table.len() != 2 * n {
+            fail std.Malformed { at: j }
+        }
+        for k in 0..j {
+            if d.gates[j].label == d.gates[k].label { fail std.Malformed { at: j } }
+        }
+        for s in 0..(2 * n) {
+            let t = d.gates[j].table[s]
+            if t >= 2 * n || d.gates[j].table[t] != s { fail std.Malformed { at: j } }
+        }
+    }
+}
+
+priv fn indices(n: u64) -> Vec<u64> {
+    let xs = Vec.new<u64>()
+    for i in 0..n { xs.push(i) }
+    xs
+}
+
+// The base-16 key is lossless for a fixed table length <= 16.
+// Store all initial states, including nonblank meters. Equal columns
+// on a single observation need not stay equal under further actions.
+priv fn key_of(row: Vec<u64>) -> u64 {
+    let v: u64 = 0
+    for s in 0..row.len() { v = 16 * v + row[s] }
+    v
+}
+
+priv fn enumerate_words(d: Design) -> Library {
+    let size = 2 * d.goal.len()
+    let words = Vec.new<Word>()
+    let layers = Vec.new<u64>()
+    let seen = Set.new<u64>()
+    let initial = indices(size)
+    let fresh = seen.insert(key_of(initial))
+    assert fresh
+    words.push(Word { text: "", table: move initial })
+    layers.push(1)
+    let cursor: u64 = 0
+    while cursor < words.len() {
+        for a in 0..d.gates.len() {
+            let row = Vec.new<u64>()
+            for s in 0..size { row.push(d.gates[a].table[words[cursor].table[s]]) }
+            if seen.insert(key_of(row)) {
+                if words.len() == d.max_tables {
+                    return Library { words: move words, layers: move layers, complete: false }
+                }
+                let name = words[cursor].text.clone()
+                name.push(d.gates[a].label)
+                let depth = name.len()
+                if layers.len() == depth { layers.push(0) }
+                layers[depth] = layers[depth] + 1
+                words.push(Word { text: move name, table: move row })
+            }
+        }
+        cursor = cursor + 1
+    }
+    Library { words: move words, layers: move layers, complete: true }
+}
+
+// A measurement is clean if the system is restored for both meter
+// settings, and the meter is toggled by the answer. A pure intervention
+// changes the system independently of m and preserves m.
+priv fn meter(w: Word, n: u64) -> bool {
+    for i in 0..n {
+        if w.table[i] % n != i || w.table[i+n] != (w.table[i]+n) % (2*n) { return false }
+    }
+    true
+}
+
+priv fn intervene(w: Word, n: u64) -> bool {
+    for i in 0..n {
+        if w.table[i] >= n || w.table[i+n] != w.table[i] + n { return false }
+    }
+    true
+}
+
+priv fn fits(w: Word, xs: Vec<u64>, goal: Vec<u64>) -> bool {
+    for j in 0..xs.len() {
+        let s = xs[j]
+        if w.table[s] != goal[s] { return false }
+    }
+    true
+}
+
+// First use a common terminal program if possible. Otherwise ask one
+// separating question, undo it, and conditionally solve both subproblems.
+// Each split strictly shrinks the two nonempty case sets. Choices affect
+// cost but not existence, because every query can be undone.
+priv fn build_tree(lib: Library, goal: Vec<u64>, xs: Vec<u64>,
+                   mut nodes: Vec<Instruction>, mut blocked: Vec<u64>) -> u64 {
+    let split = lib.words.len()
+    for i in 0..lib.words.len() {
+        if fits(lib.words[i],xs,goal) {
+            nodes.push(Instruction { kind: "finish", word: lib.words[i].text.clone(),
+                                     zero: 0, one: 0, cases: xs.slice(0,xs.len()) })
+            return nodes.len() - 1
+        }
+        if split == lib.words.len() {
+            let first = lib.words[i].table[xs[0]] >= goal.len()
+            for j in 1..xs.len() {
+                if first != (lib.words[i].table[xs[j]] >= goal.len()) { split = i }
+            }
+        }
+    }
+    if split == lib.words.len() {
+        // Even a singleton can be blocked when no action can realise its goal.
+        for j in 0..xs.len() { blocked.push(xs[j]) }
+        return 0
+    }
+    let low = Vec.new<u64>()
+    let high = Vec.new<u64>()
+    for j in 0..xs.len() {
+        if lib.words[split].table[xs[j]] < goal.len() { low.push(xs[j]) }
+        else { high.push(xs[j]) }
+    }
+    let left = build_tree(lib,goal,low,mut nodes,mut blocked)
+    if !blocked.is_empty() { return 0 }
+    let right = build_tree(lib,goal,high,mut nodes,mut blocked)
+    if !blocked.is_empty() { return 0 }
+    nodes.push(Instruction { kind: "probe", word: lib.words[split].text.clone(),
+                             zero: left, one: right, cases: xs.slice(0,xs.len()) })
+    nodes.len() - 1
+}
+
+// Replay from the original primitive tables, without using cached word
+// results. The branch may see only the meter, never the case identifier.
+priv fn execute(d: Design, word: str, state: u64, backwards: bool) -> u64 fails { std.Malformed } {
+    let s = state
+    for j in 0..word.len() {
+        let k = if backwards { word.len() - 1 - j } else { j }
+        let found = false
+        for a in 0..d.gates.len() {
+            if d.gates[a].label.byte(0) == word.byte(k) {
+                s = d.gates[a].table[s]
+                found = true
+            }
+        }
+        if !found { fail std.Malformed { at: k } }
+    }
+    s
+}
+
+priv fn run_tree(d: Design, nodes: Vec<Instruction>, root: u64, start: u64) -> u64 fails { std.Malformed } {
+    let i = root
+    while i < nodes.len() {
+        let s = execute(d,nodes[i].word,start,false)?
+        if nodes[i].kind == "finish" { return s }
+        let restored = execute(d,nodes[i].word,s,true)?
+        if restored != start { fail std.Malformed { at: i } }
+        let child = if s < d.goal.len() { nodes[i].zero } else { nodes[i].one }
+        if child >= i { fail std.Malformed { at: i } }
+        i = child
+    }
+    fail std.Malformed { at: i }
+}
+
+pub fn invent(d: Design) -> Invention fails { std.Malformed } {
+    check_design(d)?
+    let lib = checked_library(d)?
+    solve(d,lib)?
+}
+
+priv fn solve(d: Design, lib: Library) -> Invention fails { std.Malformed } {
+    let xs = indices(d.goal.len())
+    let meters: u64 = 0
+    let interventions: u64 = 0
+    for i in 0..lib.words.len() {
+        if meter(lib.words[i],d.goal.len()) { meters = meters + 1 }
+        if intervene(lib.words[i],d.goal.len()) { interventions = interventions + 1 }
+    }
+    let nodes = Vec.new<Instruction>()
+    let blocked = Vec.new<u64>()
+    let replay = Vec.new<u64>()
+    let root: u64 = 0
+    let status: str = "budget_exhausted"
+    let fixed: str = "unknown"
+    let shortest: str = ""
+    if lib.complete {
+        root = build_tree(lib,d.goal,xs,mut nodes,mut blocked)
+        fixed = "impossible"
+        if !blocked.is_empty() {
+            nodes.clear()
+            status = "impossible"
+        } else {
+            status = "synthesized"
+            if nodes[root].kind == "finish" {
+                fixed = "shortest"
+                shortest = nodes[root].word.clone()
+            }
+            for s in 0..d.goal.len() {
+                let result = run_tree(d,nodes,root,s)?
+                if result != d.goal[s] { fail std.Malformed { at: s } }
+                replay.push(result)
+            }
+        }
+    }
+    Invention {
+        status: move status, closure: lib.complete, tables: lib.words.len(),
+        layer_counts: lib.layers.slice(0,lib.layers.len()),
+        clean_meters: meters, pure_interventions: interventions, fixed_status: move fixed,
+        shortest_word: move shortest, nodes: move nodes, root: root,
+        obstruction: move blocked, replay: move replay
+    }
+}
+
+// Audit the finite certificate without trusting breadth-first discovery.
+// (1) Replay every representative on *all* states from the raw gates.
+// (2) Require the identity, uniqueness, and every one-step successor.
+// (3) A successor depth at most predecessor depth + 1 implies by
+// induction that no word can reach a row earlier than its recorded depth.
+priv fn audited(d: Design, lib: Library) -> bool fails { std.Malformed } {
+    if !lib.complete || lib.words.is_empty() || !lib.words[0].text.is_empty() { return false }
+    let depths = Map.new<u64,u64>()
+    let width = d.goal.len() * 2
+    let counts = Vec.filled<u64>(lib.layers.len(),0)
+    for i in 0..lib.words.len() {
+        let depth = lib.words[i].text.len()
+        if depth >= counts.len() || lib.words[i].table.len() != width { return false }
+        counts[depth] = counts[depth] + 1
+        let code = key_of(lib.words[i].table)
+        if depths.contains(code) { return false }
+        depths.insert(code,depth)
+        for s in 0..width {
+            let actual = execute(d,lib.words[i].text,s,false)?
+            if actual != lib.words[i].table[s] { return false }
+        }
+    }
+    for k in 0..counts.len() {
+        if counts[k] != lib.layers[k] || counts[k] == 0 { return false }
+    }
+    for j in 0..d.gates.len() {
+        for i in 0..lib.words.len() {
+            let key: u64 = 0
+            for s in 0..width {
+                key = key * 16 + d.gates[j].table[lib.words[i].table[s]]
+            }
+            let .Some(cost) = depths.lookup(key) else { return false }
+            if cost > lib.words[i].text.len() + 1 { return false }
+        }
+    }
+    true
+}
+
+priv fn checked_library(d: Design) -> Library fails { std.Malformed } {
+    let lib = enumerate_words(d)
+    if lib.complete {
+        let ok = audited(d,lib)?
+        if !ok { fail std.Malformed { at: lib.words.len() } }
+    }
+    lib
+}
+
+// Inverse design. Leave the only reader unchanged. Allow adding a
+// reversible actuator D on one system wire. It may inspect only
+// lower-significance system wires. Width and wire order are explicit.
+@derive(std.Json)
+pub struct Candidate {
+    wire: str,
+    truth_mask: u64,
+    tables: u64,
+    status: str,
+    shortest_word: str
+}
+
+@derive(std.Json)
+pub struct Redesign {
+    status: str,
+    distinct_actuators: u64,
+    candidates: Vec<Candidate>,
+    best_indices: Vec<u64>
+}
+
+priv fn actuator(weight: u64, mask: u64) -> Vec<u64> {
+    let row = Vec.new<u64>()
+    for s in 0..16 {
+        let suffix = s % weight
+        let control = mask
+        for bit in 0..suffix { control = control / 2 }
+        let prev = (s / weight) % 2
+        if control % 2 == 0 { row.push(s) }
+        else if prev == 0 { row.push(s + weight) }
+        else { row.push(s - weight) }
+    }
+    row
+}
+
+priv fn fixed_result(d: Design, wire: str, mask: u64) -> Candidate fails { std.Malformed } {
+    check_design(d)?
+    let lib = checked_library(d)?
+    let cases = indices(d.goal.len())
+    let status: str = if lib.complete { "impossible" } else { "unknown" }
+    let word: str = ""
+    if lib.complete {
+        for i in 0..lib.words.len() {
+            if status != "shortest" && fits(lib.words[i],cases,d.goal) {
+                status = "shortest"
+                word = lib.words[i].text.clone()
+                for x in 0..cases.len() {
+                    let got = execute(d,word,x,false)?
+                    if got != d.goal[x] { fail std.Malformed { at: x } }
+                }
+            }
+        }
+    }
+    Candidate { wire: wire.clone(), truth_mask: mask, tables: lib.words.len(),
+                status: move status, shortest_word: move word }
+}
+
+pub fn redesign(d: Design) -> Redesign fails { std.Malformed } {
+    check_design(d)?
+    if d.goal.len() != 8 { fail std.Malformed { at: d.goal.len() } }
+    for j in 0..d.gates.len() {
+        if d.gates[j].label == "D" { fail std.Malformed { at: j } }
+    }
+    let results = Vec.new<Candidate>()
+    results.push(fixed_result(d,"none",0)?)
+    let distinct = Vec.new<u64>()
+    let weight: u64 = 1
+    while weight <= 4 {
+        let count: u64 = 1
+        for bit in 0..weight { count = count * 2 }
+        let wire = if weight == 1 { "z" } else if weight == 2 { "y" } else { "x" }
+        for mask in 0..count {
+            let row = actuator(weight,mask)
+            let key = key_of(row)
+            if !distinct.contains(key) { distinct.push(key) }
+            let gates = Vec.new<Primitive>()
+            for j in 0..d.gates.len() {
+                gates.push(Primitive { label: d.gates[j].label.clone(),
+                                      table: d.gates[j].table.slice(0,16) })
+            }
+            gates.push(Primitive { label: "D", table: move row })
+            let trial = Design { goal: d.goal.slice(0,8), gates: move gates,
+                                 max_tables: d.max_tables }
+            results.push(fixed_result(trial,wire,mask)?)
+        }
+        weight = weight * 2
+    }
+    let best = Vec.new<u64>()
+    let status: str = "impossible"
+    for i in 0..results.len() {
+        if results[i].status == "unknown" {
+            status = "budget_exhausted"
+        } else if results[i].status == "shortest" && status != "budget_exhausted" {
+            status = "synthesized"
+            let cost = results[i].shortest_word.len()
+            if !best.is_empty() && cost < results[best[0]].shortest_word.len() { best.clear() }
+            if best.is_empty() || cost == results[best[0]].shortest_word.len() { best.push(i) }
+        }
+    }
+    // A truncated competing library cannot justify a global optimum.
+    if status == "budget_exhausted" { best.clear() }
+    Redesign { status: move status, distinct_actuators: distinct.len(),
+               candidates: move results, best_indices: move best }
+}
+
+// Survey all binary readings on n plant states. Mask bit i is the
+// desired meter on case i. Every outcome restores the input system.
+// Only the goals change. The transformation library is reused.
+@derive(std.Json)
+pub struct Survey {
+    status: str,
+    tables: u64,
+    labels: u64,
+    fixed: u64,
+    feedback_only: u64,
+    impossible: u64,
+    unknown: u64,
+    outcomes: str
+}
+
+pub fn survey(move d: Design) -> Survey fails { std.Malformed } {
+    check_design(d)?
+    let lib = checked_library(d)?
+    let n = d.goal.len()
+    let count: u64 = 1
+    for j in 0..n { count = count * 2 }
+    let fixed: u64 = 0
+    let branch: u64 = 0
+    let missing: u64 = 0
+    let labels: str = ""
+    if lib.complete {
+        for mask in 0..count {
+            let bits = mask
+            for j in 0..n {
+                d.goal[j] = j + n * (bits % 2)
+                bits = bits / 2
+            }
+            let r = solve(d,lib)?
+            if r.fixed_status == "shortest" {
+                labels.push("F")
+                fixed = fixed + 1
+            } else if r.status == "synthesized" {
+                labels.push("B")
+                branch = branch + 1
+            } else {
+                labels.push("-")
+                missing = missing + 1
+            }
+        }
+    }
+    let status: str = if lib.complete { "complete" } else { "budget_exhausted" }
+    Survey { status: move status, tables: lib.words.len(), labels: count, fixed: fixed,
+             feedback_only: branch, impossible: missing, unknown: count - labels.len(),
+             outcomes: move labels }
+}
+
+test "tiny apparatus survey and exhausted search" {
+    let first = std.json.decode<Design>(r#"{"goal":[0,1],"gates":[{"label":"Q","table":[0,3,2,1]}],"max_tables":2}"#)?
+    let a = survey(move first)?
+    assert a.labels == 4 && a.fixed == 2 && a.feedback_only == 0 && a.impossible == 2
+    assert a.outcomes == "F-F-"
+    let other = std.json.decode<Design>(r#"{"goal":[0,1],"gates":[{"label":"E","table":[0,3,2,1]}],"max_tables":1}"#)?
+    let b = survey(move other)?
+    assert b.unknown == 4 && b.impossible == 0 && b.outcomes.is_empty()
+}
+
+// Tests use the same input protocol as independent designs. Only these
+// fixtures know the four gates of the running example.
+priv fn wires() -> Design fails { std.json.Bad } {
+    std.json.decode<Design>(r#"{"goal":[0,9,2,11,4,13,6,15],"gates":[{"label":"R","table":[0,1,2,3,12,13,14,15,8,9,10,11,4,5,6,7]},{"label":"A","table":[0,1,6,7,4,5,2,3,8,9,14,15,12,13,10,11]},{"label":"B","table":[0,3,2,1,4,7,6,5,8,11,10,9,12,15,14,13]},{"label":"C","table":[1,0,3,2,5,4,7,6,9,8,11,10,13,12,15,14]}],"max_tables":8192}"#)?
+}
+
+test "synthesis reaches all fixed transformations and replays both shortest words" {
+    let d = wires()?
+    let lib = enumerate_words(d)
+    assert lib.complete && lib.words.len() == 1024
+    let counts = std.json.decode<Vec<u64>>("[1,4,9,18,33,56,88,122,155,190,193,122,33]")?
+    assert lib.layers.len() == counts.len()
+    for i in 0..counts.len() { assert counts[i] == lib.layers[i] }
+    let z = solve(d,lib)?
+    assert z.clean_meters == 16 && z.pure_interventions == 64
+    assert z.shortest_word == "RABARABA" && z.replay.len() == 8
+    d.goal = std.json.decode<Vec<u64>>("[4,5,6,7,0,1,2,3]")?
+    let flip = solve(d,lib)?
+    assert flip.shortest_word == "ABCBABCB"
+    for s in 0..16 {
+        let a = execute(d,z.shortest_word,s,false)?
+        let b = execute(d,flip.shortest_word,s,false)?
+        assert a == (s + 8 * (s % 2)) % 16
+        assert b == (s / 8) * 8 + (s + 4) % 8
+    }
+}
+
+test "joint sensor and reset require feedback" {
+    let d = wires()?
+    let lib = enumerate_words(d)
+    d.goal = std.json.decode<Vec<u64>>("[0,1,2,11,4,5,6,15]")?
+    let joint = solve(d,lib)?
+    assert joint.fixed_status == "impossible" && joint.status == "synthesized"
+    assert joint.nodes[joint.root].kind == "probe" && joint.replay.len() == 8
+    d.goal = std.json.decode<Vec<u64>>("[0,0,0,0,0,0,0,0]")?
+    let reset = solve(d,lib)?
+    assert reset.fixed_status == "impossible" && reset.status == "synthesized"
+    for i in 0..8 { assert reset.replay[i] == 0 }
+}
+
+test "unseen state cannot be separated without a coupling" {
+    let d = std.json.decode<Design>(r#"{"goal":[0,9,2,11,4,13,6,15],"gates":[{"label":"R","table":[0,1,2,3,12,13,14,15,8,9,10,11,4,5,6,7]},{"label":"A","table":[0,1,6,7,4,5,2,3,8,9,14,15,12,13,10,11]},{"label":"C","table":[1,0,3,2,5,4,7,6,9,8,11,10,13,12,15,14]}],"max_tables":16}"#)?
+    let gap = invent(d)?
+    assert gap.status == "impossible" && gap.obstruction.len() == 2
+    assert gap.obstruction[0] == 0 && gap.obstruction[1] == 1
+    let repair = redesign(d)?
+    assert repair.status == "budget_exhausted" && repair.best_indices.is_empty()
+}
+
+test "a new apparatus with unknown names never inherits the wire catalogue" {
+    let d = std.json.decode<Design>(r#"{"goal":[0,3],"gates":[{"label":"Q","table":[0,3,2,1]}],"max_tables":2}"#)?
+    let r = invent(d)?
+    assert r.tables == 2 && r.shortest_word == "Q" && r.replay.len() == 2
+    d.max_tables = 1
+    let cut = invent(d)?
+    assert !cut.closure && cut.status == "budget_exhausted" && cut.fixed_status == "unknown"
+    d.gates.clear()
+    let blocked = invent(d)?
+    assert blocked.closure && blocked.status == "impossible"
+    d.goal[1] = 1
+    let id = invent(d)?
+    assert id.status == "synthesized" && id.fixed_status == "shortest"
+    assert id.shortest_word.is_empty()
+}
+
+priv fn invalid_request(s: str) -> bool fails { std.json.Bad } {
+    let d = std.json.decode<Design>(s)?
+    let result = try invent(d)
+    result.is_err()
+}
+
+test "reject irreversible or malformed primitives before search" {
+    assert invalid_request(r#"{"goal":[0],"gates":[{"label":"X","table":[0,0]}],"max_tables":2}"#)?
+    assert invalid_request(r#"{"goal":[0],"gates":[{"label":"X","table":[1,2]}],"max_tables":2}"#)?
+    assert invalid_request(r#"{"goal":[0],"gates":[{"label":"X","table":[1,0]},{"label":"X","table":[0,1]}],"max_tables":2}"#)?
+    assert invalid_request(r#"{"goal":[0,1],"gates":[{"label":"Q","table":[1,2,0,3]}],"max_tables":8}"#)?
+    assert invalid_request(r#"{"goal":[2],"gates":[],"max_tables":2}"#)?
+    assert invalid_request(r#"{"goal":[],"gates":[],"max_tables":2}"#)?
+}
+
+test "all candidate actuators are reversible and leave the meter alone" {
+    let effects = Vec.new<u64>()
+    let weight: u64 = 1
+    while weight <= 4 {
+        let masks: u64 = if weight == 4 { 16 } else if weight == 2 { 4 } else { 2 }
+        for m in 0..masks {
+            let row = actuator(weight,m)
+            for s in 0..16 {
+                assert row[row[s]] == s
+                assert row[s] / 8 == s / 8
+                assert row[s] % weight == s % weight
+            }
+            if !effects.contains(key_of(row)) { effects.push(key_of(row)) }
+        }
+        weight = weight * 2
+    }
+    assert effects.len() == 20
+}
+
+test "closure audit detects deleted, falsified and nonminimal rows" {
+    let d = std.json.decode<Design>(r#"{"goal":[0,3],"gates":[{"label":"Q","table":[0,3,2,1]}],"max_tables":2}"#)?
+    let two = std.json.decode<Design>(r#"{"goal":[0,3],"gates":[{"label":"Q","table":[0,3,2,1]},{"label":"X","table":[1,0,3,2]}],"max_tables":8}"#)?
+    let forged = enumerate_words(two)
+    assert audited(two,forged)?
+    forged.words[1].text = "QQQ"
+    forged.layers[1] = forged.layers[1] - 1
+    forged.layers[3] = forged.layers[3] + 1
+    assert !audited(two,forged)?
+    let partial = enumerate_words(d)
+    partial.words[1].table[0] = 1
+    assert !audited(d,partial)?
+    let missing = enumerate_words(d)
+    missing.words.clear()
+    missing.words.push(Word { text: "", table: indices(4) })
+    missing.layers = std.json.decode<Vec<u64>>("[1]")?
+    assert !audited(d,missing)?
+}
+
+// An independent algebraic oracle. Values on zero and the three unit
+// vectors force the only possible affine formula. Check the other rows.
+priv fn affine_mask(mask: u64) -> bool {
+    let c = mask % 2
+    let x = (mask / 16 + c) % 2
+    let y = (mask / 4 + c) % 2
+    let z = (mask / 2 + c) % 2
+    let rest = mask
+    for s in 0..8 {
+        if rest % 2 != (c + x * (s / 4) + y * (s / 2 % 2) + z * (s % 2)) % 2 {
+            return false
+        }
+        rest = rest / 2
+    }
+    true
+}
+
+test "every three-bit measurement, with and without access to z" {
+    let all = wires()?
+    let full = survey(move all)?
+    assert full.fixed == 16 && full.feedback_only == 240 && full.impossible == 0
+    let cut = std.json.decode<Design>(r#"{"goal":[0,9,2,11,4,13,6,15],"gates":[{"label":"R","table":[0,1,2,3,12,13,14,15,8,9,10,11,4,5,6,7]},{"label":"A","table":[0,1,6,7,4,5,2,3,8,9,14,15,12,13,10,11]},{"label":"C","table":[1,0,3,2,5,4,7,6,9,8,11,10,13,12,15,14]}],"max_tables":16}"#)?
+    let limited = survey(move cut)?
+    assert limited.fixed == 4 && limited.feedback_only == 4 && limited.impossible == 248
+    for mask in 0..256 {
+        let direct = affine_mask(mask)
+        let expected: str = if direct { "F" } else { "B" }
+        assert full.outcomes.byte(mask) == expected.byte(0)
+        // Without B, z is invisible. On x=y=0 the meter can never
+        // turn on. Every other (x,y) cell permits either answer.
+        let possible = mask % 4 == 0
+        let bits = mask
+        for pair in 0..4 {
+            if bits % 4 != 0 && bits % 4 != 3 { possible = false }
+            bits = bits / 4
+        }
+        let mark: str = if possible { expected.clone() } else { "-" }
+        assert limited.outcomes.byte(mask) == mark.byte(0)
+    }
+}

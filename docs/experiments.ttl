@@ -1,0 +1,98 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:Experiments .
+obs:Experiments dcterms:title "Reproduce the invention experiments"@en ;
+    obs:argument (obs:Commands obs:DesignFormat obs:ReportFormat obs:Examples
+                  obs:FullSurvey obs:CutSurvey obs:ApparatusSearch obs:FormalChecks) ;
+    rdfs:seeAlso obs:Tools, obs:Invention, obs:DesignValidation ;
+    obs:provenance "Deterministic synthetic experiments using Blood 0.0.26, Lean 4.19.0, TLC 2026.12.16.022133 and Apache Jena 5.3.0. The formal models have independent encodings. No compiler equivalence proof or physical demonstration is claimed."@en .
+
+obs:Commands
+    dcterms:title "From a clean checkout"@en ;
+    obs:commands """blood check
+blood lint
+blood test --engine vm --timeout 120
+blood build --dev -o observatory
+./observatory invent designs/measure-z.json
+./observatory invent designs/actuate.json
+./observatory invent designs/joint.json
+./observatory invent designs/reset.json
+./observatory invent designs/disconnected.json
+./observatory survey designs/joint.json
+./observatory survey designs/disconnected.json
+./observatory redesign designs/joint.json
+./observatory redesign designs/disconnected.json""" ;
+    obs:expected """18 Blood tests including nine for synthesis. The negative controls delete a reachable table, falsify an output, inflate a word length and give too small a search budget. The implementation must reject each false certificate. The suite also exercises a different two-case apparatus with unfamiliar operation names and a survey of every binary label assignment on the main and disconnected examples."""@en ;
+    obs:alternative "Run blood run --dev -- invent designs/joint.json to compile and execute a request directly. The earlier observation laboratory remains available through the original single-file interface."@en .
+
+obs:DesignFormat
+    rdfs:label "How to specify another apparatus"@en ;
+    obs:field "goal" , "max_tables" , "gates" ;
+    obs:contract """A design is JSON data. For n starting cases, number full states from 0 to 2n−1. Case i starts in state i with meter 0. State n+i means the same system with meter 1. The n entries of goal specify the entire desired final state for each case. The three-bit examples use s = 8m + 4x + 2y + z. Survey uses the goal length but replaces its contents. Redesign is confined to this eight-case encoding."""@en ;
+    obs:requirements """Choose 1 ≤ n ≤ 8. Each gate has a unique single upper-case ASCII letter and a table of 2n output state indices. Entry s gives the next state from s. A gate must be its own inverse. The empty gate set is allowed. For redesign, reserve D for the extra actuator. max_tables is an integer from 1 to 65,536 per library. Exceeding it leaves an open search. Recorded sample designs allow 8,192 rows."""@en ;
+    obs:sample """{"goal":[0,3],"max_tables":2,"gates":[{"label":"Q","table":[0,3,2,1]}]}""" ;
+    obs:reading """The small example uses one system bit. Q toggles the meter exactly when that bit is one. The library closes on identity and Q. The shortest word for the specified goal is Q. With a budget of one the result must instead remain unknown."""@en ;
+    obs:scopeLimit """Use small trusted inputs. With b system cases and g gates there are at most (2b)! reversible maps. The budget limits stored table count only. Memory also depends on the total length of the stored words. Runtime depends on the generators and word lengths. A budget is not a bound on wall-clock time."""@en .
+
+obs:ReportFormat
+    obs:invent """Read status first. synthesized yields a replayed controller. impossible means no controller works under the assumptions. budget_exhausted means a new table would exceed the cap. In that case counts describe a prefix and there is no impossibility verdict. Only a closed library has passed the complete replay and successor audit."""@en ;
+    obs:words """fixed_status is shortest, impossible or unknown. The empty string is a real shortest solution when the goal is identity. layer_counts records newly reached tables starting at length zero. clean_meters and pure_interventions count different effects on all states. Each contains the identity. They need not be disjoint."""@en ;
+    obs:tree """Only use nodes and root for a successful result. Node indices begin at zero. For finish, run word and stop. For probe, run word, retain the meter, apply the reversed word to restore the current state, then follow zero or one according to the retained bit. cases are audit annotations unavailable to a live controller. replay gives the final state for every starting case. An obstruction is a list of indistinguishable cases for which no common terminal word works. A single unreachable destination can also be an obstruction. There is no claim of minimum adaptive cost."""@en ;
+    obs:survey """For each integer mask from 0 to 2^n−1, bit i (least significant first) is the requested meter on case i. The system must be restored. Outcomes are F for fixed, B for feedback only, or a dash for impossible. If the search is incomplete, the string is empty and unknown counts every goal."""@en ;
+    obs:redesign """The first candidate is the unaltered apparatus. The remaining candidates use one extra actuator D. For the x wire, bit 2y+z of truth_mask controls the toggle. On y use bit z, and on z use bit 0. best_indices lists all shortest fixed-program candidates by number of actions including any uses of D. All actions have unit cost. If any library failed to close, no global optimum is reported."""@en .
+
+obs:Examples obs:designs (obs:ReadZ obs:FlipX obs:Joint obs:Reset obs:NoBridge) .
+obs:ReadZ a obs:DesignResult ;
+    obs:file "designs/measure-z.json" ; obs:tables 1024 ; obs:status "synthesized" ;
+    obs:fixedStatus "shortest" ; obs:word "RABARABA" ; obs:cost 8 ;
+    obs:reading "Toggle the meter on z, restoring the three system bits."@en .
+obs:FlipX a obs:DesignResult ;
+    obs:file "designs/actuate.json" ; obs:tables 1024 ; obs:status "synthesized" ;
+    obs:fixedStatus "shortest" ; obs:word "ABCBABCB" ; obs:cost 8 ;
+    obs:reading "Flip x and preserve the meter, y and z."@en .
+obs:Joint a obs:DesignResult ;
+    obs:file "designs/joint.json" ; obs:tables 1024 ; obs:status "synthesized" ;
+    obs:fixedStatus "impossible" ;
+    obs:reading """A seven-node controller reports y AND z. For example, a branch can apply R, read and undo it, then apply AR, read and undo it. Those two readings identify x and y. The terminal word can then couple the appropriate answer into the meter."""@en .
+obs:Reset a obs:DesignResult ;
+    obs:file "designs/reset.json" ; obs:tables 1024 ; obs:status "synthesized" ;
+    obs:fixedStatus "impossible" ;
+    obs:reading "A 15-node controller sends each of eight starting states to zero. A permutation cannot accomplish this by one common word."@en .
+obs:NoBridge a obs:DesignResult ;
+    obs:file "designs/disconnected.json" ; obs:tables 16 ; obs:status "impossible" ;
+    obs:fixedStatus "impossible" ; obs:pair (0 1) ;
+    obs:reading "Removing B disconnects z. Cases 0 and 1 cannot be separated by any program, but reading z requires different answers."@en .
+
+obs:FullSurvey a obs:Survey ;
+    obs:file "designs/joint.json" ; obs:goals 256 ; obs:fixed 16 ; obs:branchOnly 240 ;
+    obs:unachievable 0 ; obs:unknown 0 ;
+    obs:reading "The fixed solutions are precisely the affine Boolean functions. An independent test reconstructs each possible affine function from the specified answers at zero and the three unit vectors, then checks all eight inputs."@en .
+obs:CutSurvey a obs:Survey ;
+    obs:file "designs/disconnected.json" ; obs:goals 256 ; obs:fixed 4 ; obs:branchOnly 4 ;
+    obs:unachievable 248 ; obs:unknown 0 ;
+    obs:reading """Without B, a measurement must ignore z and return zero when x=y=0 because neither R nor A can turn the meter on there. For every other x,y pair, R or ARA can toggle the meter. Reading x and x XOR y with undo selects the appropriate case. The tests compare this rule with every reported outcome."""@en .
+
+obs:ApparatusSearch
+    obs:file "designs/joint.json" ; obs:descriptions 22 ; obs:distinctActuators 20 ;
+    obs:enabled 8 ; obs:bestIndex 15 ; obs:wire "x" ; obs:truthMask 8 ;
+    obs:word "RDRD" ; obs:cost 4 ;
+    obs:reading """The unchanged apparatus and 14 affine descriptions each give 1,024 tables. Eight nonlinear controls each give 4,096 tables. For the different task of measuring z after removing B, the best repair instead has x mask 10, which toggles x on z. The same word RDRD then reads z. The reset task has no fixed-word repair because every added gate is reversible."""@en .
+
+obs:FormalChecks
+    obs:commands """lean proofs/Synthesis.lean
+lean proofs/Feedback.lean
+lean proofs/Actuator.lean
+riot --validate --count README.ttl docs/*.ttl
+shacl validate --shapes docs/design-validation.ttl --data docs/experiments.ttl
+cd temporal
+tlc -workers 1 -config Synth.cfg Synthesis.tla
+tlc -workers 1 -config SynthLinear.cfg Synthesis.tla""" ;
+    obs:expected """The new Lean files contain respectively 16, 11 and 17 named theorems. Together with the earlier 24 this makes 68. The three-bit proof covers all final-state functions with feedback. The general feedback criterion assumes access to an exact finite menu and reversible instructions. The program's branch order, resource use and translation between languages are outside the formal statements."""@en ;
+    obs:layers (1 4 9 18 33 56 88 122 155 190 193 122 33) ;
+    obs:temporal """Synth checks 1,024 transformations across 14 distinct search states including the final empty layer. TLC independently compares coefficient updates with 65,536 concrete input and operation combinations. Shortest examples include BARABARA and CBABCBAB. Different minimum words can have the same effect. SynthLinear removes C, giving 64 linear maps in ten search states. Removing C is different from disconnecting z by removing B."""@en ;
+    obs:expectedFailures """tlc -workers 1 -config SynthMissingFails.cfg Synthesis.tla
+tlc -workers 1 -config SynthMeterFails.cfg Synthesis.tla""" ;
+    obs:warning """Run negative controls individually inside temporal. The first must violate Complete because C is absent. The second must violate MeterProjection because equal current readings can conceal different future behaviour. These are finite TLC checks. No deductive TLA+ proof is claimed."""@en .
