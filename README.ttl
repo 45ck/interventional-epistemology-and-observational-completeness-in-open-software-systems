@@ -4,9 +4,440 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix schema: <https://schema.org/> .
 
-# Begin here. This file is human-readable RDF 1.1 Turtle.
-# Run from the repository root with Blood 0.0.26 installed.
+# Interventional Epistemology and Observational Completeness
+# in Open Software Systems
+#
+# Can a test suite pass every check and still miss a failure?
+#
+# Yes. If a successful run and a failed run look identical to every
+# available check, a checker forced to say pass or fail will get one wrong.
+# Find that pair first. It tells you what the next measurement must separate.
+#
+# Eleven studies combine a Blood executable, Lean proofs and TLA+ models.
+# Below, compare a measurement that resolves eight conflicts with a choice
+# record that leaves every verdict open. The proposed next experiment tests
+# whether a booking confirmation matches the seat a customer actually gets.
+
+obs:Study
+    dcterms:abstract """Within a specified model, the available readings determine a
+yes-or-no answer exactly when every pair of cases with identical readings
+has the same answer. A single conflicting pair refutes coverage. If every
+case has a distinct record, every Boolean question on those cases has a
+decoder. Choosing the right question and establishing its intended answer
+remain separate tasks."""@en ;
+    obs:theorem "Boundary.decodes_iff", "Boundary.adaptive_obstruction" ;
+    obs:source "proofs/Boundary.lean" ;
+    obs:highlights (obs:Contrast obs:PhysicalEvidence obs:Interventions
+                    obs:Predictions obs:Standards obs:EvidenceLimits) ;
+    obs:nextExperiment obs:ReceiptStudy .
+
+# Try the central result in two runs
+#
+# From the repository root with Blood 0.0.26 and its matching standard store
+#   blood run --dev -- examples/isolated.json
+#   blood run --dev -- examples/frames.json
+# Expect decision_conflicts to fall from 8 to 0. Compare decision_example
+# and indispensable_offsets to see why.
+
+obs:Contrast
+    dcterms:title "What changes when a new observation arrives?"@en ;
+    obs:before obs:Isolated ;
+    obs:after obs:Frames ;
+    rdfs:label "A new reading separates cases that four instruments cannot"@en ;
+    rdfs:comment """In 16 synthetic trials, four reachable instruments leave eight
+pairs with identical readings but opposite required answers. Look at trials
+0 and 8. The second run adds four unnamed bits per trial. Bit 2, counting
+from zero, separates all eight pairs alongside the original readings.
+The program finds it without consulting the target labels. A separate
+control reaches the same result by connecting an existing instrument."""@en ;
+    dcterms:references obs:Isolated, obs:Frames, obs:Linked, obs:Finding ;
+    obs:file "docs/laboratory.ttl" .
+
+obs:Finding
+    obs:withinScope """An extra bit alongside the original readings separates
+all 16 trials. Any Boolean question on this panel then has a decoder."""@en ;
+    obs:takeaway """A trial ID could also separate every row in a sample.
+To test whether a reading helps in new cases, freeze the rule and replay
+it on fresh trials."""@en ;
+    obs:outsideScope """Duplicate a situation, change a hidden yes-or-no fact
+and keep every available reading and referral identical. Even a team
+choosing questions adaptively cannot recover that fact with certainty
+from these sources. A new source or intervention can change the answer."""@en ;
+    obs:source "proofs/Boundary.lean", "proofs/Expansion.lean" .
+
+# What the measurements tell us about the physical world
+
+obs:PhysicalEvidence
+    rdfs:label "In Boyle’s table, halving the trapped air volume nearly doubled the pressure"@en ;
+    obs:result """In the 1662 air-compression experiment, trapped-air length serves
+as a proxy for volume and total mercury height for pressure. As the length
+fell from 48 to 24 to 12, the recorded total height rose from 29.125 to
+58.8125 to 117.5625. Across all 25 rows the product of length and total
+height ranged from 1395.9375 to 1415.25, a spread of about 1.38% of the
+minimum."""@en ;
+    obs:method """Divide d by 16 in observations/boyle.json to recover the
+source’s total heights. Of nine models fitted to the first 13 rows, the
+inverse relationship with an intercept had the lowest training error.
+On the 12 remaining rows its root mean squared error was 0.6604 in
+the table’s mercury-height units. The straight line scored 24.5593.
+Run 'blood run --dev -- series observations/boyle.json' and take the
+square root of check_mse for exponents −1 and 1 under total."""@en ;
+    obs:crossCheck """A simpler model reduced the error on the same 12 rows.
+Force the intercept to zero and predict D = K/A, using air length A
+and displayed total D. On the same 13 fitting rows, K = Σ(D/A) / Σ(1/A²)
+is 1410.5394. The root mean squared error is 0.4027. We tried this model
+after seeing the results, outside the executable’s nine candidates.
+Fresh data would test whether the advantage persists."""@en ;
+    obs:limits """This is a retrospective check of a known law on one historical
+table. Three displayed totals differ from the sum of their components,
+at lengths 36, 17 and 16. The data preserve both columns. Fitting excess
+height separately still selects the inverse exponent. The cause of the
+discrepancies and the scope of the physical law remain open in this test."""@en ;
+    dcterms:source <https://web.lemoyne.edu/giunta/classicalcs/boyleform.html> ;
+    dcterms:references obs:BoyleData, obs:BoyleTotal, obs:BoyleExcess ;
+    obs:file "docs/law-experiments.ttl" .
+
+# What the controlled experiments establish
+
+obs:Interventions
+    rdfs:label "The available actions determine what can be measured"@en ;
+    obs:result """A device has three hidden bits and a separate meter. With the
+meter initially zero, eight starting states give 256 possible yes-or-no
+questions. Fixed action sequences can answer 16 of them while restoring
+the hidden bits. Branching on intermediate readings makes the other 240
+answerable. Removing the operation that connects the third bit leaves
+only eight questions answerable. The other 248 are impossible under
+those restrictions."""@en ;
+    obs:takeaway """Before expanding a test suite, check whether an allowed
+operation can make the hidden state affect a reading. Keep restoration
+of the starting state as a separate obligation."""@en ;
+    dcterms:references obs:FullSurvey, obs:CutSurvey, obs:Feedback ;
+    obs:file "docs/experiments.ttl" .
+
+obs:Predictions
+    rdfs:label "A finite test can settle a bounded question and miss a larger one"@en ;
+    obs:result """Across all 5,832 deterministic machines in the three-state,
+two-button study, the learned predictors agreed with the source machines
+for every input length. The check followed every reachable pair of states
+and confirmed that each next input stayed inside the checked set."""@en ;
+    obs:counterexample """In a separate simulation two polynomial responses agree
+on the first 15 readings. The cubic fit passes the stopping check, then
+misses five of six further readings from the other response. At input
+(7, 0) it predicts −357 and the simulator returns 2163. With no degree
+bound, a different polynomial can always match every reading in a finite
+record and disagree at an untested point."""@en ;
+    obs:takeaway """Record which bound or closure argument permits stopping.
+A run of successful predictions alone supplies neither."""@en ;
+    obs:theorem "LawLimits.no_identifier" ;
+    dcterms:references obs:RepCensus, obs:DelayedTrial, obs:ContinuedTrial ;
+    obs:file "docs/representation-experiments.ttl", "docs/law-experiments.ttl" .
+
+obs:Standards
+    rdfs:label "A complete history of choices can leave every verdict open"@en ;
+    obs:result """A reviewer could open the most trusted report first or start
+with the most suspect one. In criteria/full.json the reviewer’s choices on
+all 15 nonempty menus recover one strict ranking of four reports. All 16
+possible sets of acceptable reports remain compatible with that ranking,
+even if renaming the reports must simply rename the verdict."""@en ;
+    obs:crossCheck """The program enumerated all 1,048,576 rules respecting
+renaming across the 75 four-item rankings. Of 1,024 combinations of ten
+optional principles, 528 conflicted, 242 left multiple rules and 254 forced
+one. The 40 minimal sets of principles forcing a rule produced eight
+different rules. The search identifies which assumptions settle a verdict.
+Why adopt one set of assumptions over another? The choices alone cannot
+settle that question."""@en ;
+    obs:takeaway """Compare criteria/first.json with criteria/last.json. The same
+three choices yield opposite recommendations, A and D. The only change
+is the direction in which acceptance must extend through the ranking.
+That calls for a reason to prefer one rule. In criteria/split.json the
+rule is fixed instead. One more comparison, A against C, settles the
+verdict even though several complete rankings still fit."""@en ;
+    dcterms:references obs:CrGap, obs:CrCounts, obs:CrRunFirst, obs:CrRunLast ;
+    obs:file "docs/criteria.ttl", "docs/criteria-experiments.ttl" .
+
+obs:EvidenceLimits
+    rdfs:label "What the checks cover"@en ;
+    obs:result """At version 0.11.0 the suite contains 89 Blood tests and 696
+named Lean theorems across 44 proof files, including private lemmas. Of
+449 theorems with no reported global axiom dependencies, 242 have explicit
+local premises in the audit. Read the premises before reusing a conclusion.
+The TLA+ studies check specified schedules and include deliberate failures
+to expose assumptions such as fairness."""@en ;
+    obs:takeaway """What would 299 clean production trials establish? With a
+fixed sampling plan, independent draws from an unchanged population and
+an accurate independent audit, zero misses give a one-sided 95% upper
+confidence bound of 1 − 0.05^(1/299), just under 1% per trial. A shared
+blind spot defeats that argument. No production trials were collected here."""@en ;
+    obs:limits """Boyle’s table is the historical dataset. The software examples
+are synthetic. No study here certifies a live deployment, establishes the
+completeness of real requirements, or proves that the Blood executable
+implements every formal specification."""@en ;
+    dcterms:references obs:CrCheck, obs:CrTime, obs:Scope, obs:Statistics .
+
+# What to do next
+
+obs:ReceiptStudy
+    rdfs:label "Which criteria survive an independent check of the outcome?"@en ;
+    obs:status "proposed" ;
+    obs:question """For a reservation request, when does the evidence justify
+telling a customer that a seat is secured? Start with a local simulation.
+Keep a report’s inspection order separate from its reliability."""@en ;
+    obs:steps (obs:ChooseEvidence obs:ReplayOutcomes obs:CompareErrors) ;
+    obs:deliverable """Return the paired traces, the exact decision rule and an
+error table for each policy. State which assumptions the traces refute and
+which still require a judgement about the cost of being wrong."""@en ;
+    dcterms:references obs:Receipt, obs:EvidenceRoles, obs:Route, obs:CrSoftware .
+
+obs:ChooseEvidence
+    rdfs:label "1. Reproduce a disagreement before building anything"@en ;
+    obs:method """Run the following two commands and read verdicts[0].accepted.
+
+blood run --dev -- criterion criteria/first.json
+blood run --dev -- criterion criteria/last.json
+
+The masks 1 and 8 select A and D respectively. For the proposed test
+let A be the UI message,
+B the API response, C the database commit and D the allocation service’s
+acknowledgement. Each candidate policy predicts success when its selected
+report says success. Freeze the reports available at decision time.
+Record an absent report explicitly and let the policy abstain."""@en .
+
+obs:ReplayOutcomes
+    rdfs:label "2. Try to make a successful and failed request look identical"@en ;
+    obs:method """Keep a clean booking as the control. Then replay a lost
+acknowledgement, a duplicate retry and an offline allocation. Record each
+expected request separately so a missing effect cannot disappear from
+the sample. After the decision, check the seat against a separate final
+allocation record. Mark missing or disputed outcomes unknown. Keep this
+later evidence out of the original decision."""@en .
+
+obs:CompareErrors
+    rdfs:label "3. Report what would change the decision"@en ;
+    obs:method """Count false confirmations, missed bookings, abstentions and
+unknown outcomes separately. If one policy reduces one error at the expense
+of another, report both counts and the assumption needed to choose between
+them. Preserve any two runs with identical visible evidence and different
+known outcomes. Test a new, timely observation on that pair and on fresh
+runs. A useful improvement separates the pair without breaking the clean
+control. If none does, return the unresolved pair and its missing evidence."""@en .
+
+# Study index and reproduction records
+
+obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
+    dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
+    schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
+    schema:version "0.11.0" ;
+    dcterms:creator "45ck and contributors" ;
+    dcterms:license <https://spdx.org/licenses/MIT.html> ;
+    schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
+    dcterms:description """The eleven studies investigate how an observer can
+discover a missing distinction, design an experiment and determine which
+conclusions follow from the evidence. Each study records its assumptions,
+reproduction commands and counterexamples."""@en ;
+    dcterms:hasPart obs:Contrast, obs:Finding, obs:PhysicalEvidence, obs:Interventions, obs:Predictions,
+        obs:Standards, obs:EvidenceLimits, obs:ReceiptStudy,
+        obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
+        obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
+        obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
+        obs:Representations, obs:RepresentationExperiments, obs:RepresentationSources, obs:RepresentationValidation,
+        obs:Foundations, obs:FoundationExperiments, obs:FoundationSources, obs:FoundationValidation,
+        obs:Metatheory, obs:MetaExperiments, obs:MetaSources, obs:MetaValidation,
+        obs:Reasoning, obs:ReasonExperiments, obs:ReasonSources, obs:ReasonValidation,
+        obs:Distinction, obs:DistinctionExperiments, obs:DistinctionSources, obs:DistinctionValidation,
+        obs:Existence, obs:ExistenceExperiments, obs:ExistenceSources, obs:ExistenceValidation,
+        obs:Justification, obs:JustificationExperiments, obs:JustificationSources, obs:JustificationValidation,
+        obs:Criteria, obs:CriteriaExperiments, obs:CriteriaSources, obs:CriteriaValidation ;
+    obs:entryPoint "main.blood" ;
+    obs:readingOrder (obs:Contrast obs:Finding obs:PhysicalEvidence obs:Interventions obs:Predictions
+                      obs:Standards obs:EvidenceLimits obs:ReceiptStudy
+                      obs:Criteria obs:CriteriaExperiments obs:CriteriaSources obs:CriteriaValidation
+                      obs:Justification obs:JustificationExperiments obs:JustificationSources obs:JustificationValidation
+                      obs:Existence obs:ExistenceExperiments obs:ExistenceSources obs:ExistenceValidation
+                      obs:Distinction obs:DistinctionExperiments obs:DistinctionSources obs:DistinctionValidation
+                      obs:Reasoning obs:ReasonExperiments obs:ReasonSources obs:ReasonValidation
+                      obs:Metatheory obs:MetaExperiments obs:MetaSources obs:MetaValidation
+                      obs:Foundations obs:FoundationExperiments obs:FoundationSources obs:FoundationValidation
+                      obs:Representations obs:RepresentationExperiments obs:RepresentationSources obs:RepresentationValidation
+                      obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
+                      obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
+                      obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# What can a record establish before anyone labels an answer correct?
+
+obs:Criteria obs:file "docs/criteria.ttl" ;
+    rdfs:label "Where do the criteria for justification come from?"@en ;
+    dcterms:description """The same complete choice record can support opposite
+standards. The search returns competing verdicts and every minimal set of
+additional questions that can settle a decision, when such a set exists."""@en .
+obs:CriteriaExperiments obs:file "docs/criteria-experiments.ttl" ;
+    rdfs:label "Reproduce the search for rules, their minimal assumptions and counterexamples"@en .
+obs:CriteriaSources obs:file "docs/criteria-sources.ttl" ;
+    rdfs:label "The problem of the criterion, observed choice and identifying standards"@en .
+obs:CriteriaValidation obs:file "docs/criteria-validation.ttl" ;
+    rdfs:label "Check the recorded counts and opposite conclusions"@en .
+
+# Can these four claims together justify their own use?
+
+obs:Justification obs:file "docs/justification.ttl" ;
+    rdfs:label "Can a foundation establish its own reliability?"@en ;
+    dcterms:description """Of 796,594,176 monotone rule systems on four claims,
+759,333,136 admit both accepting everything and accepting nothing as stable
+answers. Two systems even share every stable answer yet disagree on the
+local reliability test in all six modeled situations. Check what the rules
+would do on inputs outside their stable answers."""@en .
+obs:JustificationExperiments obs:file "docs/justification-experiments.ttl" ;
+    rdfs:label "Construct rules, test self-reference and reproduce the complete four-claim census"@en .
+obs:JustificationSources obs:file "docs/justification-sources.ttl" ;
+    rdfs:label "Coherence, fixed points, truth, self-verification and cyclic proofs"@en .
+obs:JustificationValidation obs:file "docs/justification-validation.ttl" ;
+    rdfs:label "Check the counts and distinguish failed, ambiguous and missing answers"@en .
+
+# What if the domain, the world set or the starting rules can be empty?
+
+obs:Existence obs:file "docs/existence.ttl" ;
+    rdfs:label "What would establish the possibility of existence?"@en ;
+    dcterms:description """Among 256 specifications of allowed and required
+profiles for two predicates, 15 allow both empty and inhabited domains,
+one requires emptiness, 65 require inhabitants and 175 are inconsistent.
+A theory permitting only an empty domain still has a model."""@en .
+obs:ExistenceExperiments obs:file "docs/existence-experiments.ttl" ;
+    rdfs:label "Reproduce the searches and inspect witnesses for each deletion"@en .
+obs:ExistenceSources obs:file "docs/existence-sources.ttl" ;
+    rdfs:label "Empty domains, modal logic, consequence and finite models"@en .
+obs:ExistenceValidation obs:file "docs/existence-validation.ttl" ;
+    rdfs:label "Check the distinction between zero objects and zero models"@en .
+
+# What would rule out a world with just one object?
+
+obs:Distinction obs:file "docs/distinction.ttl" ;
+    rdfs:label "When a difference is possible, necessary or observable"@en ;
+    dcterms:description """If every object points to something and none points
+to itself, any inhabited model needs at least two objects. Either rule
+alone admits one. Of 65,536 local rules on a binary relation, 16,353 admit
+inhabited models but rule out a single object. The proof explains why
+checking up to four objects suffices in this language."""@en .
+obs:DistinctionExperiments obs:file "docs/distinction-experiments.ttl" ;
+    rdfs:label "Reproduce the two exhaustive searches and their controls"@en .
+obs:DistinctionSources obs:file "docs/distinction-sources.ttl" ;
+    rdfs:label "Finite models, identity, reference and constructive evidence"@en .
+obs:DistinctionValidation obs:file "docs/distinction-validation.ttl" ;
+    rdfs:label "Validate model sizes, verdicts and counterexamples"@en .
+
+# Can investigators certify that they have named every condition?
+
+obs:Reasoning obs:file "docs/reasoning.ttl" ;
+    rdfs:label "What must a reasoner be able to do?"@en ;
+    dcterms:description """Timing changes the minimum memory for an exact answer.
+To retrieve any one of three bits, a system needs eight possible stored
+states if the question comes after compression. Two states suffice when
+it learns which bit to keep first."""@en .
+obs:ReasonExperiments obs:file "docs/reasoning-experiments.ttl" ;
+    rdfs:label "Reproduce the search, change the evidence and check the counterexamples"@en .
+obs:ReasonSources obs:file "docs/reasoning-sources.ttl" ;
+    rdfs:label "Necessary conditions, communication, reference and functional completeness"@en .
+obs:ReasonValidation obs:file "docs/reasoning-validation.ttl" ;
+    rdfs:label "Check the recorded scope, resource counts and status of each result"@en .
+
+# Which assumptions could a proof checker miss?
+
+obs:Metatheory obs:file "docs/metatheory.ttl" ;
+    rdfs:label "Discovery and justification of metatheoretical assumptions"@en ;
+    rdfs:comment """Keeping the runtime fixed made all eight answers on
+three visible switches look determined. A new trial with the runtime
+disabled broke the explanation. In a separate Lean audit, a theorem with
+no global axiom dependencies still required the caller to supply
+double-negation elimination."""@en .
+obs:MetaExperiments obs:file "docs/metatheory-experiments.ttl" ;
+    rdfs:label "Audit Lean declarations, recover minimal supports and challenge a hidden dependency"@en .
+obs:MetaSources obs:file "docs/metatheory-sources.ttl" ;
+    rdfs:label "Reverse mathematics, axiom pinpointing, provability and trust in a checker"@en .
+obs:MetaValidation obs:file "docs/metatheory-validation.ttl" ;
+    rdfs:label "Check when the evidence warrants an identification claim"@en .
+
+# If we know every theorem, do we know the logic?
+
+obs:Foundations obs:file "docs/foundations.ttl" ;
+    rdfs:label "Discovery of inference rules, axioms and the limits of completeness"@en ;
+    rdfs:comment """Classical logic and the Logic of Paradox agree on every
+theorem in the tested language of negation and disjunction. They disagree
+about whether a contradiction entails an unrelated claim. To compare proof
+systems, test what follows from premises as well as what holds without them."""@en .
+obs:FoundationExperiments obs:file "docs/foundation-experiments.ttl" ;
+    rdfs:label "Learn a logic from answers, recover connectives, compare logics and find missing arithmetic assumptions"@en .
+obs:FoundationSources obs:file "docs/foundation-sources.ttl" ;
+    rdfs:label "Prior work on learning rules, rival foundations, categoricity and incompleteness"@en .
+obs:FoundationValidation obs:file "docs/foundation-validation.ttl" ;
+    rdfs:label "Check the distinction between a counterexample, an unfinished search and a transfer proof"@en .
+
+# What can an experiment tell us about the language used to describe it?
+
+obs:Representations obs:file "docs/representations.ttl" ;
+    rdfs:label "Discovering mathematical representations and the limits of primitive coverage"@en ;
+    rdfs:comment """In the two-switch example, three assignments of binary
+coordinates predict the same readings. Only one makes each command change
+at most one coordinate. Identifying a representation required a constraint
+on how the controls work."""@en .
+obs:RepresentationExperiments obs:file "docs/representation-experiments.ttl" ;
+    rdfs:label "Run seven experiments and check every labelled two-button, three-state system with a binary output"@en .
+obs:RepresentationSources obs:file "docs/representation-sources.ttl" ;
+    rdfs:label "Prior research on representation, mathematical concepts, finite machines and identifiability"@en .
+obs:RepresentationValidation obs:file "docs/representation-validation.ttl" ;
+    rdfs:label "Check the recorded boundaries between prediction, closure, refutation and missing maps"@en .
+
+# Can a learner recover an equation it did not start with?
+
+obs:Laws obs:file "docs/laws.ttl" ;
+    rdfs:label "The limits of discovering physical laws from observations"@en ;
+    rdfs:comment """Ten exact measurements on the specified grid suffice to
+identify any response of order at most three in the two-coordinate family.
+With a finite but unknown order the search eventually recovers the law,
+yet it cannot generally certify when it has succeeded."""@en .
+obs:LawExperiments obs:file "docs/law-experiments.ttl" ;
+    rdfs:label "Recover a simulated interaction, challenge a stopping rule and fit Boyle’s gas measurements"@en .
+obs:LawSources obs:file "docs/law-sources.ttl" ;
+    rdfs:label "Ten primary sources on automated scientific discovery and its limits"@en .
+obs:LawValidation obs:file "docs/law-validation.ttl" ;
+    rdfs:label "Check which results survived further experiments and which were refuted"@en .
+
+# What can we build if no available instrument gives the answer?
+
+obs:Invention obs:file "docs/invention.ttl" ;
+    rdfs:label "Synthesise a measurement, an intervention or a new coupling"@en ;
+    obs:source "invention.blood" ;
+    rdfs:comment """A meter reads x. The task is to report whether y and z
+are both set and then restore all three bits. Two designs work. One
+branches on intermediate readings. The other adds an actuator and uses
+four operations, the proved minimum in that fixed-sequence design class."""@en .
+
+obs:Experiments obs:file "docs/experiments.ttl" ;
+    rdfs:label "Replay the five designs, run a 256-goal survey or supply your own apparatus"@en .
+obs:InventionSources obs:file "docs/invention-sources.ttl" ;
+    rdfs:label "Eight sources on experimental design, reversible programs and new instruments"@en .
+obs:DesignValidation obs:file "docs/design-validation.ttl" ;
+    rdfs:label "Check the structure and scope of the synthesis results with SHACL"@en .
+
+# Reading and reproduction
+
+obs:Laboratory obs:file "docs/laboratory.ttl" ;
+    rdfs:label "Commands, input schema, expected measurements and negative controls"@en .
+obs:Method obs:file "docs/method.ttl" ;
+    rdfs:label "Construction from first principles and the mathematics of unnamed distinctions"@en .
+obs:Scope obs:file "docs/scope.ttl" ;
+    rdfs:label "Using the method in a full stack, statistical limits and unsolved questions"@en .
+obs:PriorArt obs:file "docs/prior-art.ttl" ;
+    rdfs:label "Nine primary sources and what each one establishes"@en .
+obs:Validation obs:file "docs/validation.ttl" ;
+    rdfs:label "SHACL constraints on experimental claims in the laboratory graph"@en .
+
+# Command reference
+#
+# Run each command from the repository root. See docs/laboratory.ttl for
+# the tool versions. Each study's experiment file explains the JSON fields,
+# the scope of its Lean proofs and which TLA+ checks should fail.
+#
 #   blood test --engine vm --timeout 360
+#
+# Criteria and self-justification
 #   blood run --dev -- criterion criteria/full.json
 #   blood run --dev -- criterion criteria/unranked.json
 #   blood run --dev -- criterion criteria/prefix.json
@@ -21,6 +452,8 @@
 #   blood run --dev -- synthesise justification/incomparable.json
 #   blood run --dev -- progress justification/bypass.json
 #   blood run --dev -- foundation-census
+#
+# Existence, distinction and reasoning
 #   blood run --dev -- existence existence/blank.json
 #   blood run --dev -- existence existence/eight.json
 #   blood run --dev -- possibility existence/other.json
@@ -38,7 +471,10 @@
 #   blood run --dev -- orient reasoning/anchored.json
 #   blood run --dev -- express reasoning/single.json
 #   blood run --dev -- bases
+#
+# Assumptions, logic and proof dependencies
 #   blood run --dev -- assume metatheory/deletions.json
+#   blood run --dev -- assume metatheory/concealed.json
 #   blood run --dev -- assume metatheory/exposed.json
 #   blood run --dev -- probe metatheory/oracle.json
 #   blood run --dev -- ground metatheory/cycle.json
@@ -49,6 +485,8 @@
 #   blood run --dev -- calibrate foundations/judgements.json
 #   blood run --dev -- compare foundations/classical-lp.json
 #   blood run --dev -- arithmetic foundations/arithmetic.json
+#
+# Representations, simulated laws and historical data
 #   blood run --dev -- represent representations/triangle.json
 #   blood run --dev -- represent representations/switches.json
 #   blood run --dev -- census
@@ -56,190 +494,12 @@
 #   blood run --dev -- simulate delayed
 #   blood run --dev -- law observations/quartic.json
 #   blood run --dev -- series observations/boyle.json
+#
+# Intervention and observation
 #   blood run --dev -- invent designs/measure-z.json
 #   blood run --dev -- survey designs/joint.json
+#   blood run --dev -- survey designs/disconnected.json
 #   blood run --dev -- redesign designs/joint.json
 #   blood run --dev -- examples/isolated.json
+#   blood run --dev -- examples/linked.json
 #   blood run --dev -- examples/frames.json
-
-obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
-    dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
-    schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.11.0" ;
-    dcterms:creator "45ck and contributors" ;
-    dcterms:license <https://spdx.org/licenses/MIT.html> ;
-    schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss. The seventh derives what a reasoner must distinguish to succeed and what an observer must know to judge success. The eighth asks which rules force the existence of a difference even when all names may denote the same object. The ninth removes the nonempty-domain assumption and checks what can establish the possibility of any object at all. The tenth asks whether existence, distinction, logic and possibility can jointly justify themselves. It constructs rule systems with specified stable answers and tests the truth of their own claims to reliability. The eleventh starts from ungraded observations and searches for the principles that could determine a justification criterion."""@en ;
-    dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
-        obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
-        obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
-        obs:Representations, obs:RepresentationExperiments, obs:RepresentationSources, obs:RepresentationValidation,
-        obs:Foundations, obs:FoundationExperiments, obs:FoundationSources, obs:FoundationValidation,
-        obs:Metatheory, obs:MetaExperiments, obs:MetaSources, obs:MetaValidation,
-        obs:Reasoning, obs:ReasonExperiments, obs:ReasonSources, obs:ReasonValidation,
-        obs:Distinction, obs:DistinctionExperiments, obs:DistinctionSources, obs:DistinctionValidation,
-        obs:Existence, obs:ExistenceExperiments, obs:ExistenceSources, obs:ExistenceValidation,
-        obs:Justification, obs:JustificationExperiments, obs:JustificationSources, obs:JustificationValidation,
-        obs:Criteria, obs:CriteriaExperiments, obs:CriteriaSources, obs:CriteriaValidation ;
-    obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Criteria obs:CriteriaExperiments obs:CriteriaSources obs:CriteriaValidation
-                      obs:Justification obs:JustificationExperiments obs:JustificationSources obs:JustificationValidation
-                      obs:Existence obs:ExistenceExperiments obs:ExistenceSources obs:ExistenceValidation
-                      obs:Distinction obs:DistinctionExperiments obs:DistinctionSources obs:DistinctionValidation
-                      obs:Reasoning obs:ReasonExperiments obs:ReasonSources obs:ReasonValidation
-                      obs:Metatheory obs:MetaExperiments obs:MetaSources obs:MetaValidation
-                      obs:Foundations obs:FoundationExperiments obs:FoundationSources obs:FoundationValidation
-                      obs:Representations obs:RepresentationExperiments obs:RepresentationSources obs:RepresentationValidation
-                      obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
-                      obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
-                      obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
-
-# What can a record establish before anyone labels an answer correct?
-
-obs:Criteria obs:file "docs/criteria.ttl" ;
-    rdfs:label "Where do the criteria for justification come from?"@en ;
-    dcterms:description """A complete record can reveal exactly which evidence a reviewer chooses. Can it also reveal which evidence deserves acceptance? Start without a ranking, compute the distinctions that survive renaming, then test each additional principle separately."""@en .
-obs:CriteriaExperiments obs:file "docs/criteria-experiments.ttl" ;
-    rdfs:label "Reproduce the search for rules, their minimal assumptions and counterexamples"@en .
-obs:CriteriaSources obs:file "docs/criteria-sources.ttl" ;
-    rdfs:label "The problem of the criterion, observed choice and identifying standards"@en .
-obs:CriteriaValidation obs:file "docs/criteria-validation.ttl" ;
-    rdfs:label "Check the recorded counts and opposite conclusions"@en .
-
-# Can these four claims together justify their own use?
-
-obs:Justification obs:file "docs/justification.ttl" ;
-    rdfs:label "Can a foundation establish its own reliability?"@en ;
-    dcterms:description """Two systems agree on every stable answer. One licenses false conclusions and the other merely repeats what it was given. How can a search tell them apart?"""@en .
-obs:JustificationExperiments obs:file "docs/justification-experiments.ttl" ;
-    rdfs:label "Construct rules, test self-reference and reproduce the complete four-claim census"@en .
-obs:JustificationSources obs:file "docs/justification-sources.ttl" ;
-    rdfs:label "Coherence, fixed points, truth, self-verification and cyclic proofs"@en .
-obs:JustificationValidation obs:file "docs/justification-validation.ttl" ;
-    rdfs:label "Check the counts and distinguish failed, ambiguous and missing answers"@en .
-
-# What if the domain, the world set or the starting rules can be empty?
-
-obs:Existence obs:file "docs/existence.ttl" ;
-    rdfs:label "What would establish the possibility of existence?"@en ;
-    dcterms:description """With no premises, an empty model and an inhabited model both work. What did the investigator assume to construct those models? What changes if the proof rules or the set of possible worlds can also be empty? The study finds minimal assumptions and returns counterexamples when each is removed."""@en .
-obs:ExistenceExperiments obs:file "docs/existence-experiments.ttl" ;
-    rdfs:label "Reproduce the searches and inspect witnesses for each deletion"@en .
-obs:ExistenceSources obs:file "docs/existence-sources.ttl" ;
-    rdfs:label "Empty domains, modal logic, consequence and finite models"@en .
-obs:ExistenceValidation obs:file "docs/existence-validation.ttl" ;
-    rdfs:label "Check the distinction between zero objects and zero models"@en .
-
-# What would rule out a world with just one object?
-
-obs:Distinction obs:file "docs/distinction.ttl" ;
-    rdfs:label "When a difference is possible, necessary or observable"@en ;
-    dcterms:description """Start with no named objects. If every object points to something and none points to itself, any nonempty model requires at least two objects. Either rule alone admits one. The study checks this example across a family of 65,536 rules and proves why a search through four objects suffices for the family."""@en .
-obs:DistinctionExperiments obs:file "docs/distinction-experiments.ttl" ;
-    rdfs:label "Reproduce the two exhaustive searches and their controls"@en .
-obs:DistinctionSources obs:file "docs/distinction-sources.ttl" ;
-    rdfs:label "Finite models, identity, reference and constructive evidence"@en .
-obs:DistinctionValidation obs:file "docs/distinction-validation.ttl" ;
-    rdfs:label "Validate model sizes, verdicts and counterexamples"@en .
-
-# Can investigators certify that they have named every condition?
-
-obs:Reasoning obs:file "docs/reasoning.ttl" ;
-    rdfs:label "What must a reasoner be able to do?"@en ;
-    dcterms:description """Take a record of three bits. Ask for one of them. If the question arrives after compression, any exact solver needs eight possible records. If it arrives first, two suffice. The task, the evidence available to the observer and the assumptions used in the proof each have different limits."""@en .
-obs:ReasonExperiments obs:file "docs/reasoning-experiments.ttl" ;
-    rdfs:label "Reproduce the search, change the evidence and check the counterexamples"@en .
-obs:ReasonSources obs:file "docs/reasoning-sources.ttl" ;
-    rdfs:label "Necessary conditions, communication, reference and functional completeness"@en .
-obs:ReasonValidation obs:file "docs/reasoning-validation.ttl" ;
-    rdfs:label "Check the recorded scope, resource counts and status of each result"@en .
-
-# Which assumptions could a proof checker miss?
-
-obs:Metatheory obs:file "docs/metatheory.ttl" ;
-    rdfs:label "Discovery and justification of metatheoretical assumptions"@en ;
-    rdfs:comment """A theorem from the previous study has no global axiom dependencies in Lean, yet asks the caller to supply double-negation elimination. A reverse proof establishes exactly when the general result needs that principle. A second proof shows how even complete coverage of declared assumptions can miss one held fixed."""@en .
-obs:MetaExperiments obs:file "docs/metatheory-experiments.ttl" ;
-    rdfs:label "Audit Lean declarations, recover minimal supports and challenge a hidden dependency"@en .
-obs:MetaSources obs:file "docs/metatheory-sources.ttl" ;
-    rdfs:label "Reverse mathematics, axiom pinpointing, provability and trust in a checker"@en .
-obs:MetaValidation obs:file "docs/metatheory-validation.ttl" ;
-    rdfs:label "Check when the evidence warrants an identification claim"@en .
-
-# If we know every theorem, do we know the logic?
-
-obs:Foundations obs:file "docs/foundations.ttl" ;
-    rdfs:label "Discovery of inference rules, axioms and the limits of completeness"@en ;
-    rdfs:comment """Two logics agree on every theorem in the language of negation and disjunction. They disagree about what follows from a contradiction. Even knowing every inference in the original language leaves room for incompatible new axioms when the language expands."""@en .
-obs:FoundationExperiments obs:file "docs/foundation-experiments.ttl" ;
-    rdfs:label "Learn a logic from answers, recover connectives, compare logics and find missing arithmetic assumptions"@en .
-obs:FoundationSources obs:file "docs/foundation-sources.ttl" ;
-    rdfs:label "Prior work on learning rules, rival foundations, categoricity and incompleteness"@en .
-obs:FoundationValidation obs:file "docs/foundation-validation.ttl" ;
-    rdfs:label "Check the distinction between a counterexample, an unfinished search and a transfer proof"@en .
-
-# What can an experiment tell us about the language used to describe it?
-
-obs:Representations obs:file "docs/representations.ttl" ;
-    rdfs:label "Discovering mathematical representations and the limits of primitive coverage"@en ;
-    rdfs:comment """Two buttons and a single light suffice to recover a six-operation algebra in one experiment. Nine distinct pairs generate it. In a second experiment, three ways to assign two binary coordinates predict the same readings. Lean proves when the predictive representation is complete and why the experiment cannot uniquely identify hidden components."""@en .
-obs:RepresentationExperiments obs:file "docs/representation-experiments.ttl" ;
-    rdfs:label "Run seven experiments and check every labelled two-button, three-state system with a binary output"@en .
-obs:RepresentationSources obs:file "docs/representation-sources.ttl" ;
-    rdfs:label "Prior research on representation, mathematical concepts, finite machines and identifiability"@en .
-obs:RepresentationValidation obs:file "docs/representation-validation.ttl" ;
-    rdfs:label "Check the recorded boundaries between prediction, closure, refutation and missing maps"@en .
-
-# Can a learner recover an equation it did not start with?
-
-obs:Laws obs:file "docs/laws.ttl" ;
-    rdfs:label "The limits of discovering physical laws from observations"@en ;
-    rdfs:comment """Ten exact measurements are necessary and sufficient for the full class of integer responses of order at most three in two coordinates. With unknown but finite order, a learner that keeps expanding its measurements eventually recovers the exact law. The learner cannot in general certify when that has happened. Lean checks all three claims under the stated assumptions."""@en .
-obs:LawExperiments obs:file "docs/law-experiments.ttl" ;
-    rdfs:label "Recover a simulated interaction, challenge a stopping rule and fit Boyle’s gas measurements"@en .
-obs:LawSources obs:file "docs/law-sources.ttl" ;
-    rdfs:label "Ten primary sources on automated scientific discovery and its limits"@en .
-obs:LawValidation obs:file "docs/law-validation.ttl" ;
-    rdfs:label "Check which results survived further experiments and which were refuted"@en .
-
-# What can we build if no available instrument gives the answer?
-
-obs:Invention obs:file "docs/invention.ttl" ;
-    rdfs:label "Synthesise a measurement, an intervention or a new coupling"@en ;
-    obs:source "invention.blood" ;
-    rdfs:comment """The meter reads only x. The task is to report whether y and z are both set, while restoring all three bits. No fixed sequence of the four original operations can do this. The synthesiser finds two solutions. It can branch on intermediate readings, or design one additional actuator, keep the meter unchanged and use four operations. Lean proves the four-step minimum in the stated fixed-sequence design class."""@en .
-
-obs:Experiments obs:file "docs/experiments.ttl" ;
-    rdfs:label "Replay the five designs, run a 256-goal survey or supply your own apparatus"@en .
-obs:InventionSources obs:file "docs/invention-sources.ttl" ;
-    rdfs:label "Eight sources on experimental design, reversible programs and new instruments"@en .
-obs:DesignValidation obs:file "docs/design-validation.ttl" ;
-    rdfs:label "Check the structure and scope of the synthesis results with SHACL"@en .
-
-# Earlier experiment. What can we discover from existing instruments?
-
-obs:Contrast
-    dcterms:title "What changes when a new observation arrives?"@en ;
-    obs:before obs:Isolated ;
-    obs:after obs:Frames ;
-    rdfs:comment """Sixteen trials. The same four reachable instruments. The first run leaves eight pairs tied, including trials 0 and 8. The second adds four unnamed bits to each trial. The program finds that offset 2 alone, in combination with the original readings, separates every remaining pair. The supplied outcome labels play no part in discovering that offset. We designed this example to make the recovery testable."""@en .
-
-obs:Finding
-    obs:withinScope """Given a fixed set of cases, if two different cases always give different combined readings, every Boolean question about those cases has a decoder. This includes questions nobody has formulated. It does not supply the intended answers to those questions."""@en ;
-    obs:outsideScope """Duplicate any possible situation, add a hidden yes-or-no fact, and leave every accessible reading and referral unchanged. A swarm will receive identical evidence in both copies. Even an adaptive strategy cannot determine the hidden answer. Lean checks the impossibility for terminating decision trees."""@en ;
-    obs:source "proofs/Boundary.lean", "proofs/Expansion.lean" .
-
-# Reading and reproduction
-
-obs:Laboratory obs:file "docs/laboratory.ttl" ;
-    rdfs:label "Commands, input schema, expected measurements and negative controls"@en .
-obs:Method obs:file "docs/method.ttl" ;
-    rdfs:label "Construction from first principles and the mathematics of unnamed distinctions"@en .
-obs:Scope obs:file "docs/scope.ttl" ;
-    rdfs:label "Using the method in a full stack, statistical limits and unsolved questions"@en .
-obs:PriorArt obs:file "docs/prior-art.ttl" ;
-    rdfs:label "Nine primary sources and what each one establishes"@en .
-obs:Validation obs:file "docs/validation.ttl" ;
-    rdfs:label "SHACL constraints on experimental claims in the laboratory graph"@en .
-
-obs:Study obs:limits """The local implementation uses synthetic trials and a historical dataset. No live instrumentation or production access is included. The formal models are independent specifications. No proof connects a Blood compiler or an arbitrary deployed service to these specifications."""@en .
