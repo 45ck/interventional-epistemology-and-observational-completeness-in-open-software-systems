@@ -6,7 +6,13 @@
 
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
-#   blood test --engine vm --timeout 120
+#   blood test --engine vm --timeout 300
+#   blood run --dev -- spectrum
+#   blood run --dev -- infer foundations/theorems.json
+#   blood run --dev -- interview foundations/cycle.json
+#   blood run --dev -- calibrate foundations/judgements.json
+#   blood run --dev -- compare foundations/classical-lp.json
+#   blood run --dev -- arithmetic foundations/arithmetic.json
 #   blood run --dev -- represent representations/triangle.json
 #   blood run --dev -- represent representations/switches.json
 #   blood run --dev -- census
@@ -23,20 +29,34 @@
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.4.0" ;
+    schema:version "0.5.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth starts with sequences of anonymous actions and their readings. It derives states, operations, generating sets and alternative coordinate systems. Each study states what information the experimenter was given."""@en ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth asks how to discover the rules of inference and axioms used to reason about those objects. Each study states what information the experimenter was given."""@en ;
     dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
         obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
         obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
-        obs:Representations, obs:RepresentationExperiments, obs:RepresentationSources, obs:RepresentationValidation ;
+        obs:Representations, obs:RepresentationExperiments, obs:RepresentationSources, obs:RepresentationValidation,
+        obs:Foundations, obs:FoundationExperiments, obs:FoundationSources, obs:FoundationValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Representations obs:RepresentationExperiments obs:RepresentationSources obs:RepresentationValidation
+    obs:readingOrder (obs:Foundations obs:FoundationExperiments obs:FoundationSources obs:FoundationValidation
+                      obs:Representations obs:RepresentationExperiments obs:RepresentationSources obs:RepresentationValidation
                       obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
                       obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
                       obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# If we know every theorem, do we know the logic?
+
+obs:Foundations obs:file "docs/foundations.ttl" ;
+    rdfs:label "Discovery of inference rules, axioms and the limits of completeness"@en ;
+    rdfs:comment """Two logics agree on every theorem in the language of negation and disjunction. They disagree about what follows from a contradiction. Even knowing every inference in the original language leaves room for incompatible new axioms when the language expands."""@en .
+obs:FoundationExperiments obs:file "docs/foundation-experiments.ttl" ;
+    rdfs:label "Learn a logic from answers, recover connectives, compare logics and find missing arithmetic assumptions"@en .
+obs:FoundationSources obs:file "docs/foundation-sources.ttl" ;
+    rdfs:label "Prior work on learning rules, rival foundations, categoricity and incompleteness"@en .
+obs:FoundationValidation obs:file "docs/foundation-validation.ttl" ;
+    rdfs:label "Check the distinction between a counterexample, an unfinished search and a transfer proof"@en .
 
 # What can an experiment tell us about the language used to describe it?
 

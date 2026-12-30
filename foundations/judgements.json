@@ -1,0 +1,65 @@
+{
+  "sentences": 4,
+  "evidence": [
+    {
+      "premises": 3,
+      "conclusion": 2,
+      "holds": false
+    },
+    {
+      "premises": 5,
+      "conclusion": 3,
+      "holds": true
+    },
+    {
+      "premises": 6,
+      "conclusion": 0,
+      "holds": false
+    },
+    {
+      "premises": 9,
+      "conclusion": 1,
+      "holds": false
+    },
+    {
+      "premises": 3,
+      "conclusion": 3,
+      "holds": true
+    },
+    {
+      "premises": 1,
+      "conclusion": 3,
+      "holds": true
+    },
+    {
+      "premises": 6,
+      "conclusion": 3,
+      "holds": true
+    },
+    {
+      "premises": 2,
+      "conclusion": 3,
+      "holds": true
+    },
+    {
+      "premises": 0,
+      "conclusion": 3,
+      "holds": false
+    },
+    {
+      "premises": 4,
+      "conclusion": 3,
+      "holds": false
+    },
+    {
+      "premises": 5,
+      "conclusion": 1,
+      "holds": true
+    },
+    {
+      "premises": 12,
+      "conclusion": 1,
+      "holds": true
+    }
+  ]
+}

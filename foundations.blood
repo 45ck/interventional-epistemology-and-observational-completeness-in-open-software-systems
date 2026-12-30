@@ -1,0 +1,456 @@
+namespace observatory
+
+// Sentence i has bit 2^i. Context p has bit 2^p in a model family.
+// No meanings, connectives, or axioms are assigned to sentence IDs.
+@derive(Copy, std.Json)
+pub struct Judgement {
+    premises: u64,
+    conclusion: u64,
+    holds: bool
+}
+
+@derive(std.Json)
+pub struct Evidence {
+    sentences: u64,
+    evidence: Vec<Judgement>
+}
+
+@derive(Copy, std.Json)
+pub struct Split {
+    premises: u64,
+    conclusion: u64,
+    yes: u64,
+    no: u64
+}
+
+@derive(Copy, std.Json)
+pub struct Implication {
+    premises: u64,
+    conclusion: u64,
+    required_in_every_minimum: bool,
+    after_deletion: u64
+}
+
+@derive(std.Json)
+pub struct Foundation {
+    status: str,
+    free_answers: u64,
+    candidates: u64,
+    agreeing_on: Vec<Judgement>,
+    ask: Vec<Split>,
+    rivals: Vec<u64>,
+    closed_sets: Vec<u64>,
+    consequences: Vec<u64>,
+    minimum_count: u64,
+    rules: Vec<Implication>
+}
+
+priv fn unit_bit(n: u64) -> u64 {
+    let one: u64 = 1
+    one << n
+}
+
+priv fn member_at(bits: u64, i: u64) -> bool { (bits & unit_bit(i)) != 0 }
+
+// Iterate exactly the families containing the full context. Closure
+// under pairs suffices for arbitrary intersections in a finite family.
+priv fn is_family(family: u64, top: u64) -> bool {
+    for p in 0..top {
+        if member_at(family,p) {
+            for q in 0..p {
+                if member_at(family,q) && !member_at(family,p & q) { return false }
+            }
+        }
+    }
+    true
+}
+
+priv fn consequence_rows(family: u64, top: u64) -> Vec<u64> {
+    let rows = Vec.new<u64>()
+    for p in 0..(top+1) {
+        let row = top
+        for m in p..top {
+            if (m & p) == p && member_at(family,m) { row = row & m }
+        }
+        rows.push(row)
+    }
+    rows
+}
+
+priv fn accepts(d: Evidence, rows: Vec<u64>) -> bool {
+    for i in 0..d.evidence.len() {
+        let e = d.evidence[i]
+        if member_at(rows[e.premises],e.conclusion) != e.holds { return false }
+    }
+    true
+}
+
+// Rule i has premises i/n and conclusion i mod n. Its cover is the set
+// of contexts that contain all its premises but omit its conclusion.
+priv fn eliminated(rule: u64, n: u64, top: u64) -> u64 {
+    let mask: u64 = 0
+    let p = rule/n
+    for m in 0..top {
+        if (p & m) == p && !member_at(m,rule%n) { mask = mask | unit_bit(m) }
+    }
+    mask
+}
+
+@derive(Copy)
+priv struct Optimum {
+    cost: u64,
+    ways: u64,
+    first: u64,
+    common: u64
+}
+
+// A minimum set cover of the unwanted contexts by a union of violation
+// sets. Overlap is allowed. No rule that excludes a wanted model is legal.
+priv fn minimum_presentation(n: u64, family: u64) -> Optimum {
+    let top = unit_bit(n)-1
+    let goal = 2*unit_bit(top)-1-family
+    let cells = Vec.filled<Optimum>(goal+1,Optimum { cost: 65, ways: 0, first: 0, common: 0 })
+    cells[0] = Optimum { cost: 0, ways: 1, first: 0, common: 0 }
+    for i in 0..(top*n) {
+        let lost = eliminated(i,n,top)
+        if lost != 0 && (lost & family) == 0 {
+            // OR only moves upward. Descending order uses each rule once.
+            for offset in 0..(goal+1) {
+                let j = goal-offset
+                let before = cells[j]
+                let k = j | lost
+                if before.ways > 0 && k != j {
+                    let bit = unit_bit(i)
+                    if before.cost+1 < cells[k].cost {
+                        cells[k] = Optimum { cost: before.cost+1, ways: before.ways,
+                            first: before.first | bit, common: before.common | bit }
+                    } else if before.cost+1 == cells[k].cost {
+                        cells[k].ways = cells[k].ways + before.ways
+                        cells[k].common = cells[k].common & (before.common | bit)
+                    }
+                }
+            }
+        }
+    }
+    assert cells[goal].ways > 0
+    cells[goal]
+}
+
+// Independent forward derivation. A pass with a change adds at least
+// one sentence. Include zero-premise implications on every pass.
+priv fn derive_from(n: u64, rules: u64, start: u64) -> u64 {
+    let set = start
+    for pass in 0..n {
+        let before = set
+        for i in 0..((unit_bit(n)-1)*n) {
+            if member_at(rules,i) && (set & (i/n)) == i/n { set = set | unit_bit(i%n) }
+        }
+        if set == before { return set }
+    }
+    set
+}
+
+priv fn certify(mut result: Foundation, family: u64, n: u64) {
+    let top = unit_bit(n)-1
+    let optimum = minimum_presentation(n,family)
+    result.minimum_count = optimum.ways
+    result.consequences = consequence_rows(family,top)
+    for p in 0..(top+1) {
+        let sem = result.consequences[p]
+        // The least closed superset is a simultaneous countermodel to
+        // every conclusion missing from this row.
+        assert (sem & p) == p && member_at(family,sem)
+        assert derive_from(n,optimum.first,p) == sem
+        if member_at(family,p) { result.closed_sets.push(p) }
+    }
+    for i in 0..(n*top) {
+        if member_at(optimum.first,i) {
+            let witness = derive_from(n,optimum.first-unit_bit(i),i/n)
+            assert !member_at(witness,i%n)
+            result.rules.push(Implication { premises: i/n, conclusion: i%n,
+                required_in_every_minimum: member_at(optimum.common,i), after_deletion: witness })
+        }
+    }
+    assert result.rules.len() == optimum.cost
+}
+
+pub fn infer_foundation(d: Evidence) -> Foundation fails { std.Malformed } {
+    let n = d.sentences
+    if n < 1 || n > 4 { fail std.Malformed { at: n } }
+    let top = unit_bit(n)-1
+    let size = n*(top+1)
+    let result = Foundation { status: "outside_closure_class", free_answers: size, candidates: 0,
+        agreeing_on: Vec.new<Judgement>(), ask: Vec.new<Split>(), rivals: Vec.new<u64>(),
+        closed_sets: Vec.new<u64>(), consequences: Vec.new<u64>(), minimum_count: 0,
+        rules: Vec.new<Implication>() }
+    let observed = Vec.filled<u64>(size,0)
+    for j in 0..d.evidence.len() {
+        let e = d.evidence[j]
+        if e.premises > top || e.conclusion >= n { fail std.Malformed { at: j } }
+        let at = n*e.premises+e.conclusion
+        let code: u64 = if e.holds { 1 } else { 2 }
+        if observed[at] == 0 { result.free_answers = result.free_answers-1 }
+        else if observed[at] != code { result.status = "conflicting_evidence" }
+        observed[at] = code
+    }
+    if result.status == "conflicting_evidence" { return result }
+    let votes = Vec.filled<u64>(size,0)
+    let yes_model = Vec.filled<u64>(size,0)
+    let no_model = Vec.filled<u64>(size,0)
+    let last: u64 = 0
+    for family in unit_bit(top)..(2*unit_bit(top)) {
+        if is_family(family,top) {
+            let rows = consequence_rows(family,top)
+            if accepts(d,rows) {
+                last = family
+                result.candidates = result.candidates+1
+                for i in 0..size {
+                    if member_at(rows[i/n],i%n) {
+                        votes[i] = votes[i]+1
+                        yes_model[i] = family
+                    } else { no_model[i] = family }
+                }
+            }
+        }
+    }
+    if result.candidates == 0 { return result }
+    let score: u64 = 0
+    let selected: u64 = 0
+    for i in 0..size {
+        let a = votes[i]
+        let b = result.candidates-a
+        if a == 0 || b == 0 {
+            result.agreeing_on.push(Judgement { premises: i/n, conclusion: i%n, holds: b == 0 })
+        } else {
+            let smaller = if a < b { a } else { b }
+            if smaller > score { selected = i; score = smaller }
+        }
+    }
+    if result.candidates == 1 {
+        result.status = "identified_within_closure_class"
+        certify(mut result,last,n)
+    } else {
+        assert score > 0
+        result.status = "underdetermined"
+        result.ask.push(Split { premises: selected/n, conclusion: selected%n,
+            yes: votes[selected], no: result.candidates-votes[selected] })
+        result.rivals.push(yes_model[selected])
+        result.rivals.push(no_model[selected])
+    }
+    result
+}
+
+// A separate oracle supplies yes/no answers. The fitter never receives
+// this table. A non-Tarskian table can falsify the predicted closure.
+@derive(std.Json)
+pub struct OracleRows {
+    rows: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct Interview {
+    record: Evidence,
+    before: Vec<u64>,
+    fit: Foundation,
+    exceptions: Vec<Judgement>
+}
+
+pub fn interview(o: OracleRows) -> Interview fails { std.Malformed } {
+    let n: u64 = 0
+    for k in 1..5 { if unit_bit(k) == o.rows.len() { n = k } }
+    if n == 0 { fail std.Malformed { at: 0 } }
+    for i in 0..o.rows.len() {
+        if o.rows[i] >= o.rows.len() { fail std.Malformed { at: i } }
+    }
+    let d = Evidence { sentences: n, evidence: Vec.new<Judgement>() }
+    let before = Vec.new<u64>()
+    let fit = infer_foundation(d)?
+    while !fit.ask.is_empty() {
+        let q = fit.ask[0]
+        let value = member_at(o.rows[q.premises],q.conclusion)
+        before.push(fit.candidates)
+        d.evidence.push(Judgement { premises: q.premises, conclusion: q.conclusion, holds: value })
+        fit = infer_foundation(d)?
+        assert fit.candidates < before[before.len()-1]
+    }
+    let exceptions = Vec.new<Judgement>()
+    if fit.candidates == 1 {
+        for p in 0..o.rows.len() {
+            for i in 0..n {
+                let answer = member_at(o.rows[p],i)
+                if member_at(fit.consequences[p],i) != answer {
+                    exceptions.push(Judgement { premises: p, conclusion: i, holds: answer })
+                }
+            }
+        }
+        if !exceptions.is_empty() { fit.status = "refuted_by_oracle" }
+    }
+    Interview { record: move d, before: move before, fit: move fit, exceptions: move exceptions }
+}
+
+@derive(std.Json)
+pub struct LogicSurvey {
+    by_law_mask: Vec<u64>,
+    presentations: u64,
+    distinct: u64,
+    target_presentations: u64,
+    target_minima: Vec<u64>,
+    verified_minima: u64
+}
+
+// All 2^24 raw answer tables on three sentences. For each one, test
+// identity, weakening, and local cut separately. Adjacent rows are
+// three bits apart. Each comparison handles a whole dimension at once.
+priv fn spectrum() -> Vec<u64> {
+    let counts = Vec.filled<u64>(8,0)
+    let identity: u64 = 0
+    let lower = Vec.filled<u64>(3,0)
+    let trigger = Vec.filled<u64>(3,0)
+    for p in 0..8 {
+        identity = identity | (p << (3*p))
+        for j in 0..3 {
+            if !member_at(p,j) {
+                lower[j] = lower[j] | (7 << (3*p))
+                trigger[j] = trigger[j] | unit_bit(3*p+j)
+            }
+        }
+    }
+    for table in 0..16777216 {
+        let code: u64 = if (identity & table) == identity { 1 } else { 0 }
+        let monotone = true
+        let cut = true
+        for j in 0..3 {
+            let here = table & lower[j]
+            let more = (table >> (3*unit_bit(j))) & lower[j]
+            if (more & here) != here { monotone = false }
+            // If C(X) contains j, adding j must not introduce anything.
+            let enabled = ((table & trigger[j]) >> j)*7
+            if (more & enabled & here) != (more & enabled) { cut = false }
+        }
+        if monotone { code = code+2 }
+        if cut { code = code+4 }
+        counts[code] = counts[code]+1
+    }
+    counts
+}
+
+// A second enumeration starts at syntactic rules, never at model
+// families. Check minimum size and multiplicity for every resulting logic.
+pub fn logic_survey() -> LogicSurvey {
+    let possible = Vec.new<u64>()
+    for i in 0..21 {
+        if !member_at(i/3,i%3) { possible.push(i) }
+    }
+    assert possible.len() == 12
+    let counts = Vec.filled<u64>(256,0)
+    let sizes = Vec.filled<u64>(256,13)
+    let ways = Vec.filled<u64>(256,0)
+    let minima = Vec.new<u64>()
+    for mask in 0..4096 {
+        let rules: u64 = 0
+        let size: u64 = 0
+        for j in 0..12 {
+            if member_at(mask,j) {
+                rules = rules | unit_bit(possible[j])
+                size = size+1
+            }
+        }
+        let family: u64 = 0
+        for p in 0..8 {
+            if derive_from(3,rules,p) == p { family = family | unit_bit(p) }
+        }
+        counts[family] = counts[family]+1
+        if size < sizes[family] { sizes[family] = size; ways[family] = 0 }
+        if size == sizes[family] { ways[family] = ways[family]+1 }
+        if family == 129 && size == 3 { minima.push(rules) }
+    }
+    let verified: u64 = 0
+    for f in 128..256 {
+        assert is_family(f,7) == (counts[f] != 0)
+        if counts[f] != 0 {
+            let best = minimum_presentation(3,f)
+            assert best.cost == sizes[f] && best.ways == ways[f]
+            verified = verified+1
+        }
+    }
+    let laws = spectrum()
+    assert laws[7] == verified && sizes[129] == 3
+    LogicSurvey { by_law_mask: move laws, presentations: 4096,
+        distinct: verified, target_presentations: counts[129],
+        target_minima: move minima, verified_minima: verified }
+}
+
+test "negative theorem information leaves 45 compatible closures" {
+    let d = Evidence { sentences: 3, evidence: Vec.new<Judgement>() }
+    let start = infer_foundation(d)?
+    assert start.candidates == 61 && start.free_answers == 24
+    for i in 0..3 { d.evidence.push(Judgement { premises: 0, conclusion: i, holds: false }) }
+    let r = infer_foundation(d)?
+    assert r.status == "underdetermined" && r.candidates == 45 && r.free_answers == 21
+    let q = r.ask[0]
+    assert q.yes + q.no == 45 && q.no > 0 && q.yes > 0
+    for j in 0..2 {
+        let rows = consequence_rows(r.rivals[j],7)
+        assert accepts(d,rows)
+        assert member_at(rows[q.premises],q.conclusion) == (j == 0)
+    }
+    d.evidence.push(Judgement { premises: 0, conclusion: 1, holds: true })
+    let bad = infer_foundation(d)?
+    assert bad.status == "conflicting_evidence" && bad.candidates == 0
+}
+
+test "shortest rule presentations, all rows and deletion witnesses" {
+    let table = Vec.filled<u64>(8,7)
+    table[0] = 0
+    let o = OracleRows { rows: move table }
+    let path = interview(o)?
+    assert path.record.evidence.len() == 6 && path.exceptions.is_empty()
+    assert path.fit.status == "identified_within_closure_class"
+    assert path.fit.rules.len() == 3 && path.fit.minimum_count == 2
+    for i in 0..3 {
+        let rule = path.fit.rules[i]
+        assert !rule.required_in_every_minimum && rule.after_deletion == rule.premises
+    }
+    for p in 0..8 { assert path.fit.consequences[p] == o.rows[p] }
+    for p in 0..8 { o.rows[p] = p | 1 }
+    let fact = interview(o)?
+    assert fact.fit.rules.len() == 1 && fact.fit.minimum_count == 1
+    assert fact.fit.rules[0].premises == 0 && fact.fit.rules[0].conclusion == 0
+    assert fact.fit.rules[0].required_in_every_minimum
+    for p in 0..8 { o.rows[p] = p }
+    let trivial = interview(o)?
+    assert trivial.fit.rules.is_empty() && trivial.fit.minimum_count == 1
+    o.rows[7] = 6
+    let broken = interview(o)?
+    assert broken.fit.status == "refuted_by_oracle" && broken.exceptions.len() == 1
+}
+
+test "reject a weakening failure and unsupported inputs" {
+    let d = Evidence { sentences: 2, evidence: Vec.new<Judgement>() }
+    d.evidence.push(Judgement { premises: 0, conclusion: 1, holds: true })
+    d.evidence.push(Judgement { premises: 1, conclusion: 1, holds: false })
+    let r = infer_foundation(d)?
+    assert r.status == "outside_closure_class" && r.free_answers == 6
+    d.evidence[0].premises = 4
+    let bad = try infer_foundation(d)
+    assert bad.is_err()
+    d.sentences = 5
+    let excess = try infer_foundation(d)
+    assert excess.is_err()
+    let odd = try interview(OracleRows { rows: Vec.filled<u64>(7,0) })
+    assert odd.is_err()
+}
+
+test "nonempty premise combinations can force genuinely multi-premise rules" {
+    let o = OracleRows { rows: Vec.new<u64>() }
+    for x in 0..8 {
+        let result: u64 = if x == 3 { 7 } else { x }
+        o.rows.push(result)
+    }
+    let run = interview(o)?
+    assert run.exceptions.is_empty() && run.fit.status == "identified_within_closure_class"
+    assert run.fit.rules.len() == 1 && run.fit.rules[0].premises == 3
+    assert run.fit.rules[0].conclusion == 2
+    let one = infer_foundation(Evidence { sentences: 1, evidence: Vec.new<Judgement>() })?
+    assert one.candidates == 2 && one.ask.len() == 1
+}

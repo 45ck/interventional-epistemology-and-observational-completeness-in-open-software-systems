@@ -1,0 +1,349 @@
+namespace observatory
+
+// A single formula language: variables p,q, one unary symbol U and one
+// binary symbol B. No truth function or designation convention is implicit.
+@derive(std.Json)
+pub struct Matrix {
+    values: u64,
+    designated: u64,
+    unary: Vec<u64>,
+    binary: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct Comparison {
+    left: Matrix,
+    right: Matrix
+}
+
+@derive(std.Json)
+pub struct Expression {
+    kind: str,
+    args: Vec<u64>,
+    left_truth: u64,
+    right_truth: u64
+}
+
+@derive(std.Json)
+pub struct Direction {
+    inference: str,
+    premise_ids: Vec<u64>,
+    conclusion_id: i64,
+    counterexample: Vec<u64>,
+    theorem_gap: i64
+}
+
+@derive(std.Json)
+pub struct ComparisonReport {
+    closed: bool,
+    expressions: Vec<Expression>,
+    left_to_right: Direction,
+    right_to_left: Direction
+}
+
+priv struct Denotation {
+    values: Vec<u64>
+}
+
+priv fn validate_matrix(m: Matrix) fails { std.Malformed } {
+    let n = m.values
+    if n < 2 || n > 4 { fail std.Malformed { at: n } }
+    if m.designated == 0 || m.designated >= unit_bit(n)-1 ||
+       m.unary.len() != n || m.binary.len() != n*n { fail std.Malformed { at: n } }
+    for i in 0..n {
+        if m.unary[i] >= n { fail std.Malformed { at: i } }
+    }
+    for i in 0..(n*n) {
+        if m.binary[i] >= n { fail std.Malformed { at: i } }
+    }
+}
+
+priv fn designated_on(v: Vec<u64>, start: u64, m: Matrix) -> u64 {
+    let bits: u64 = 0
+    for i in 0..(m.values*m.values) {
+        if member_at(m.designated,v[start+i]) { bits = bits | unit_bit(i) }
+    }
+    bits
+}
+
+priv fn formula_values(m: Matrix, start: u64, kind: str, args: Vec<u64>,
+                       terms: Vec<Denotation>, mut out: Vec<u64>) {
+    let n = m.values
+    for i in 0..(n*n) {
+        let v = if kind == "p" { i/n }
+            else if kind == "q" { i%n }
+            else if kind == "U" { m.unary[terms[args[0]].values[start+i]] }
+            else {
+                let a = terms[args[0]].values[start+i]
+                let b = terms[args[1]].values[start+i]
+                m.binary[a*n+b]
+            }
+        out.push(v)
+    }
+}
+
+// Compare exact values under both interpretations, not just whether
+// each formula is designated. A larger expression can expose a difference.
+priv fn add_term(pair: Comparison, kind: str, args: Vec<u64>, mut terms: Vec<Denotation>,
+                 mut seen: Set<u64>, mut nodes: Vec<Expression>) -> bool {
+    let row = Vec.new<u64>()
+    let offset = pair.left.values*pair.left.values
+    formula_values(pair.left,0,kind,args,terms,mut row)
+    formula_values(pair.right,offset,kind,args,terms,mut row)
+    // At most 32 two-bit digits. Length is fixed for this comparison.
+    let key: u64 = 0
+    for i in 0..row.len() { key = key*4 + row[i] }
+    if !seen.insert(key) { return true }
+    if terms.len() == 256 { return false }
+    nodes.push(Expression { kind: kind.clone(), args: args.slice(0,args.len()),
+        left_truth: designated_on(row,0,pair.left), right_truth: designated_on(row,offset,pair.right) })
+    terms.push(Denotation { values: move row })
+    true
+}
+
+priv fn saturate(pair: Comparison, mut nodes: Vec<Expression>) -> bool {
+    let terms = Vec.new<Denotation>()
+    let seen = Set.new<u64>()
+    if !add_term(pair,"p",Vec.new<u64>(),mut terms,mut seen,mut nodes) { return false }
+    if !add_term(pair,"q",Vec.new<u64>(),mut terms,mut seen,mut nodes) { return false }
+    let cursor: u64 = 0
+    while cursor < terms.len() {
+        let args = Vec.new<u64>()
+        args.push(cursor)
+        if !add_term(pair,"U",args,mut terms,mut seen,mut nodes) { return false }
+        args.push(cursor)
+        for j in 0..(cursor+1) {
+            args[0] = cursor
+            args[1] = j
+            if !add_term(pair,"B",args,mut terms,mut seen,mut nodes) { return false }
+            if j != cursor {
+                args[0] = j
+                args[1] = cursor
+                if !add_term(pair,"B",args,mut terms,mut seen,mut nodes) { return false }
+            }
+        }
+        cursor = cursor+1
+    }
+    true
+}
+
+// For each target valuation use all premises it accepts. A source
+// consequence outside that set separates the logics. Conversely, any
+// failed entailment has a target countervaluation of precisely this form.
+priv fn transfer(src: Vec<u64>, dst: Vec<u64>, a: u64, b: u64, closed: bool) -> Direction {
+    let all_a = unit_bit(a*a)-1
+    let all_b = unit_bit(b*b)-1
+    let answer = Direction { inference: if closed { "preserved" } else { "unknown" },
+        premise_ids: Vec.new<u64>(), conclusion_id: -1, counterexample: Vec.new<u64>(), theorem_gap: -1 }
+    for j in 0..src.len() {
+        if src[j] == all_a && dst[j] != all_b {
+            answer.theorem_gap = j.to_i64()
+            break
+        }
+    }
+    for v in 0..(b*b) {
+        let common = all_a
+        let premises = Vec.new<u64>()
+        for i in 0..src.len() {
+            if member_at(dst[i],v) {
+                let cut = common & src[i]
+                if cut != common { premises.push(i); common = cut }
+            }
+        }
+        for c in 0..src.len() {
+            if !member_at(dst[c],v) && (common & src[c]) == common {
+                // Greedy deletion makes this premise list irredundant.
+                let keep = Vec.filled<bool>(premises.len(),true)
+                for i in 0..premises.len() {
+                    let reduced = all_a
+                    for j in 0..premises.len() {
+                        if i != j && keep[j] { reduced = reduced & src[premises[j]] }
+                    }
+                    if (reduced & src[c]) == reduced { keep[i] = false }
+                }
+                let short = Vec.new<u64>()
+                for j in 0..premises.len() {
+                    if keep[j] { short.push(premises[j]) }
+                }
+                if answer.conclusion_id == -1 || short.len() < answer.premise_ids.len() {
+                    answer.inference = "separated"
+                    answer.premise_ids = move short
+                    answer.conclusion_id = c.to_i64()
+                    answer.counterexample.clear()
+                    answer.counterexample.push(v/b)
+                    answer.counterexample.push(v%b)
+                    if answer.premise_ids.is_empty() { return answer }
+                }
+            }
+        }
+    }
+    answer
+}
+
+pub fn compare_matrices(pair: Comparison) -> ComparisonReport fails { std.Malformed } {
+    validate_matrix(pair.left)?
+    validate_matrix(pair.right)?
+    let nodes = Vec.new<Expression>()
+    let complete = saturate(pair,mut nodes)
+    let a = Vec.new<u64>()
+    let b = Vec.new<u64>()
+    for i in 0..nodes.len() {
+        a.push(nodes[i].left_truth)
+        b.push(nodes[i].right_truth)
+    }
+    let n = pair.left.values
+    let m = pair.right.values
+    ComparisonReport { closed: complete, expressions: move nodes,
+        left_to_right: transfer(a,b,n,m,complete), right_to_left: transfer(b,a,m,n,complete) }
+}
+
+// Reverse the usual direction. Four sentence labels are p, q, U(p)
+// and B(p,q). Use judgements only. The unknown tables range over all
+// four unary and sixteen binary operations on two values.
+@derive(std.Json)
+pub struct Interpretation {
+    unary: Vec<u64>,
+    binary: Vec<u64>,
+    closed_family: u64
+}
+
+@derive(std.Json)
+pub struct Calibration {
+    abstract_fit: Foundation,
+    interpretations: Vec<Interpretation>
+}
+
+priv fn lookup_bits(code: u64, size: u64) -> Vec<u64> {
+    let row = Vec.new<u64>()
+    for i in 0..size { row.push((code >> i)%2) }
+    row
+}
+
+priv fn panel_rows(u: u64, b: u64) -> Vec<u64> {
+    let observations = Vec.new<u64>()
+    for i in 0..4 {
+        let p = i/2
+        let q = i%2
+        observations.push(p + 2*q + 4*((u >> p)%2) + 8*((b >> i)%2))
+    }
+    // The closure of a premise set is the intersection of satisfying
+    // valuation rows. If there are none, every conclusion follows.
+    let rows = Vec.new<u64>()
+    for p in 0..16 {
+        let more: u64 = 15
+        for i in 0..4 {
+            let m = observations[i]
+            if (p & m) == p { more = more & m }
+        }
+        rows.push(more)
+    }
+    rows
+}
+
+pub fn calibrate(d: Evidence) -> Calibration fails { std.Malformed } {
+    if d.sentences != 4 { fail std.Malformed { at: d.sentences } }
+    let abstract_fit = infer_foundation(d)?
+    let compatible = Vec.new<Interpretation>()
+    for u in 0..4 {
+        for b in 0..16 {
+            let rows = panel_rows(u,b)
+            if accepts(d,rows) {
+                let family: u64 = 0
+                for i in 0..16 {
+                    if rows[i] == i { family = family | unit_bit(i) }
+                }
+                compatible.push(Interpretation { unary: lookup_bits(u,2),
+                    binary: lookup_bits(b,4), closed_family: family })
+            }
+        }
+    }
+    Calibration { abstract_fit: move abstract_fit, interpretations: move compatible }
+}
+
+priv fn boolean_example() -> Matrix {
+    let binary = Vec.filled<u64>(4,1)
+    binary[0] = 0
+    Matrix { values: 2, designated: 2, unary: lookup_bits(1,2), binary: move binary }
+}
+
+priv fn three_example(designated: u64) -> Matrix {
+    let unary = Vec.new<u64>()
+    let binary = Vec.new<u64>()
+    for i in 0..3 {
+        unary.push(2-i)
+        for j in 0..3 { binary.push(if i > j { i } else { j }) }
+    }
+    Matrix { values: 3, designated: designated, unary: move unary, binary: move binary }
+}
+
+test "all theorem classes agree while consequence differs" {
+    let pair = Comparison { left: boolean_example(), right: three_example(6) }
+    let result = compare_matrices(pair)?
+    assert result.closed && result.expressions.len() == 82
+    assert result.left_to_right.theorem_gap == -1 && result.right_to_left.theorem_gap == -1
+    assert result.left_to_right.inference == "separated"
+    assert result.right_to_left.inference == "preserved"
+    assert result.left_to_right.premise_ids.len() == 2
+    let a = result.left_to_right.counterexample[0]
+    let b = result.left_to_right.counterexample[1]
+    let truth: u64 = 15
+    for j in 0..2 {
+        let t = result.left_to_right.premise_ids[j]
+        truth = truth & result.expressions[t].left_truth
+        assert member_at(result.expressions[t].right_truth,3*a+b)
+    }
+    let c = result.left_to_right.conclusion_id.to_u64()
+    assert (truth & result.expressions[c].left_truth) == truth
+    assert !member_at(result.expressions[c].right_truth,3*a+b)
+}
+
+test "designation alone reverses explosion and excluded middle" {
+    let pair = Comparison { left: three_example(4), right: three_example(6) }
+    let r = compare_matrices(pair)?
+    assert r.closed && r.left_to_right.inference == "separated"
+    assert r.right_to_left.inference == "separated" && r.right_to_left.theorem_gap >= 0
+    pair.right.designated = 4
+    let same = compare_matrices(pair)?
+    assert same.closed && same.left_to_right.inference == "preserved"
+    assert same.right_to_left.inference == "preserved"
+    pair.right.binary[0] = 3
+    let invalid = try compare_matrices(pair)
+    assert invalid.is_err()
+}
+
+test "incomplete semantic enumeration cannot certify preservation" {
+    let incomplete = transfer(Vec.filled<u64>(1,15),Vec.filled<u64>(1,15),2,2,false)
+    assert incomplete.inference == "unknown"
+    let pair = Comparison { left: three_example(4), right: boolean_example() }
+    pair.right.binary = lookup_bits(7,4)
+    let open = compare_matrices(pair)?
+    assert !open.closed && open.expressions.len() == 256
+    assert open.left_to_right.inference != "preserved" && open.right_to_left.inference != "preserved"
+    pair.right.designated = 3
+    let bad = try compare_matrices(pair)
+    assert bad.is_err()
+}
+
+test "recover the withheld operators and keep syntactic alternatives" {
+    let d = Evidence { sentences: 4, evidence: Vec.new<Judgement>() }
+    let blank = calibrate(d)?
+    assert blank.abstract_fit.candidates == 2480 && blank.interpretations.len() == 64
+    let source = panel_rows(1,14)
+    for p in 0..16 {
+        for i in 0..4 {
+            d.evidence.push(Judgement { premises: p, conclusion: i, holds: member_at(source[p],i) })
+        }
+    }
+    let report = calibrate(d)?
+    assert report.interpretations.len() == 1 && report.abstract_fit.candidates == 1
+    assert report.interpretations[0].unary[0] == 1 && report.interpretations[0].unary[1] == 0
+    assert report.interpretations[0].binary[0] == 0 && report.interpretations[0].binary[3] == 1
+    d.evidence.clear()
+    for p in 0..16 {
+        for i in 0..4 {
+            d.evidence.push(Judgement { premises: p, conclusion: i, holds: member_at(p,i) })
+        }
+    }
+    let other = calibrate(d)?
+    assert other.abstract_fit.candidates == 1 && other.interpretations.is_empty()
+}

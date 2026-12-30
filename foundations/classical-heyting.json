@@ -1,0 +1,4 @@
+{
+  "left": {"values":2,"designated":2,"unary":[1,0],"binary":[0,1,1,1]},
+  "right": {"values":3,"designated":4,"unary":[2,0,0],"binary":[0,1,2,1,1,2,2,2,2]}
+}

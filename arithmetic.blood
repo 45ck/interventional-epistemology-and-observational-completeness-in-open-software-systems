@@ -1,0 +1,128 @@
+namespace observatory
+
+// Normal forms of terms in zero, successor, addition and x.
+// A pair (a,b) denotes a*x+b, including (0,0) for zero.
+@derive(Copy, std.Json)
+pub struct AffineTerm {
+    copies: u64,
+    steps: u64
+}
+
+@derive(Copy, std.Json)
+pub struct Equation {
+    left: AffineTerm,
+    right: AffineTerm
+}
+
+@derive(Copy, std.Json)
+pub struct ArithmeticSearch {
+    max_weight: u64
+}
+
+@derive(std.Json)
+pub struct ArithmeticReport {
+    terms: u64,
+    equations: u64,
+    ordinary_witnesses: u64,
+    extra_point_gaps: u64,
+    chain_gaps: u64,
+    extra_point_example: Vec<Equation>,
+    chain_example: Vec<Equation>
+}
+
+// Existential equality over the naturals, exactly. No numerical
+// cutoff on x is used. The bound is on the candidate expression.
+priv fn natural_solution(l: AffineTerm, r: AffineTerm) -> bool {
+    if l.copies == r.copies { return l.steps == r.steps }
+    if l.copies < r.copies {
+        return l.steps >= r.steps && (l.steps-r.steps) % (r.copies-l.copies) == 0
+    }
+    r.steps >= l.steps && (r.steps-l.steps) % (l.copies-r.copies) == 0
+}
+
+// In the second extension a non-numeral is from a disjoint integer
+// chain. A positive coefficient stays in that chain. A zero coefficient
+// produces a numeral, so both coefficients must be positive to meet there.
+priv fn chain_solution(l: AffineTerm, r: AffineTerm) -> bool {
+    if l.copies == 0 || r.copies == 0 { return false }
+    if l.copies == r.copies { return l.steps == r.steps }
+    let delta = if l.copies < r.copies { r.copies-l.copies } else { l.copies-r.copies }
+    let gap = if l.steps < r.steps { r.steps-l.steps } else { l.steps-r.steps }
+    gap % delta == 0
+}
+
+pub fn arithmetic(settings: ArithmeticSearch) -> ArithmeticReport fails { std.Malformed } {
+    if settings.max_weight > 32 { fail std.Malformed { at: 0 } }
+    let forms = Vec.new<AffineTerm>()
+    for weight in 0..(settings.max_weight+1) {
+        for a in 0..(weight+1) {
+            forms.push(AffineTerm { copies: a, steps: weight-a })
+        }
+    }
+    let r = ArithmeticReport { terms: forms.len(), equations: 0, ordinary_witnesses: 0,
+        extra_point_gaps: 0, chain_gaps: 0, extra_point_example: Vec.new<Equation>(),
+        chain_example: Vec.new<Equation>() }
+    for j in 0..forms.len() {
+        for i in 0..j {
+            r.equations = r.equations+1
+            let l = forms[i]
+            let h = forms[j]
+            if natural_solution(l,h) { r.ordinary_witnesses = r.ordinary_witnesses+1 }
+            else if l.copies > 0 && h.copies > 0 {
+                // Both sides evaluate to the absorbing extra point.
+                r.extra_point_gaps = r.extra_point_gaps+1
+                if r.extra_point_example.is_empty() {
+                    r.extra_point_example.push(Equation { left: l, right: h })
+                }
+                if chain_solution(l,h) {
+                    r.chain_gaps = r.chain_gaps+1
+                    if r.chain_example.is_empty() {
+                        r.chain_example.push(Equation { left: l, right: h })
+                    }
+                }
+            }
+        }
+    }
+    r
+}
+
+test "a second arithmetic extension survives the first proposed axiom" {
+    let zero = arithmetic(ArithmeticSearch { max_weight: 0 })?
+    assert zero.terms == 1 && zero.equations == 0
+    let small = arithmetic(ArithmeticSearch { max_weight: 2 })?
+    assert small.terms == 6 && small.equations == 15
+    assert small.extra_point_example[0].left.copies == 1
+    assert small.extra_point_example[0].right.copies == 1
+    assert small.extra_point_example[0].right.steps == 1 && small.chain_gaps == 0
+    let next = arithmetic(ArithmeticSearch { max_weight: 3 })?
+    assert next.terms == 10 && next.equations == 45
+    assert next.chain_example[0].left.copies == 1 && next.chain_example[0].left.steps == 0
+    assert next.chain_example[0].right.copies == 2 && next.chain_example[0].right.steps == 1
+    let invalid = try arithmetic(ArithmeticSearch { max_weight: 33 })
+    assert invalid.is_err()
+}
+
+test "normal forms agree with direct integer witnesses on a small panel" {
+    let forms = Vec.new<AffineTerm>()
+    for a in 0..5 {
+        for b in 0..5 { forms.push(AffineTerm { copies: a, steps: b }) }
+    }
+    // A nonconstant equation in this panel has |x| at most four.
+    for i in 0..forms.len() {
+        for j in 0..forms.len() {
+            let l = forms[i]
+            let r = forms[j]
+            let nat = false
+            let chain = false
+            for k in 0..9 {
+                let x = k.to_i64()-4
+                if l.copies.to_i64()*x+l.steps.to_i64() == r.copies.to_i64()*x+r.steps.to_i64() {
+                    if k >= 4 { nat = true }
+                    if l.copies > 0 && r.copies > 0 { chain = true }
+                }
+            }
+            assert nat == natural_solution(l,r)
+            assert chain == chain_solution(l,r)
+        }
+    }
+}

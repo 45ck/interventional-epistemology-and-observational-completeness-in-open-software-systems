@@ -1,0 +1,8 @@
+{
+  "sentences": 3,
+  "evidence": [
+    {"premises": 0, "conclusion": 0, "holds": false},
+    {"premises": 0, "conclusion": 1, "holds": false},
+    {"premises": 0, "conclusion": 2, "holds": false}
+  ]
+}

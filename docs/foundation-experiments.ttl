@@ -1,0 +1,130 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:FoundationExperiments
+    dcterms:title "Reproducing the search for logics, rules and arithmetic axioms"@en ;
+    obs:source "main.blood", "foundations.blood", "matrices.blood", "arithmetic.blood" ;
+    obs:commands """Run from the repository root with Blood 0.0.26.
+blood check
+blood lint
+blood test --engine vm --timeout 300
+blood build --dev -o observatory
+./observatory spectrum
+./observatory infer foundations/theorems.json
+./observatory interview foundations/cycle.json
+./observatory interview foundations/axiom.json
+./observatory interview foundations/no-identity.json
+./observatory infer foundations/withdrawal.json
+./observatory infer foundations/four.json
+./observatory interview foundations/connectives.json
+./observatory infer foundations/judgements.json
+./observatory calibrate foundations/four.json
+./observatory calibrate foundations/judgements.json
+./observatory compare foundations/classical-lp.json
+./observatory compare foundations/classical-product.json
+./observatory compare foundations/k3-lp.json
+./observatory compare foundations/k3-classical.json
+./observatory compare foundations/classical-heyting.json
+./observatory compare foundations/classical-nand.json
+./observatory compare foundations/k3-nand.json
+./observatory arithmetic foundations/arithmetic.json""" ;
+    obs:inputs """All fixtures are synthetic. Commands take JSON files and write JSON to standard output. The spectrum command requires no file. The VM suite in version 0.5 contains 43 tests. The expensive exhaustive spectrum and model checking runs are additional checks."""@en ;
+    dcterms:hasPart obs:LogicCensus, obs:LogicInput, obs:LogicTheorems, obs:LogicCycle, obs:LogicControls,
+        obs:LogicSymbols, obs:MatrixInput, obs:ClassicalLP, obs:BooleanProduct, obs:KleeneLP, obs:KleeneClassical,
+        obs:ClassicalHeyting, obs:ClassicalNand, obs:KleeneNand, obs:AffineTest, obs:FoundationChecks .
+
+obs:LogicCensus
+    obs:raw 16777216 ; obs:closures 61 ; obs:presentations 4096 ;
+    obs:byLawMask (15592573 3071 6761 155 1172763 809 1023 61) ;
+    obs:meaning """On three labelled names, test all 2^24 raw consequence tables. Read byLawMask from index 0 through 7. Add 1 for identity, 2 for weakening and 4 for local cut when the respective law holds. Each count includes exactly that combination. Then independently enumerate all subsets of the twelve nontrivial implications, closing by forward derivation. Their 61 distinct sets of models coincide with the intersection-closed families containing the top context. Minimum size and number of minima agree with the set cover algorithm for all 61."""@en .
+
+obs:LogicInput
+    obs:format """Supply sentences n from 1 through 4 and an evidence array. Each record has premises (a mask from 0 through 2^n−1), conclusion (a zero-based ID below n) and holds (a Boolean). Sentence i has bit 2^i. Family masks use bit 2^p for context p. The rule with context p and conclusion c has ID n·p+c. Empty premises mean 0. Malformed dimensions or indices fail. Repeated identical answers are counted once. A clash on one cell gives conflicting_evidence. In the absence of clashes, 2^free_answers raw tables remain, even if no closure fits."""@en ;
+    obs:outputs """Read candidates as a count of distinct closures. agreeing_on lists all forced answers. ask recommends one uncertain cell with the two counts. rivals supplies two family masks, first for yes and then for no. With one survivor, consequences[p] gives the entire row and closed_sets its fixed points. minimum_count counts smallest presentations. rules lists one such presentation, its membership in all minima and the derived row after each rule is omitted at its own premises. For n ≤ 4 there are at most 32 nontrivial implications. The search over closed families tries at most 32,768 masks."""@en ;
+    obs:interview """Supply rows, a complete simulated oracle of length 2, 4, 8 or 16. Row p contains the answer mask at premises p. Each step passes only the new answer and the previous record into the learner. before reports how many candidates remained just before each question. After fitting, compare every cell to the oracle. A mismatch sets refuted_by_oracle. The resulting rules then describe a rejected fit. With real partial answers use infer, record unanswered questions as missing and distinguish agreement on a sample from this independent full-table check."""@en .
+
+obs:LogicTheorems
+    obs:file "foundations/theorems.json" ; obs:freeAnswers 21 ; obs:candidates 45 ;
+    obs:status "underdetermined" ;
+    obs:expected """All three empty-premise answers are negative. There are 2,097,152 unrestricted completions. Of the 45 closures, 28 accept {0,1} ⊢ 2 and 17 reject it. The two example family masks are 247 and 255."""@en .
+
+obs:LogicCycle
+    obs:file "foundations/cycle.json" ; obs:before (61 23 13 7 4 2) ;
+    obs:status "identified_within_closure_class" ; obs:candidates 1 ;
+    obs:presentations 180 ; obs:minimumSize 3 ; obs:minimumCount 2 ; obs:ruleMasks (4368 8288) ;
+    obs:expected """Starting without the theorem answers, six questions identify the family {0,7}. All 24 answers check out. The two shortest bases are opposite cycles on 0,1,2. Their rule masks have no bit in common."""@en .
+
+obs:LogicControls
+    obs:expected """axiom.json takes five answers and returns one compulsory rule with empty premises and conclusion 0. In withdrawal.json sentence 1 follows from nothing but fails after adding sentence 0. No closure fits, despite 64 raw completions. In no-identity.json a unique tentative identity closure fails the full replay at premises 7, conclusion 0. The report records this one exception. These are different failure modes."""@en .
+
+obs:LogicSymbols
+    obs:file "foundations/judgements.json" ; obs:initialClosures 2480 ; obs:initialInterpretations 64 ;
+    obs:answers 12 ; obs:candidates 1 ; obs:interpretations 1 ;
+    obs:expected """Use four.json as the empty control. The record emitted by interviewing connectives.json matches judgements.json exactly. With names 0,1,2,3 the sole shortest basis has rules {0}→3, {1}→3, {2,3}→1. Projecting the answers onto the conclusion alone loses the difference between {1}→3 and {}→3. Calibrate adds the panel p,q,U(p),B(p,q) with one designated value 1. Only unary [1,0] and binary [0,1,1,1] survive. Their closed family has mask 53009. The calibration enumerates every fitting interpretation independently of the abstract fit."""@en .
+
+obs:MatrixInput
+    obs:format """Provide left and right, each with values n from 2 through 4, designated (a nonempty proper bit mask), unary (n entries) and binary (n² entries, row-major). Entries must be values in 0 through n−1. A formula is p, q, U(f) or B(f,g). Each entry of expressions has a kind, prior argument IDs and two truth masks. Bit n·p+q indicates acceptance in that interpretation. Internally the search compares full values. closed is true only at saturation. A 257th distinct pair stops the search before insertion."""@en ;
+    obs:outputs """For each direction, preserved covers all premise sets and conclusions at every depth in this two-variable syntax. separated supplies premise_ids, conclusion_id and a target counterexample [p,q]. Deleting premises produces an irredundant witness without guaranteeing the shortest. With an incomplete search and no witness the direction is unknown. theorem_gap is the ID of a source theorem rejected by the target. A value of −1 means none found. Only when closed can that absence certify theorem inclusion."""@en .
+
+obs:ClassicalLP a obs:MatrixTrial ;
+    obs:file "foundations/classical-lp.json" ; obs:profiles 82 ; obs:closed true ;
+    obs:forward "separated" ; obs:backward "preserved" ; obs:forwardGap -1 ; obs:backwardGap -1 ;
+    obs:expected "IDs 1 and 3 entail 0 classically. In LP, p=0 and q=1 accept q and ¬q but reject p. Every theorem transfers both ways."@en .
+
+obs:BooleanProduct a obs:MatrixTrial ;
+    obs:file "foundations/classical-product.json" ; obs:profiles 16 ; obs:closed true ;
+    obs:forward "preserved" ; obs:backward "preserved" ; obs:forwardGap -1 ; obs:backwardGap -1 ;
+    obs:expected """Pair two independent Boolean valuations, apply each operation bit by bit and designate only the pair (1,1). Two and four values yield identical entailments. Each direction follows by projecting the two coordinates or using two copies of the same valuation. See Transfer.product_iff."""@en .
+
+obs:KleeneLP a obs:MatrixTrial ;
+    obs:file "foundations/k3-lp.json" ; obs:profiles 82 ; obs:closed true ;
+    obs:forward "separated" ; obs:backward "separated" ; obs:forwardGap -1 ; obs:backwardGap 5 ;
+    obs:expected "Keep negation 2−x and disjunction max. Strong Kleene K3 designates 2. LP designates 1 and 2. Explosion fails in LP. Excluded middle fails in K3."@en .
+
+obs:KleeneClassical a obs:MatrixTrial ;
+    obs:file "foundations/k3-classical.json" ; obs:profiles 82 ; obs:closed true ;
+    obs:forward "preserved" ; obs:backward "separated" ; obs:forwardGap -1 ; obs:backwardGap 5 .
+
+obs:ClassicalHeyting a obs:MatrixTrial ;
+    obs:file "foundations/classical-heyting.json" ; obs:profiles 50 ; obs:closed true ;
+    obs:forward "separated" ; obs:backward "preserved" ; obs:forwardGap 6 ; obs:backwardGap -1 ;
+    obs:expected "In the three-element Heyting chain, negation sends the middle value to zero. Excluded middle can fail. This tests only the negation and disjunction fragment of that chain."@en .
+
+obs:ClassicalNand a obs:MatrixTrial ;
+    obs:file "foundations/classical-nand.json" ; obs:profiles 256 ; obs:closed true ;
+    obs:forward "separated" ; obs:backward "separated" ; obs:forwardGap 12 ; obs:backwardGap 10 ;
+    obs:expected "Reinterpret B as NAND on the right. The search closes exactly at capacity."@en .
+
+obs:KleeneNand a obs:MatrixTrial ;
+    obs:file "foundations/k3-nand.json" ; obs:profiles 256 ; obs:closed false ;
+    obs:forward "separated" ; obs:backward "separated" ; obs:forwardGap -1 ; obs:backwardGap 7 ;
+    obs:expected "Both counterexamples survive the cutoff. The absence of a forward theorem gap in this prefix leaves that question open."@en .
+
+obs:AffineTest
+    obs:file "foundations/arithmetic.json" ; obs:weight 3 ; obs:terms 10 ; obs:equations 45 ;
+    obs:ordinaryWitnesses 24 ; obs:extraPointGaps 6 ; obs:chainGaps 1 ;
+    obs:format """Supply max_weight from 0 through 32. For each side generate a·x+b with natural coefficients satisfying a+b ≤ max_weight. Pair distinct forms once. Solve (a−c)x=d−b using divisibility, sign and a separate constant case. On the disjoint integer copy both coefficients of x must be positive for both sides to land there, aside from constant identities. At the absorbing point any two positive coefficients suffice. The bound limits syntax, with no cutoff on possible witnesses."""@en ;
+    obs:expected """Six equations have solutions at the extra point and none among ordinary naturals. Of those six, one also has a solution in the disjoint integer chain. The first two separators found for the respective extensions are x=x+1 and x=2x+1. At weight two only the first extension is exposed."""@en .
+
+obs:FoundationChecks
+    obs:commands """From the root with Lean 4.19.0 and Apache Jena installed, run
+lean -DwarningAsError=true proofs/Consequence.lean
+lean -DwarningAsError=true proofs/FoundationLimits.lean
+lean -DwarningAsError=true proofs/Transfer.lean
+lean -DwarningAsError=true proofs/MatrixLogic.lean
+lean -DwarningAsError=true proofs/ArithmeticBoundary.lean
+lean -DwarningAsError=true proofs/Diagonal.lean
+riot --validate --count README.ttl docs/*.ttl
+shacl validate --shapes docs/foundation-validation.ttl --data docs/foundation-experiments.ttl
+From temporal with TLC installed, run
+tlc -workers 1 -config Foundations.cfg Foundations.tla
+tlc -workers 1 -config FoundationsDropFails.cfg Foundations.tla
+tlc -workers 1 -config FoundationsTheoremsFails.cfg Foundations.tla
+tlc -workers 1 -config FoundationsBasisFails.cfg Foundations.tla
+tlc -workers 1 -config FoundationsUnfairFails.cfg Foundations.tla""" ;
+    obs:expected """The six new Lean files add 90 theorem declarations. Across version 0.5, the dependency check of 262 declarations reports 79 without axiom dependencies. The remaining dependencies are drawn from propext, Quot.sound and Classical.choice. Inspect with #print axioms followed by a qualified theorem name in Lean. A report with no axiom dependencies still assumes the proof checker and its type theory."""@en ;
+    obs:temporal """TLC uses names 1 through 3 and allows any separating question. Its fixed target is the cycle experiment. Weak fairness requires an enabled opportunity to progress eventually to be taken when continuously available. TLC generated 13,999 states, 3,312 distinct, depth 10. Every fair path identifies the target with 4 to 9 answers. Both endpoints are witnessed. The checks include the census, soundness and retention of every compatible rival. The model is finite and independent of Blood's greedy policy."""@en ;
+    obs:negativeControls """The four Fails configurations must produce counterexamples. Drop violates NoLostAlternatives while retaining the true target. Theorems violates Identifies because 45 alternatives survive. Basis violates UniqueBasis even after the relation is known. Unfair violates Identifies by allowing endless stuttering. For a graph control change closed to false on the preserved Boolean product. Its claim must fail validation."""@en ;
+    obs:scopeLimit """The Lean proofs address the mathematical objects defined in their files. Neither they nor the TLA+ model establish correctness of the Blood source, compiler or machine. SHACL validates recorded fields. Rerun the implementation to check numerical results."""@en .

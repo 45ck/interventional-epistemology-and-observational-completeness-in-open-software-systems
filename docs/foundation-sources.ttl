@@ -1,0 +1,74 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:FoundationSources
+    dcterms:title "Learning theories, comparing logics and the limits of axiom discovery"@en ;
+    dcterms:description """The first three works address algorithms for learning or presenting a logic. The remaining references give the mathematical and philosophical context for the claims about foundations. The experiments and Lean proofs use separate constructions in this repository. No claim of priority for the underlying results is intended."""@en ;
+    dcterms:references obs:HornReference, obs:EntailmentReference, obs:MatrixReference, obs:AlgebraicReference,
+        obs:ParaconsistentReference, obs:IntuitionisticReference, obs:SubstructuralReference, obs:PluralismReference,
+        obs:ClassicalReference, obs:IncompletenessReference, obs:HigherOrderReference, obs:IndependenceReference .
+
+obs:HornReference
+    dcterms:title "Learning conjunctions of Horn clauses" ;
+    dcterms:creator "Dana Angluin", "Michael Frazier", "Leonard Pitt" ;
+    dcterms:source <https://doi.org/10.1007/BF00992675> ;
+    obs:relevance """Exact learning with membership and equivalence queries highlights the importance of the teacher's powers. This project's finite enumeration assumes direct answers to consequence questions. Its separate full-table audit needs stronger access than its next-question policy."""@en .
+
+obs:EntailmentReference
+    dcterms:title "Learning from Entailment: An Application to Propositional Horn Sentences" ;
+    dcterms:creator "Michael Frazier", "Leonard Pitt" ;
+    dcterms:source <https://mlanthology.org/icml/1993/frazier1993icml-learning/> ;
+    obs:relevance """Positive and negative entailments are a way of observing an unknown theory. Here we count all compatible finite closures and all shortest bases for an identified closure. We make no polynomial running time claim."""@en .
+
+obs:MatrixReference
+    dcterms:title "Analytic calculi for monadic PNmatrices" ;
+    dcterms:creator "Carlos Caleiro", "Sérgio Marcelino" ;
+    dcterms:source <https://sqig.math.ist.utl.pt/pub/MarcelinoS/19-CM-axiomPNmatrices.pdf> ;
+    obs:relevance """The authors construct proof calculi under conditions on partial nondeterministic matrices. Our comparison uses deterministic total operations. A finite semantic comparison of two languages of terms does not in itself synthesise a finite schematic Hilbert calculus."""@en .
+
+obs:AlgebraicReference
+    dcterms:title "Algebraic Propositional Logic" ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-algebraic-propositional/> ;
+    obs:relevance "Consequence operators, their closed theories and the added role of substitution invariance in propositional logic."@en .
+
+obs:ParaconsistentReference
+    dcterms:title "Paraconsistent Logic" ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-paraconsistent/> ;
+    obs:relevance "Failure of explosion, designated values and LP motivate the classical and three-valued comparison. No view about the existence of true contradictions is required to perform the comparison."@en .
+
+obs:IntuitionisticReference
+    dcterms:title "Intuitionistic Logic" ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-intuitionistic/> ;
+    obs:relevance "Intuitionistic reasoning distinguishes constructive evidence from classical principles such as unrestricted double-negation elimination. A single finite Heyting chain supplies a countermodel to excluded middle."@en .
+
+obs:SubstructuralReference
+    dcterms:title "Substructural Logics" ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-substructural/> ;
+    obs:relevance "A list, a multiset and a set of premises permit different distinctions. A finite set census already assumes a particular treatment of exchange and contraction."@en .
+
+obs:PluralismReference
+    dcterms:title "Logical Pluralism" ;
+    dcterms:source <https://plato.stanford.edu/entries/logical-pluralism/> ;
+    obs:relevance "Distinguishes competing accounts of consequence from the philosophical question of which logics are correct. A finite fit cannot settle that question."@en .
+
+obs:ClassicalReference
+    dcterms:title "Classical Logic" ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-classical/> ;
+    obs:relevance "Soundness and completeness connect first-order derivations to semantic consequence. They leave room for object theories with undecided sentences."@en .
+
+obs:IncompletenessReference
+    dcterms:title "Gödel’s Incompleteness Theorems" ;
+    dcterms:source <https://plato.stanford.edu/entries/goedel-incompleteness/> ;
+    obs:relevance "The arithmetic strength, effectiveness and consistency conditions matter. Gödel–Rosser incompleteness concerns what a theory decides. Our finite observation proofs concern what a learner can identify."@en .
+
+obs:HigherOrderReference
+    dcterms:title "Second-order and Higher-order Logic" ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-higher-order/> ;
+    obs:relevance "Full semantics, categoricity of arithmetic and the change to Henkin semantics explain why one must specify which predicates are quantified over."@en .
+
+obs:IndependenceReference
+    dcterms:title "The Continuum Hypothesis" ;
+    dcterms:source <https://plato.stanford.edu/entries/continuum-hypothesis/> ;
+    obs:relevance "Gödel and Cohen give opposing relative consistency results over the familiar set-theoretic base. These illustrate a genuine open choice in the base theory, beyond the small arithmetic examples here."@en .
