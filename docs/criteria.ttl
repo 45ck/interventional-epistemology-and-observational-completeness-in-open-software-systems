@@ -1,0 +1,79 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Criteria
+    dcterms:title "Deriving criteria for justification from observations without correctness labels"@en ;
+    dcterms:description """A reviewer is shown several reports and always chooses one or more to inspect. We record every selection. Do they choose the most conclusive evidence first, or the most doubtful? Which reports, if any, justify release? The record can be complete while each of those questions remains open."""@en ;
+    obs:result """A search can recover every distinction forced by a specified symmetry, every ranking compatible with a record, and the smallest combinations of stated principles that compel a rule. If the standard is allowed to vary independently of everything observed, every standard remains possible after every consistent record. This last result holds for arbitrary observation and answer types. Supplying more observers changes it only when they bring evidence that constrains the standard."""@en ;
+    dcterms:relation obs:Justification, obs:Reasoning, obs:CriteriaExperiments, obs:CriteriaValidation, obs:CriteriaSources ;
+    obs:readingOrder (obs:CrGap obs:CrInvariant obs:CrRawCount obs:CrReveal obs:CrNeutral obs:CrSufficient
+                      obs:CrAdaptive obs:CrLogicalCost obs:CrSoftware obs:CrScope) .
+
+obs:CrGap
+    rdfs:label "When can an investigator recover a standard?"@en ;
+    obs:argument """Let f be the answer to every permitted question, s a proposed standard and B(f,s) a constraint connecting the two. A record e can be compatible with several f. Enumerate every pair allowed by B that could yield e, then project onto s. An empty result signals incompatible assumptions or data. A singleton identifies s conditionally. Two different surviving standards certify ambiguity. An exact readout exists on all admissible records precisely when worlds sharing a record always agree on s."""@en ;
+    obs:proof """Take any consistent record and one witness (f,s). If every standard can replace s while keeping f admissible, the very same f witnesses every alternative. Even the complete function f fails to resolve the issue. For a Boolean example, one hypothesis declares a claim justified exactly when a reviewer picks it. A second declares it justified exactly when the reviewer leaves it alone. Each hypothesis alone works with a single observation. Together they allow opposite answers for every possible behavior."""@en ;
+    obs:theorem "CriteriaIndependence.every_standard_remains", "CriteriaIndependence.identifies_iff",
+        "CriteriaIndependence.independent_obstruction", "CriteriaIndependence.opposite_bridges" .
+
+obs:CrInvariant
+    rdfs:label "Derive which items must be treated alike before imposing a ranking"@en ;
+    obs:method """Start with a set of observations. Each lists the available items and all items picked. No answers are graded. First suppose a change of item names must merely rename the verdict. Find every permutation that leaves the observations unchanged. Group items that such a permutation can exchange. These groups are the orbits of the record's stabilizer. With k groups there are exactly 2^k possible accepted sets at this record."""@en ;
+    obs:argument """Any permissible rule must give the same verdict throughout a group. Conversely choose any union A of groups. On a renamed copy of this record return the corresponding renamed A. Two ways of reaching that copy differ by a symmetry of the original record, so the answer is well defined. Return the empty set on unrelated records. This constructs a global rule realizing A. In particular, membership of x forces membership of y across all such rules exactly when y is in the orbit of x."""@en ;
+    obs:example """In unranked.json, A is selected over B, B over C and C over A. Rotating the three names preserves the entire record. A rule respecting renaming must accept all three or none. The cycle refutes an explanation by a single ranking but preserves an exact constraint on permissible distinctions. If names encode relevant evidence, include that evidence explicitly or drop the renaming assumption."""@en ;
+    obs:theorem "CriteriaTransport.possible_iff_union", "CriteriaTransport.forced_iff_orbit",
+        "CriteriaTransport.no_absolute_verdict", "CriteriaTransport.family_iff", "CriteriaTransport.family_determines_rule" .
+
+obs:CrRawCount
+    rdfs:label "Count criteria over all choice records, including cycles"@en ;
+    obs:argument """A rule assigns a bit to each pair of a record and a marked item. Renaming requires the bit to be constant on each orbit of such pairs. Independent bits on these orbits specify every rule, so b orbits give 2^b rules. Count orbits by averaging the numbers of fixed pairs across permutations. Each permutation contributes its number of fixed items times its number of fixed records."""@en ;
+    obs:method """A complete record chooses a nonempty subset on each nonempty menu. A partial record also allows the menu to be unobserved. When a permutation cycles k menus, a selection on the first determines the rest. It returns consistently exactly when the kth power of the permutation fixes that selection. Count these choices, add one for absence if allowed, then multiply over disjoint cycles."""@en ;
+    obs:crossCheck """With four items, fix the marked one first. The other three can be permuted in six ways. The identity fixes 26,254,935 complete tables. A swap fixes 189 × 63 = 11,907, and a three-cycle fixes 3 × 63 = 189. For fixed menus, treat a moved block as a unit. For moving menus choose once per cycle, on representatives of sizes 1, 2, 2, 3. Thus (26,254,935 + 3 × 11,907 + 2 × 189) / 6 = 4,381,839 independent bits. Allowing unobserved menus gives (2^32 + 3 × 2^20 + 2 × 2^12) / 6 = 716,353,536 bits. These are exponents. No array of all those rules is materialized."""@en .
+
+obs:CrReveal
+    rdfs:label "Test whether selection is consistent with one ranking"@en ;
+    obs:method """Now add a hypothesis. Each item belongs to a tier, with ties allowed, and a menu returns exactly its earliest represented tier. Generate each ordered partition once, then check all the observations. A ranking describes behavior. Calling an earlier item better justified would add a separate principle."""@en ;
+    obs:argument """On a complete record with valid nonempty selections, two conditions characterize such an explanation. Contraction α requires that an item selected from a larger menu remain selected when retained in a smaller menu. Expansion β requires that items selected together from a smaller menu stay together if either is selected in a larger one. The pair observations reconstruct the only possible order. Lean proves both directions and the equivalent weak axiom of revealed preference. On partial records the executable searches all completions in the ranking class."""@en ;
+    obs:example """For four items there are 26,254,935 complete choice tables. Of those, 14,907 satisfy contraction. Only 75 also satisfy expansion. The full.json example determines exactly one ranking even before the acceptance rule is chosen. All 16 local verdicts remain possible under renaming because this strict order distinguishes every item."""@en ;
+    obs:theorem "CriteriaChoice.rationalizable_iff_alpha_beta", "CriteriaChoice.rationalizable_iff_warp",
+        "CriteriaChoice.pair_identifies", "CriteriaChoice.order_unique" .
+
+obs:CrNeutral
+    rdfs:label "Enumerate the standards on ranked evidence"@en ;
+    obs:argument """A marked ranked situation is determined up to renaming by its ordered tier sizes and the tier containing the marked item. A correspondence between positions of equal tiers provides the renaming. The Lean construction uses a representative per tier and decidable equality of positions. Hence a neutral standard is exactly one unrestricted bit per marked shape. For four options, the numbers of shapes with one to four tiers are 1, 3, 3 and 1. Weighting by the number of marked tiers gives 20 bits. All 1,048,576 tables are enumerated. Without neutrality the 75 rankings each carry four bits, giving 2^300 rules."""@en ;
+    obs:result """Neutrality alone allows a rule and its complement. In any nonempty collection closed under complement, no absolute verdict is forced. Even granting that acceptance of a later tier requires accepting earlier ones, a strict four-tier order leaves five thresholds, including accepting nothing and accepting everything."""@en ;
+    obs:theorem "CriteriaNeutral.neutral_iff", "CriteriaNeutral.encode_read",
+        "CriteriaNeutral.no_forced_verdict", "CriteriaNeutral.neutral_undecided" .
+
+obs:CrSufficient
+    rdfs:label "Find the assumptions that would settle a criterion"@en ;
+    obs:method """Test each table against ten explicit candidate principles. Record the exact bit mask of passed tests. For each conjunction, sum the bins that include all requested tests. A unique survivor must pass the conjunction and every rival must fail at least one selected test. If the count is zero the principles conflict. Weakening a conjunction only adds candidates. Thus testing every single deletion is enough to certify inclusion-minimality for a unique rule or a conflict."""@en ;
+    obs:result """Among 1,024 conjunctions on four items, 528 conflict, 242 leave several rules and 254 force a single rule. Removing redundant premises leaves 40 minimal routes to eight distinct rules and 20 minimal conflicts. The eight rules are all, none, the first tier, the last tier, the first tier only if it is a singleton, the last tier only if it is a singleton, everything except the first tier and everything except the last tier. This is a census of consequences of a chosen vocabulary. Frequencies are not evidence of truth."""@en ;
+    obs:example """Require at least one accepted item and at most one accepted tier. If acceptance propagates earlier, exactly the first tier qualifies. If it propagates later, exactly the last tier qualifies. For the same observations, first.json selects A and last.json selects D. Imposing both directions makes every item qualify whenever anyone qualifies. That conflicts with the single-tier limit on a split order."""@en ;
+    obs:theorem "CriteriaPrinciples.alone_iff", "CriteriaPrinciples.minimal_alone",
+        "CriteriaPrinciples.minimal_conflict", "CriteriaPrinciples.first_iff",
+        "CriteriaPrinciples.last_iff", "CriteriaPrinciples.both_directions" .
+
+obs:CrAdaptive
+    rdfs:label "When to collect another observation"@en ;
+    obs:method """If two candidate rules disagree on an identical ranking, no further menu can distinguish them. Otherwise, for every pair of surviving orders giving different verdicts, list the menus on which their selections differ. A fixed panel determines the verdict exactly when it meets every such list. The program returns every inclusion-minimal panel. It separately computes which direct questions about justified membership would distinguish the verdicts. These questions require an independently warranted answer source."""@en ;
+    obs:argument """Two worlds returning identical answers take the same path through any terminating adaptive question tree. With a finite cover of possible replies, one can collect a finite panel covering every path. This is a statement of existence and carries no efficiency guarantee. With unbounded replies a first question can supply the address for a second question that no fixed finite list covers. Conversely a complete infinite Boolean table settles whether any entry is true, yet any terminating procedure on the all-false table misses some location where a single true entry could hide."""@en ;
+    obs:theorem "CriteriaIndependence.adaptive_iff", "CriteriaIndependence.panel_iff",
+        "CriteriaIndependence.adaptive_iff_finite_panel", "CriteriaIndependence.indexed_no_panel",
+        "CriteriaIndependence.anyYes_no_test", "CriteriaIndependence.lookup_exact_iff" .
+
+obs:CrLogicalCost
+    rdfs:label "A hidden logical premise in a seemingly innocent selection rule"@en ;
+    obs:argument """Suppose one option ranks strictly above a fallback. For any proposition p, offer the fallback and offer the superior option exactly if p. A guaranteed winner from this inhabited predicate menu decides p. A superior winner implies p. A fallback winner rules it out. On two options the existence of such a rationalizable choice with a strict pair over every inhabited predicate menu is equivalent to excluded middle. An all-tied rule is a constructive control. The executable receives explicit finite masks. It never promises to decide arbitrary membership propositions."""@en ;
+    obs:theorem "CriteriaChoice.strict_implies_em", "CriteriaChoice.strict_choice_iff_em",
+        "CriteriaChoice.all_tied_control" .
+
+obs:CrSoftware
+    rdfs:label "Application to an automated release review"@en ;
+    obs:example """Let A be an end-to-end run, B a service contract check, C a database invariant and D a production synthetic check. Record which reports are opened first across offered combinations. A complete inspection order can be consistent with opening the most trusted report first or opening the most suspect first. The first policy might justify relying on A, the second on D. Both stories fit the log. Choosing between them needs an additional connection to what counts as evidence, for example a separately accepted rule about which failures block release. These are synthetic examples and no production service was contacted."""@en .
+
+obs:CrScope
+    rdfs:label "What could still be missing?"@en ;
+    obs:limits """The proofs expose their premises. A missing criterion outside the declared language could depend on provenance, consequences, time, reliability, interaction between observations or values unavailable to any observer. Treating a record as an unordered set already discards order and frequency. A rank, a two-valued verdict, neutrality and the menu vocabulary are distinct modeling decisions. Even the statement that an observed contradiction matters invokes a rule of reasoning. Completeness of the finite enumeration does not justify all those decisions. There is no claim here that every epistemology must accept a common criterion, or that a universally correct criterion is impossible in every logic."""@en .

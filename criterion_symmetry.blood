@@ -1,0 +1,169 @@
+namespace observatory
+
+// A permutation of items induces a permutation of every menu and answer.
+// n <= 4. Test injectivity directly, with no assumption about rankings.
+priv struct Relabel {
+    image: Vec<u64>
+}
+
+priv fn relabelings(n: u64) -> Vec<Relabel> {
+    let group = Vec.new<Relabel>()
+    let limit: u64 = 1
+    for i in 0..n { limit = limit*n }
+    for code in 0..limit {
+        let left = code
+        let image = Vec.filled<u64>(unit_bit(n),0)
+        let range: u64 = 0
+        for x in 0..n {
+            let bit = unit_bit(left%n)
+            left = left/n
+            range = range | bit
+            for m in 1..image.len() {
+                if member_at(m,x) { image[m] = image[m] | bit }
+            }
+        }
+        if range+1 == image.len() { group.push(Relabel { image: move image }) }
+    }
+    group
+}
+
+@derive(std.Json)
+pub struct RecordSymmetry {
+    stabilizer_size: u64,
+    orbits: Vec<u64>,
+    neutral_verdicts: Vec<u64>
+}
+
+// Treat observations as an unordered set of pairs. Even conflicting
+// reports have symmetries, although they have no deterministic completion.
+priv fn preserves_log(d: SelectionLog, p: Relabel) -> bool {
+    for i in 0..d.observations.len() {
+        let a = d.observations[i]
+        let found = for j in 0..d.observations.len() {
+            let b = d.observations[j]
+            if p.image[a.menu] == b.menu && p.image[a.picked] == b.picked { break true }
+        } else { false }
+        if !found { return false }
+    }
+    true
+}
+
+priv fn record_symmetry(d: SelectionLog) -> RecordSymmetry {
+    let n = d.options
+    let group = relabelings(n)
+    let orbit_of = Vec.filled<u64>(n,0)
+    let valid = Vec.filled<bool>(unit_bit(n),true)
+    let stabilizer: u64 = 0
+    for i in 0..group.len() {
+        if preserves_log(d,group[i]) {
+            stabilizer = stabilizer+1
+            for j in 0..n { orbit_of[j] = orbit_of[j] | group[i].image[unit_bit(j)] }
+            for x in 0..valid.len() {
+                if group[i].image[x] != x { valid[x] = false }
+            }
+        }
+    }
+    let classes = Vec.new<u64>()
+    let seen: u64 = 0
+    for j in 0..n {
+        if !member_at(seen,j) {
+            assert (seen & orbit_of[j]) == 0
+            classes.push(orbit_of[j])
+            seen = seen | orbit_of[j]
+        }
+    }
+    let answers = Vec.new<u64>()
+    for x in 0..valid.len() {
+        assert valid[x] == uniform_groups(x,classes)
+        if valid[x] { answers.push(x) }
+    }
+    assert seen+1 == valid.len() && answers.len() == unit_bit(classes.len())
+    RecordSymmetry { stabilizer_size: stabilizer, orbits: move classes, neutral_verdicts: move answers }
+}
+
+@derive(Copy, std.Json)
+pub struct SymmetryCounts {
+    permutations: u64,
+    complete_tables: u64,
+    partial_tables: u64,
+    complete_neutral_bits: u64,
+    partial_neutral_bits: u64,
+    ranked_neutral_bits: u64
+}
+
+// Burnside on (record, marked item). For each cycle of menus of length k,
+// the first answer must return to itself after k renamings. It determines
+// the other answers in that cycle. Absence adds exactly one choice per cycle.
+priv fn count_symmetries(n: u64, orders: Vec<ReportingOrder>) -> SymmetryCounts {
+    let group = relabelings(n)
+    let full: u64 = 0
+    let partial: u64 = 0
+    let ranked: u64 = 0
+    let possible: u64 = 0
+    for g in 0..group.len() {
+        let points: u64 = 0
+        for x in 0..n {
+            if group[g].image[unit_bit(x)] == unit_bit(x) { points = points+1 }
+        }
+        let assigned: u64 = 0
+        let complete: u64 = 1
+        let with_gaps: u64 = 1
+        for m in 1..unit_bit(n) {
+            if !member_at(assigned,m) {
+                let period: u64 = 1
+                assigned = assigned | unit_bit(m)
+                let y = group[g].image[m]
+                while y != m {
+                    assigned = assigned | unit_bit(y)
+                    period = period+1
+                    y = group[g].image[y]
+                }
+                let count: u64 = 0
+                let a = m
+                while a != 0 {
+                    let b = a
+                    for i in 0..period { b = group[g].image[b] }
+                    if b == a { count = count+1 }
+                    a = (a-1) & m
+                }
+                complete = complete*count
+                with_gaps = with_gaps*(count+1)
+            }
+        }
+        if points == n {
+            assert complete == raw_choices(n)
+            possible = with_gaps
+        }
+        full = full+points*complete
+        partial = partial+points*with_gaps
+        for j in 0..orders.len() {
+            let fixed = for m in 1..unit_bit(n) {
+                if orders[j].answers[group[g].image[m]] != group[g].image[orders[j].answers[m]] {
+                    break false
+                }
+            } else { true }
+            if fixed { ranked = ranked+points }
+        }
+    }
+    let size = group.len()
+    assert full%size == 0 && partial%size == 0 && ranked%size == 0
+    SymmetryCounts { permutations: size, complete_tables: raw_choices(n), partial_tables: possible,
+        complete_neutral_bits: full/size, partial_neutral_bits: partial/size, ranked_neutral_bits: ranked/size }
+}
+
+test "all records on two items have three complete and sixteen partial marked orbits" {
+    let a = count_symmetries(2,reporting_orders(2))
+    assert a.permutations == 2 && a.complete_tables == 3 && a.partial_tables == 16
+    assert a.complete_neutral_bits == 3 && a.partial_neutral_bits == 16 && a.ranked_neutral_bits == 3
+}
+
+test "a cycle has no ranking but still has threefold symmetry" {
+    let d = std.json.decode<SelectionLog>(r#"{"options":3,"observations":[{"menu":3,"picked":1},{"menu":6,"picked":2},{"menu":5,"picked":4}],"principles":0}"#)?
+    let r = record_symmetry(d)
+    assert r.stabilizer_size == 3 && r.orbits.len() == 1 && r.neutral_verdicts.len() == 2
+    d.observations.push(Selection { menu: 3, picked: 1 })
+    assert record_symmetry(d).stabilizer_size == 3
+    d.observations.push(Selection { menu: 7, picked: 2 })
+    let s = record_symmetry(d)
+    assert s.stabilizer_size == 1 && s.neutral_verdicts.len() == 8
+}

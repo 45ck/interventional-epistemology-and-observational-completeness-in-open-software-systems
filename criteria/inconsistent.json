@@ -1,0 +1,8 @@
+{
+  "options": 3,
+  "observations": [
+    { "menu": 3, "picked": 1 },
+    { "menu": 3, "picked": 2 }
+  ],
+  "principles": 0
+}

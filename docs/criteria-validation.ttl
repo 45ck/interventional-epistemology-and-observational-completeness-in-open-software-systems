@@ -1,0 +1,114 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+obs:CriteriaValidation
+    obs:method """Use Apache Jena shacl validate --shapes docs/criteria-validation.ttl --data docs/criteria-experiments.ttl. These shapes check consistency of recorded outcomes and selected controls. Replay the programs for the underlying calculations."""@en .
+
+obs:CrCountShape a sh:NodeShape ;
+    sh:targetNode obs:CrCounts ;
+    sh:property [ sh:path obs:complete ; sh:hasValue 26254935 ; sh:maxCount 1 ],
+                [ sh:path obs:partial ; sh:hasValue 4294967296 ; sh:maxCount 1 ],
+                [ sh:path obs:completeBits ; sh:hasValue 4381839 ; sh:maxCount 1 ],
+                [ sh:path obs:partialBits ; sh:hasValue 716353536 ; sh:maxCount 1 ],
+                [ sh:path obs:contraction ; sh:hasValue 14907 ; sh:maxCount 1 ],
+                [ sh:path obs:orders ; sh:hasValue 75 ; sh:maxCount 1 ],
+                [ sh:path obs:rankBits ; sh:hasValue 20 ; sh:maxCount 1 ],
+                [ sh:path obs:standards ; sh:hasValue 1048576 ; sh:maxCount 1 ],
+                [ sh:path obs:packs ; sh:hasValue 1024 ; sh:maxCount 1 ],
+                [ sh:path obs:unique ; sh:hasValue 254 ; sh:maxCount 1 ],
+                [ sh:path obs:ambiguous ; sh:hasValue 242 ; sh:maxCount 1 ],
+                [ sh:path obs:inconsistent ; sh:hasValue 528 ; sh:maxCount 1 ],
+                [ sh:path obs:uniqueBases ; sh:hasValue 40 ; sh:maxCount 1 ],
+                [ sh:path obs:conflictBases ; sh:hasValue 20 ; sh:maxCount 1 ],
+                [ sh:path obs:forcedRules ; sh:hasValue 8 ; sh:maxCount 1 ] .
+
+obs:CrRecordShape a sh:NodeShape ;
+    sh:targetClass obs:CriterionCase ;
+    sh:property [ sh:path obs:file ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^criteria/[a-z_]+[.]json$" ],
+                [ sh:path obs:status ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+                [ sh:path obs:raw ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 26254935 ],
+                [ sh:path obs:orders ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 75 ],
+                [ sh:path obs:standards ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 1048576 ],
+                [ sh:path obs:principles ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 1023 ],
+                [ sh:path obs:recordVerdicts ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ; sh:maxInclusive 16 ],
+                [ sh:path obs:verdicts ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 16 ],
+                [ sh:path obs:panels ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 65536 ] ,
+                [ sh:path obs:orders ; sh:lessThanOrEquals obs:raw ],
+                [ sh:path obs:recordVerdicts ; sh:in (1 2 4 8 16) ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:status ; sh:hasValue "conflicting_observations" ],
+                      [ sh:path obs:raw ; sh:hasValue 0 ],
+                      [ sh:path obs:verdicts ; sh:hasValue 0 ], [ sh:path obs:panels ; sh:hasValue 0 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "no_order" ],
+                      [ sh:path obs:raw ; sh:minInclusive 1 ], [ sh:path obs:orders ; sh:hasValue 0 ],
+                      [ sh:path obs:verdicts ; sh:hasValue 0 ], [ sh:path obs:panels ; sh:hasValue 0 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "inconsistent_principles" ],
+                      [ sh:path obs:orders ; sh:minInclusive 1 ], [ sh:path obs:standards ; sh:hasValue 0 ],
+                      [ sh:path obs:verdicts ; sh:hasValue 0 ], [ sh:path obs:panels ; sh:hasValue 0 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "same_behavior" ],
+                      [ sh:path obs:orders ; sh:minInclusive 1 ], [ sh:path obs:standards ; sh:minInclusive 2 ],
+                      [ sh:path obs:verdicts ; sh:minInclusive 2 ], [ sh:path obs:panels ; sh:hasValue 0 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "more_choices" ],
+                      [ sh:path obs:orders ; sh:minInclusive 2 ], [ sh:path obs:standards ; sh:minInclusive 1 ],
+                      [ sh:path obs:verdicts ; sh:minInclusive 2 ], [ sh:path obs:panels ; sh:minInclusive 1 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "determined" ],
+                      [ sh:path obs:orders ; sh:minInclusive 1 ], [ sh:path obs:standards ; sh:minInclusive 1 ],
+                      [ sh:path obs:verdicts ; sh:hasValue 1 ], [ sh:path obs:panels ; sh:hasValue 1 ] ]
+    ) .
+
+obs:CrControlFull a sh:NodeShape ; sh:targetNode obs:CrRunFull ;
+    sh:property [ sh:path obs:orders ; sh:hasValue 1 ; sh:maxCount 1 ],
+                [ sh:path obs:raw ; sh:hasValue 1 ; sh:maxCount 1 ],
+                [ sh:path obs:verdicts ; sh:hasValue 16 ; sh:maxCount 1 ] .
+
+obs:CrControlBlank a sh:NodeShape ; sh:targetNode obs:CrRunBlank ;
+    sh:property [ sh:path obs:orders ; sh:hasValue 75 ; sh:maxCount 1 ],
+                [ sh:path obs:recordVerdicts ; sh:hasValue 2 ; sh:maxCount 1 ],
+                [ sh:path obs:verdicts ; sh:hasValue 16 ; sh:maxCount 1 ] .
+
+obs:CrControlUnranked a sh:NodeShape ; sh:targetNode obs:CrRunUnranked ;
+    sh:property [ sh:path obs:raw ; sh:hasValue 7 ; sh:maxCount 1 ],
+                [ sh:path obs:orders ; sh:hasValue 0 ; sh:maxCount 1 ],
+                [ sh:path obs:recordVerdicts ; sh:hasValue 2 ; sh:maxCount 1 ] .
+
+obs:CrControlPrefix a sh:NodeShape ; sh:targetNode obs:CrRunPrefix ;
+    sh:property [ sh:path obs:principles ; sh:hasValue 4 ; sh:maxCount 1 ],
+                [ sh:path obs:standards ; sh:hasValue 17280 ; sh:maxCount 1 ],
+                [ sh:path obs:verdicts ; sh:hasValue 5 ; sh:maxCount 1 ] .
+
+obs:CrControlFirst a sh:NodeShape ; sh:targetNode obs:CrRunFirst ;
+    sh:property [ sh:path obs:principles ; sh:hasValue 21 ; sh:maxCount 1 ],
+                [ sh:path obs:standards ; sh:hasValue 1 ; sh:maxCount 1 ] .
+
+obs:CrControlLast a sh:NodeShape ; sh:targetNode obs:CrRunLast ;
+    sh:property [ sh:path obs:principles ; sh:hasValue 25 ; sh:maxCount 1 ],
+                [ sh:path obs:standards ; sh:hasValue 1 ; sh:maxCount 1 ] .
+
+obs:CrControlClash a sh:NodeShape ; sh:targetNode obs:CrRunClash ;
+    sh:property [ sh:path obs:orders ; sh:hasValue 1 ; sh:maxCount 1 ],
+                [ sh:path obs:standards ; sh:hasValue 0 ; sh:maxCount 1 ] .
+
+obs:CrControlSplit a sh:NodeShape ; sh:targetNode obs:CrRunSplit ;
+    sh:property [ sh:path obs:orders ; sh:hasValue 13 ; sh:maxCount 1 ],
+                [ sh:path obs:verdicts ; sh:hasValue 3 ; sh:maxCount 1 ],
+                [ sh:path obs:panels ; sh:hasValue 4 ; sh:maxCount 1 ] .
+
+obs:CrControlUnanimity a sh:NodeShape ; sh:targetNode obs:CrRunUnanimity ;
+    sh:property [ sh:path obs:recordVerdicts ; sh:hasValue 2 ; sh:maxCount 1 ],
+                [ sh:path obs:standards ; sh:hasValue 138915 ; sh:maxCount 1 ],
+                [ sh:path obs:verdicts ; sh:hasValue 1 ; sh:maxCount 1 ] .
+
+obs:CrControlEmpty a sh:NodeShape ; sh:targetNode obs:CrRunEmpty ;
+    sh:property [ sh:path obs:raw ; sh:hasValue 1 ; sh:maxCount 1 ],
+                [ sh:path obs:orders ; sh:hasValue 1 ; sh:maxCount 1 ],
+                [ sh:path obs:verdicts ; sh:hasValue 1 ; sh:maxCount 1 ] .
+
+obs:CrFirstResult a sh:NodeShape ; sh:targetNode obs:CrRunFirst ;
+    sh:property [ sh:path obs:acceptedMask ; sh:hasValue 1 ; sh:maxCount 1 ] .
+obs:CrLastResult a sh:NodeShape ; sh:targetNode obs:CrRunLast ;
+    sh:property [ sh:path obs:acceptedMask ; sh:hasValue 8 ; sh:maxCount 1 ] .
+obs:CrRenameResult a sh:NodeShape ; sh:targetNode obs:CrRunRenamed ;
+    sh:property [ sh:path obs:acceptedMask ; sh:hasValue 4 ; sh:maxCount 1 ] .

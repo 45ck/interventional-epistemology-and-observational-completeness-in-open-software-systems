@@ -1,0 +1,21 @@
+{
+  "options": 4,
+  "observations": [
+    { "menu": 1, "picked": 1 },
+    { "menu": 2, "picked": 2 },
+    { "menu": 3, "picked": 1 },
+    { "menu": 4, "picked": 4 },
+    { "menu": 5, "picked": 1 },
+    { "menu": 6, "picked": 2 },
+    { "menu": 7, "picked": 1 },
+    { "menu": 8, "picked": 8 },
+    { "menu": 9, "picked": 1 },
+    { "menu": 10, "picked": 2 },
+    { "menu": 11, "picked": 1 },
+    { "menu": 12, "picked": 4 },
+    { "menu": 13, "picked": 1 },
+    { "menu": 14, "picked": 2 },
+    { "menu": 15, "picked": 1 }
+  ],
+  "principles": 0
+}

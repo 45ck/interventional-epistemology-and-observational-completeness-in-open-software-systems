@@ -7,6 +7,13 @@
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
 #   blood test --engine vm --timeout 360
+#   blood run --dev -- criterion criteria/full.json
+#   blood run --dev -- criterion criteria/unranked.json
+#   blood run --dev -- criterion criteria/prefix.json
+#   blood run --dev -- criterion criteria/first.json
+#   blood run --dev -- criterion criteria/last.json
+#   blood run --dev -- criterion criteria/split.json
+#   blood run --dev -- criterion-census
 #   blood run --dev -- justify justification/ring.json
 #   blood run --dev -- justify justification/coalition.json
 #   blood run --dev -- justify justification/trust.json
@@ -58,11 +65,11 @@
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.10.0" ;
+    schema:version "0.11.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss. The seventh derives what a reasoner must distinguish to succeed and what an observer must know to judge success. The eighth asks which rules force the existence of a difference even when all names may denote the same object. The ninth removes the nonempty-domain assumption and checks what can establish the possibility of any object at all. The tenth asks whether existence, distinction, logic and possibility can jointly justify themselves. It constructs rule systems with specified stable answers and tests the truth of their own claims to reliability."""@en ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss. The seventh derives what a reasoner must distinguish to succeed and what an observer must know to judge success. The eighth asks which rules force the existence of a difference even when all names may denote the same object. The ninth removes the nonempty-domain assumption and checks what can establish the possibility of any object at all. The tenth asks whether existence, distinction, logic and possibility can jointly justify themselves. It constructs rule systems with specified stable answers and tests the truth of their own claims to reliability. The eleventh starts from ungraded observations and searches for the principles that could determine a justification criterion."""@en ;
     dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
         obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
         obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
@@ -72,9 +79,11 @@ obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
         obs:Reasoning, obs:ReasonExperiments, obs:ReasonSources, obs:ReasonValidation,
         obs:Distinction, obs:DistinctionExperiments, obs:DistinctionSources, obs:DistinctionValidation,
         obs:Existence, obs:ExistenceExperiments, obs:ExistenceSources, obs:ExistenceValidation,
-        obs:Justification, obs:JustificationExperiments, obs:JustificationSources, obs:JustificationValidation ;
+        obs:Justification, obs:JustificationExperiments, obs:JustificationSources, obs:JustificationValidation,
+        obs:Criteria, obs:CriteriaExperiments, obs:CriteriaSources, obs:CriteriaValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Justification obs:JustificationExperiments obs:JustificationSources obs:JustificationValidation
+    obs:readingOrder (obs:Criteria obs:CriteriaExperiments obs:CriteriaSources obs:CriteriaValidation
+                      obs:Justification obs:JustificationExperiments obs:JustificationSources obs:JustificationValidation
                       obs:Existence obs:ExistenceExperiments obs:ExistenceSources obs:ExistenceValidation
                       obs:Distinction obs:DistinctionExperiments obs:DistinctionSources obs:DistinctionValidation
                       obs:Reasoning obs:ReasonExperiments obs:ReasonSources obs:ReasonValidation
@@ -84,6 +93,18 @@ obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
                       obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
                       obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
                       obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# What can a record establish before anyone labels an answer correct?
+
+obs:Criteria obs:file "docs/criteria.ttl" ;
+    rdfs:label "Where do the criteria for justification come from?"@en ;
+    dcterms:description """A complete record can reveal exactly which evidence a reviewer chooses. Can it also reveal which evidence deserves acceptance? Start without a ranking, compute the distinctions that survive renaming, then test each additional principle separately."""@en .
+obs:CriteriaExperiments obs:file "docs/criteria-experiments.ttl" ;
+    rdfs:label "Reproduce the search for rules, their minimal assumptions and counterexamples"@en .
+obs:CriteriaSources obs:file "docs/criteria-sources.ttl" ;
+    rdfs:label "The problem of the criterion, observed choice and identifying standards"@en .
+obs:CriteriaValidation obs:file "docs/criteria-validation.ttl" ;
+    rdfs:label "Check the recorded counts and opposite conclusions"@en .
 
 # Can these four claims together justify their own use?
 

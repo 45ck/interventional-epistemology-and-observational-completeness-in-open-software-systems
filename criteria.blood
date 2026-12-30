@@ -1,0 +1,615 @@
+namespace observatory
+
+// Input is a record of selections, with no correct-answer field.
+// A menu and its simultaneous selections are masks of alternatives.
+// A reporting order is represented by an ordered partition into tiers.
+@derive(Copy, std.Json)
+pub struct Selection {
+    menu: u64,
+    picked: u64
+}
+
+@derive(std.Json)
+pub struct SelectionLog {
+    options: u64,
+    observations: Vec<Selection>,
+    principles: u64
+}
+
+priv struct ReportingOrder {
+    levels: Vec<u64>,
+    shape: u64,
+    answers: Vec<u64>
+}
+
+priv fn first_level(levels: Vec<u64>, menu: u64) -> u64 {
+    for i in 0..levels.len() {
+        if (levels[i] & menu) != 0 { return levels[i] & menu }
+    }
+    0
+}
+
+// Scan all assignments to n numbered tiers, rejecting gaps. Every ordered
+// partition then has a single code, including the empty partition for n=0.
+priv fn reporting_orders(n: u64) -> Vec<ReportingOrder> {
+    let limit: u64 = 1
+    for i in 0..n { limit = limit*n }
+    let out = Vec.new<ReportingOrder>()
+    for code in 0..limit {
+        let id = code
+        let buckets = Vec.filled<u64>(n,0)
+        for x in 0..n {
+            let rank = id%n
+            buckets[rank] = buckets[rank] | unit_bit(x)
+            id = id/n
+        }
+        let levels = Vec.new<u64>()
+        let used: u64 = 0
+        let shape: u64 = 0
+        for j in 0..n {
+            if buckets[j] == 0 { break }
+            if used > 0 { shape = shape | unit_bit(used-1) }
+            levels.push(buckets[j])
+            used = used+weight(buckets[j])
+        }
+        if used == n {
+            let answers = Vec.new<u64>()
+            for m in 0..unit_bit(n) { answers.push(first_level(levels,m)) }
+            out.push(ReportingOrder { levels: move levels, shape: shape, answers: move answers })
+        }
+    }
+    out
+}
+
+// Independent reconstruction from Sen's contraction and expansion
+// consistency conditions. Extend menus in numeric order. A violation on
+// an already assigned pair persists under every later extension.
+priv struct PartialChoices {
+    picks: Vec<u64>,
+    beta: bool
+}
+
+priv fn same_answers(left: Vec<u64>, right: Vec<u64>) -> bool {
+    for i in 0..left.len() {
+        if left[i] != right[i] { return false }
+    }
+    true
+}
+
+priv fn check_menus(n: u64, orders: Vec<ReportingOrder>) -> u64 {
+    let layer = Vec.new<PartialChoices>()
+    layer.push(PartialChoices { picks: Vec.filled<u64>(1,0), beta: true })
+    for menu in 1..unit_bit(n) {
+        let next = Vec.new<PartialChoices>()
+        for i in 0..layer.len() {
+            let proposed = menu
+            while proposed != 0 {
+                let beta = layer[i].beta
+                let alpha = for small in 1..menu {
+                    if below(small,menu) {
+                        let prior = layer[i].picks[small]
+                        if !below(proposed & small,prior) { break false }
+                        if (prior & proposed) != 0 && !below(prior,proposed) { beta = false }
+                    }
+                } else { true }
+                if alpha {
+                    let picks = layer[i].picks.slice(0,menu)
+                    picks.push(proposed)
+                    next.push(PartialChoices { picks: move picks, beta: beta })
+                }
+                proposed = (proposed-1) & menu
+            }
+        }
+        layer = move next
+    }
+    let seen = Vec.filled<u64>(orders.len(),0)
+    for i in 0..layer.len() {
+        if layer[i].beta {
+            let hit = for j in 0..orders.len() {
+                if same_answers(layer[i].picks,orders[j].answers) { break j }
+            } else { orders.len() }
+            assert hit < orders.len()
+            seen[hit] = seen[hit]+1
+        }
+    }
+    for i in 0..seen.len() { assert seen[i] == 1 }
+    layer.len()
+}
+
+// A neutral criterion has one bit for each ordered tier-size list
+// with a marked tier. A cut at position j is encoded by bit j-1.
+@derive(std.Json)
+pub struct TierShape {
+    sizes: Vec<u64>,
+    offset: u64
+}
+
+priv struct StandardSpace {
+    shapes: Vec<TierShape>,
+    bits: u64,
+    same_before: Vec<u64>,
+    same_after: Vec<u64>,
+    reflected: Vec<u64>,
+    same_level: Vec<u64>
+}
+
+priv fn standard_space(n: u64) -> StandardSpace {
+    let count: u64 = if n == 0 { 1 } else { unit_bit(n-1) }
+    let d = StandardSpace { shapes: Vec.new<TierShape>(), bits: 0, same_before: Vec.filled<u64>(n,0),
+        same_after: Vec.filled<u64>(n,0), reflected: Vec.new<u64>(), same_level: Vec.filled<u64>(n*n,0) }
+    for cuts in 0..count {
+        let sizes = Vec.new<u64>()
+        let width: u64 = 0
+        for i in 0..n {
+            width = width+1
+            if i+1 == n || member_at(cuts,i) {
+                sizes.push(width)
+                width = 0
+            }
+        }
+        let start = d.bits
+        d.bits = d.bits+sizes.len()
+        d.shapes.push(TierShape { sizes: move sizes, offset: start })
+    }
+    for cuts in 0..count {
+        let reverse: u64 = 0
+        for i in 1..n {
+            if member_at(cuts,i-1) { reverse = reverse | unit_bit(n-1-i) }
+        }
+        let before: u64 = 0
+        let k = d.shapes[cuts].sizes.len()
+        for j in 0..k {
+            let bit = unit_bit(d.shapes[cuts].offset+j)
+            let after = n-before-d.shapes[cuts].sizes[j]
+            d.same_before[before] = d.same_before[before] | bit
+            d.same_after[after] = d.same_after[after] | bit
+            let slot = (k-1)*n+j
+            d.same_level[slot] = d.same_level[slot] | bit
+            let other = unit_bit(d.shapes[reverse].offset+k-1-j)
+            if bit < other { d.reflected.push(bit | other) }
+            before = n-after
+        }
+    }
+    d
+}
+
+priv fn uniform_groups(table: u64, groups: Vec<u64>) -> bool {
+    for i in 0..groups.len() {
+        let slice = table & groups[i]
+        if slice != 0 && slice != groups[i] { return false }
+    }
+    true
+}
+
+priv fn verdict_row(table: u64, shape: TierShape) -> u64 {
+    (table >> shape.offset) & (unit_bit(shape.sizes.len())-1)
+}
+
+// These ten optional principles are hypotheses, never correctness labels.
+// 1 at least one, 2 omit some on a split, 4 prefix, 8 suffix,
+// 16 at most one tier, 32 depends only on number before, 64 number after,
+// 128 invariant under reversal, 256 sometimes separates, 512 ignores tier sizes.
+priv fn holds_laws(d: StandardSpace, table: u64) -> u64 {
+    let mask: u64 = 31
+    for i in 0..d.shapes.len() {
+        let k = d.shapes[i].sizes.len()
+        let all = unit_bit(k)-1
+        let row = verdict_row(table,d.shapes[i])
+        if k > 0 && row == 0 { mask = mask & 1022 }
+        if k > 1 && row == all { mask = mask & 1021 }
+        if (row & (row+1)) != 0 { mask = mask & 1019 }
+        let omitted = all-row
+        if (omitted & (omitted+1)) != 0 { mask = mask & 1015 }
+        if row != 0 && (row & (row-1)) != 0 { mask = mask & 1007 }
+        if row != 0 && row != all { mask = mask | 256 }
+    }
+    if uniform_groups(table,d.same_before) { mask = mask | 32 }
+    if uniform_groups(table,d.same_after) { mask = mask | 64 }
+    if uniform_groups(table,d.reflected) { mask = mask | 128 }
+    if uniform_groups(table,d.same_level) { mask = mask | 512 }
+    mask
+}
+
+@derive(Copy, std.Json)
+pub struct SufficientLaws {
+    principles: u64,
+    standard: u64
+}
+
+@derive(std.Json)
+pub struct CriterionCount {
+    options: u64,
+    symmetry: SymmetryCounts,
+    all_choices: u64,
+    contraction: u64,
+    orders: u64,
+    unrestricted_bits: u64,
+    neutral_bits: u64,
+    shapes: Vec<TierShape>,
+    counts: Vec<u64>,
+    unique_bases: Vec<SufficientLaws>,
+    minimal_conflicts: Vec<u64>,
+    inconsistent: u64,
+    unique: u64,
+    ambiguous: u64
+}
+
+priv fn raw_choices(n: u64) -> u64 {
+    let total: u64 = 1
+    for m in 1..unit_bit(n) { total = total*(unit_bit(weight(m))-1) }
+    total
+}
+
+// Bin each truth table by its exact signature. One upper subset sum
+// gives the count for every conjunction. Sum the standard codes too,
+// so singleton bins return a witness without a second search.
+priv fn count_criteria(n: u64) -> CriterionCount {
+    let orders = reporting_orders(n)
+    let alpha = check_menus(n,orders)
+    let d = standard_space(n)
+    let symmetry = count_symmetries(n,orders)
+    assert symmetry.ranked_neutral_bits == d.bits
+    let counts = Vec.filled<u64>(1024,0)
+    let codes = Vec.filled<u64>(1024,0)
+    for s in 0..unit_bit(d.bits) {
+        let h = holds_laws(d,s)
+        counts[h] = counts[h]+1
+        codes[h] = codes[h]+s
+    }
+    for i in 0..10 {
+        let b = unit_bit(i)
+        for m in 0..1024 {
+            if !member_at(m,i) {
+                counts[m] = counts[m]+counts[m+b]
+                codes[m] = codes[m]+codes[m+b]
+            }
+        }
+    }
+    let bases = Vec.new<SufficientLaws>()
+    let conflicts = Vec.new<u64>()
+    let impossible: u64 = 0
+    let unique: u64 = 0
+    for m in 0..1024 {
+        let minimal = for i in 0..10 {
+            if member_at(m,i) {
+                let smaller = counts[m-unit_bit(i)]
+                assert smaller >= counts[m]
+                if smaller == counts[m] { break false }
+            }
+        } else { true }
+        if counts[m] == 0 {
+            impossible = impossible+1
+            if minimal { conflicts.push(m) }
+        }
+        if counts[m] == 1 {
+            assert below(m,holds_laws(d,codes[m]))
+            unique = unique+1
+            if minimal { bases.push(SufficientLaws { principles: m, standard: codes[m] }) }
+        }
+    }
+    // Independent product formula. Each k-tier shape admits k+1 prefixes.
+    let cuts: u64 = 1
+    for i in 0..d.shapes.len() { cuts = cuts*(d.shapes[i].sizes.len()+1) }
+    assert counts[4] == cuts && counts[8] == cuts
+    assert counts[0] == unit_bit(d.bits) && counts[32] == unit_bit(n) && counts[64] == unit_bit(n)
+    if n > 0 { assert counts[21] == 1 && counts[25] == 1 }
+    CriterionCount { options: n, symmetry: symmetry, all_choices: raw_choices(n), contraction: alpha,
+        orders: orders.len(), unrestricted_bits: n*orders.len(), neutral_bits: d.bits,
+        shapes: move d.shapes, counts: move counts, unique_bases: move bases,
+        minimal_conflicts: move conflicts, inconsistent: impossible, unique: unique,
+        ambiguous: 1024-impossible-unique }
+}
+
+pub fn criterion_census() -> Vec<CriterionCount> {
+    let result = Vec.new<CriterionCount>()
+    for n in 0..5 { result.push(count_criteria(n)) }
+    result
+}
+
+test "structural assumptions sort standards without supplying a correct one" {
+    let c = count_criteria(3)
+    assert c.orders == 13 && c.neutral_bits == 8 && c.counts[0] == 256
+    assert c.counts[4] == 72 && c.counts[8] == 72 && c.counts[12] == 16
+    assert c.counts[21] == 1 && c.counts[25] == 1 && c.counts[29] == 0
+    assert count_criteria(0).counts[0] == 1
+}
+
+// Select one order and one complete neutral table for each attainable
+// verdict. An additional pair can prove ambiguity on the SAME order.
+@derive(std.Json)
+pub struct StandardExample {
+    tiers: Vec<u64>,
+    standard: u64,
+    accepted: u64
+}
+
+@derive(std.Json)
+pub struct CriterionReport {
+    status: str,
+    record: RecordSymmetry,
+    raw_completions: u64,
+    independent_verdicts: u64,
+    matching_orders: u64,
+    minimal_bad_records: Vec<u64>,
+    standards: u64,
+    verdicts: Vec<StandardExample>,
+    same_behavior: Vec<StandardExample>,
+    minimal_menus: Vec<u64>,
+    minimal_labels: Vec<u64>
+}
+
+priv fn selections_size(d: SelectionLog) -> u64 fails { std.Malformed } {
+    if d.options > 4 || d.observations.len() > 15 || d.principles >= 1024 {
+        fail std.Malformed { at: d.options }
+    }
+    let states = unit_bit(d.options)
+    let observed = Vec.filled<u64>(states,0)
+    let consistent: bool = true
+    for i in 0..d.observations.len() {
+        let s = d.observations[i]
+        if s.menu >= states || s.picked == 0 || !below(s.picked,s.menu) {
+            fail std.Malformed { at: i }
+        }
+        if observed[s.menu] != 0 && observed[s.menu] != s.picked { consistent = false }
+        observed[s.menu] = s.picked
+    }
+    if !consistent { return 0 }
+    let total: u64 = 1
+    for m in 1..states {
+        if observed[m] == 0 { total = total*(unit_bit(weight(m))-1) }
+    }
+    total
+}
+
+// For each retained order store its mask of observations explained.
+// Maximal fit and the minimal incompatible logs are separate questions.
+priv fn matching_rows(d: SelectionLog, orders: Vec<ReportingOrder>, mut conflicts: Vec<u64>) -> Vec<u64> {
+    let masks = Vec.new<u64>()
+    let fits = Vec.new<u64>()
+    let limit = unit_bit(d.observations.len())
+    for j in 0..orders.len() {
+        let matched: u64 = 0
+        for i in 0..d.observations.len() {
+            let s = d.observations[i]
+            if orders[j].answers[s.menu] == s.picked { matched = matched | unit_bit(i) }
+        }
+        masks.push(matched)
+        if matched+1 == limit { fits.push(j) }
+    }
+    if fits.is_empty() {
+        let possible = Vec.filled<bool>(limit,false)
+        for j in 0..masks.len() { possible[masks[j]] = true }
+        for i in 0..d.observations.len() {
+            for x in 0..limit {
+                if member_at(x,i) && possible[x] { possible[x-unit_bit(i)] = true }
+            }
+        }
+        for x in 1..limit {
+            if !possible[x] {
+                let minimal = for i in 0..d.observations.len() {
+                    if member_at(x,i) && !possible[x-unit_bit(i)] { break false }
+                } else { true }
+                if minimal { conflicts.push(x) }
+            }
+        }
+    }
+    fits
+}
+
+// One witness per distinct tier decision on each shape. This projection
+// is exact for asking what may be accepted in a single situation.
+priv struct Decisions {
+    count: u64,
+    first: Vec<u64>
+}
+
+priv fn project_standards(space: StandardSpace, required: u64) -> Decisions {
+    let limit = unit_bit(space.bits)
+    let first = Vec.filled<u64>(16*space.shapes.len(),limit)
+    let count: u64 = 0
+    for s in 0..limit {
+        if required == 0 || below(required,holds_laws(space,s)) {
+            count = count+1
+            for h in 0..space.shapes.len() {
+                let cell = 16*h+verdict_row(s,space.shapes[h])
+                if first[cell] == limit { first[cell] = s }
+            }
+        }
+    }
+    Decisions { count: count, first: move first }
+}
+
+priv fn decode_verdict(order: ReportingOrder, row: u64) -> u64 {
+    let accepted: u64 = 0
+    for i in 0..order.levels.len() {
+        if member_at(row,i) { accepted = accepted | order.levels[i] }
+    }
+    accepted
+}
+
+priv fn example_for(o: ReportingOrder, s: u64, accepted: u64) -> StandardExample {
+    StandardExample { tiers: o.levels.slice(0,o.levels.len()), standard: s, accepted: accepted }
+}
+
+// Each difference is a family of tests that would separate one pair.
+// Enumerate inclusion-minimal hitting sets by marking all failing subsets.
+priv fn panel_bases(differences: Vec<u64>, width: u64) -> Vec<u64> {
+    let panels = Vec.new<u64>()
+    if differences.is_empty() { panels.push(0); return panels }
+    let limit = unit_bit(width)
+    let misses = Vec.filled<bool>(limit,false)
+    for i in 0..differences.len() { misses[limit-1-differences[i]] = true }
+    for i in 0..width {
+        for m in 0..limit {
+            if member_at(m,i) && misses[m] { misses[m-unit_bit(i)] = true }
+        }
+    }
+    for m in 0..limit {
+        if !misses[m] {
+            let minimal = for i in 0..width {
+                if member_at(m,i) && !misses[m-unit_bit(i)] { break false }
+            } else { true }
+            if minimal { panels.push(m) }
+        }
+    }
+    panels
+}
+
+priv fn judgement_panels(verdicts: Vec<StandardExample>, n: u64) -> Vec<u64> {
+    let differences = Vec.new<u64>()
+    for i in 0..verdicts.len() {
+        for j in 0..i {
+            let a = verdicts[i].accepted
+            let b = verdicts[j].accepted
+            differences.push((a | b)-(a & b))
+        }
+    }
+    panel_bases(differences,n)
+}
+
+priv fn menu_panels(orders: Vec<ReportingOrder>, fits: Vec<u64>, answers: Vec<u64>, states: u64) -> Vec<u64> {
+    let differences = Vec.new<u64>()
+    for i in 0..fits.len() {
+        for j in 0..i {
+            if answers[i] != answers[j] {
+                let diff: u64 = 0
+                for m in 1..states {
+                    if orders[fits[i]].answers[m] != orders[fits[j]].answers[m] {
+                        diff = diff | unit_bit(m)
+                    }
+                }
+                assert diff != 0
+                differences.push(diff)
+            }
+        }
+    }
+    panel_bases(differences,states)
+}
+
+pub fn criterion(d: SelectionLog) -> CriterionReport fails { std.Malformed } {
+    let raw = selections_size(d)?
+    let n = d.options
+    let states = unit_bit(n)
+    let orders = reporting_orders(n)
+    let conflict = Vec.new<u64>()
+    let fits = matching_rows(d,orders,mut conflict)
+    let space = standard_space(n)
+    let rules = project_standards(space,d.principles)
+    let free: u64 = if raw == 0 { 0 } else { states }
+    let r = CriterionReport { status: "no_order", record: record_symmetry(d),
+        raw_completions: raw, independent_verdicts: free,
+        matching_orders: fits.len(), minimal_bad_records: move conflict, standards: rules.count,
+        verdicts: Vec.new<StandardExample>(), same_behavior: Vec.new<StandardExample>(),
+        minimal_menus: Vec.new<u64>(), minimal_labels: Vec.new<u64>() }
+    if fits.is_empty() {
+        if raw == 0 { r.status = "conflicting_observations" }
+        return r
+    }
+    if rules.count == 0 { r.status = "inconsistent_principles"; return r }
+    let reached = Vec.filled<bool>(states,false)
+    let answers = Vec.new<u64>()
+    let limit = unit_bit(space.bits)
+    for i in 0..fits.len() {
+        let h = orders[fits[i]].shape
+        let first = limit
+        let outcome: u64 = 0
+        for row in 0..unit_bit(orders[fits[i]].levels.len()) {
+            let s = rules.first[16*h+row]
+            if s < limit {
+                let a = decode_verdict(orders[fits[i]],row)
+                if !reached[a] {
+                    r.verdicts.push(example_for(orders[fits[i]],s,a))
+                    reached[a] = true
+                }
+                if first == limit { first = s; outcome = a }
+                else if r.same_behavior.is_empty() {
+                    r.same_behavior.push(example_for(orders[fits[i]],first,outcome))
+                    r.same_behavior.push(example_for(orders[fits[i]],s,a))
+                }
+            }
+        }
+        assert first != limit
+        answers.push(outcome)
+    }
+    r.minimal_labels = judgement_panels(r.verdicts,n)
+    if r.same_behavior.is_empty() {
+        r.minimal_menus = menu_panels(orders,fits,answers,states)
+        if r.verdicts.len() == 1 { r.status = "determined" }
+        else { r.status = "more_choices" }
+    } else { r.status = "same_behavior" }
+    r
+}
+
+test "observations can identify a ranking and leave every verdict possible" {
+    let d = std.json.decode<SelectionLog>(r#"{"options":3,"observations":[{"menu":3,"picked":1},{"menu":6,"picked":2}],"principles":0}"#)?
+    let free = criterion(d)?
+    assert free.matching_orders == 1 && free.independent_verdicts == 8
+    assert free.verdicts.len() == 8 && free.same_behavior.len() == 2
+    assert free.minimal_menus.is_empty() && free.minimal_labels[0] == 7
+    d.principles = 4
+    let cut = criterion(d)?
+    assert cut.status == "same_behavior" && cut.standards == 72 && cut.verdicts.len() == 4
+    d.principles = 21
+    let a = criterion(d)?
+    assert a.status == "determined" && a.verdicts[0].accepted == 1 && a.minimal_menus[0] == 0
+    d.principles = 25
+    let b = criterion(d)?
+    assert b.status == "determined" && b.verdicts[0].accepted == 4
+    d.principles = 29
+    let c = criterion(d)?
+    assert c.standards == 0 && c.status == "inconsistent_principles" && c.verdicts.is_empty()
+}
+
+test "minimum observations separate verdicts even when orders remain unresolved" {
+    let d = SelectionLog { options: 3, observations: Vec.new<Selection>(), principles: 21 }
+    let a = criterion(d)?
+    assert a.status == "more_choices" && a.matching_orders == 13
+    assert a.minimal_menus.len() == 2 && a.minimal_menus[0] == 104 && a.minimal_menus[1] == 128
+    d.observations.push(Selection { menu: 7, picked: 1 })
+    let b = criterion(d)?
+    assert b.matching_orders == 3 && b.verdicts.len() == 1 && b.verdicts[0].accepted == 1
+}
+
+test "a cycle rejects the ranking premise, a contradictory repeat rejects a stable record" {
+    let d = std.json.decode<SelectionLog>(r#"{"options":3,"observations":[{"menu":3,"picked":1},{"menu":6,"picked":2},{"menu":5,"picked":4}],"principles":0}"#)?
+    let a = criterion(d)?
+    assert a.status == "no_order" && a.raw_completions == 7 && a.independent_verdicts == 8
+    assert a.minimal_bad_records.len() == 1 && a.minimal_bad_records[0] == 7
+    d.observations.push(Selection { menu: 3, picked: 2 })
+    let b = criterion(d)?
+    assert b.status == "conflicting_observations" && b.raw_completions == 0
+    assert b.minimal_bad_records.len() == 2 && b.minimal_bad_records[1] == 9
+}
+
+test "ties require full reports and a neutral criterion treats tied options alike" {
+    let d = SelectionLog { options: 2, observations: Vec.new<Selection>(), principles: 0 }
+    d.observations.push(Selection { menu: 3, picked: 3 })
+    d.observations.push(Selection { menu: 3, picked: 3 })
+    let r = criterion(d)?
+    assert r.verdicts.len() == 2 && r.independent_verdicts == 4 && r.raw_completions == 1
+    assert r.minimal_labels.len() == 2 && r.minimal_labels[0] == 1 && r.minimal_labels[1] == 2
+    assert r.verdicts[0].accepted == 0 && r.verdicts[1].accepted == 3
+}
+
+test "zero options yield one empty verdict while invalid observations fail" {
+    let d = SelectionLog { options: 0, observations: Vec.new<Selection>(), principles: 0 }
+    let z = criterion(d)?
+    assert z.matching_orders == 1 && z.standards == 1 && z.verdicts[0].accepted == 0
+    d.options = 5
+    let large = try criterion(d)
+    assert large.is_err()
+    d.options = 2
+    d.principles = 1024
+    let flags = try criterion(d)
+    assert flags.is_err()
+    d.principles = 0
+    d.observations.push(Selection { menu: 3, picked: 0 })
+    let missing = try criterion(d)
+    assert missing.is_err()
+    d.observations[0] = Selection { menu: 1, picked: 2 }
+    let wrong = try criterion(d)
+    assert wrong.is_err()
+    d.observations[0] = Selection { menu: 4, picked: 4 }
+    let bad = try criterion(d)
+    assert bad.is_err()
+}

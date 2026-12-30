@@ -1,0 +1,192 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:CriteriaExperiments
+    dcterms:title "Reproduce the criterion search and test which assumptions decide it"@en ;
+    dcterms:relation obs:Criteria, obs:CriteriaValidation ;
+    obs:method """Use Blood 0.0.26 at the repository root. Run 'blood run --dev -- criterion criteria/full.json'. Substitute any file listed below. Use 'blood run --dev -- criterion-census' without a file for the global counts, codebook and minimal premise sets. The results are JSON. The census is intended for a native build."""@en ;
+    obs:readingOrder (obs:CrFormat obs:CrReports obs:CrLaws obs:CrCounts obs:CrExample obs:CrTime obs:CrCheck) .
+
+obs:CrFormat
+    rdfs:label "Observed selections without a correct-answer field"@en ;
+    obs:method """options is an integer from 0 through 4. An observation records a nonempty menu mask and a nonempty picked submask listing the entire selection including ties. The four item weights in order are 1, 2, 4 and 8. Provide 0 to 15 observations and a principles mask from 0 to 1023. Omit a row for an unobserved menu. Do not encode absence by zero. Duplicate observations leave results unchanged except for indices in minimal conflict sets. There is no implicit orientation or tie breaking."""@en ;
+    obs:example """For A selected from A and B, use menu 3 and picked 1. For a tie use picked 3. With options 0 and an empty observation list there is one empty verdict. Selecting nothing from an offered menu is outside this reporting model. The later justification rule may return the empty verdict even though every observed selection is nonempty."""@en .
+
+obs:CrReports
+    rdfs:label "Read the independent answers separately"@en ;
+    obs:method """record lists the number of renamings preserving the observation pairs, the item orbits and all verdicts that respect those symmetries. This part ignores principles. It handles unordered sets of pairs including conflicting reports. raw_completions counts complete deterministic tables matching all observations. independent_verdicts counts possible local verdicts with no link between behavior and warrant, or zero if no deterministic completion exists."""@en ;
+    obs:expected """matching_orders counts compatible rankings. minimal_bad_records lists all inclusion-minimal sets of observation indices incompatible with any one ranking, encoded with bit i for row i starting at zero. standards counts global neutral rules satisfying the selected principles on every ranking of this size, even when no ranking fits these observations. verdicts contains one witness per attainable accepted set, each with tiers in selection order and the standard code. Uniqueness of a local verdict need not imply uniqueness of the rule or ranking."""@en ;
+    obs:result """same_behavior exhibits two standards disagreeing on the identical ranking when possible. In that case no menu panel suffices. Otherwise minimal_menus lists all inclusion-minimal fixed panels determining the local verdict. Panel bit m represents menu mask m. minimal_labels instead uses item bits for direct membership answers. It states what an independent source would need to decide, without creating such a source. A list [0] means no extra questions are needed. An empty panel list means no sufficient panel exists or there are no joint candidates. Check status first."""@en ;
+    obs:status """conflicting_observations indicates incompatible repetitions. no_order indicates a consistent raw record with no ranking. inconsistent_principles indicates a fitting order but no permissible standard. same_behavior, more_choices and determined respectively mean an unresolved standard on an identical order, a need for more menu answers, and a single local verdict conditional on the premises."""@en .
+
+obs:CrLaws
+    rdfs:label "Ten optional assumptions about criteria on ordered tiers"@en ;
+    obs:method """Add the weights to form a conjunction. Zero applies none of these principles. Neutrality under changes of name remains a separate premise of this particular search. The before, after and tier-position tests compare items across all ranks and shapes for the fixed number of options. They count items strictly before or strictly after the marked tier."""@en ;
+    obs:readingOrder (obs:CrOne obs:CrOmit obs:CrEarlier obs:CrLater obs:CrSingle obs:CrBefore
+                      obs:CrAfter obs:CrReverse obs:CrSplit obs:CrSizes) .
+
+obs:CrOne obs:weight 1 ; rdfs:label "Accept at least one item in every nonempty order."@en .
+obs:CrOmit obs:weight 2 ; rdfs:label "Reject at least one item whenever the order has multiple tiers."@en .
+obs:CrEarlier obs:weight 4 ; rdfs:label "If an item qualifies, every earlier item qualifies."@en .
+obs:CrLater obs:weight 8 ; rdfs:label "If an item qualifies, every later item qualifies."@en .
+obs:CrSingle obs:weight 16 ; rdfs:label "Accept items in at most one tier."@en .
+obs:CrBefore obs:weight 32 ; rdfs:label "Give equal verdicts when the number of items before is equal."@en .
+obs:CrAfter obs:weight 64 ; rdfs:label "Give equal verdicts when the number of items after is equal."@en .
+obs:CrReverse obs:weight 128 ; rdfs:label "Reversing all tiers leaves each item's verdict unchanged."@en .
+obs:CrSplit obs:weight 256 ; rdfs:label "In some order, accept one item and reject another."@en .
+obs:CrSizes obs:weight 512 ; rdfs:label "At equal tier count and position, ignore the sizes of tiers."@en .
+
+obs:CrCounts a obs:CriterionCounts ;
+    obs:complete 26254935 ; obs:partial 4294967296 ; obs:completeBits 4381839 ; obs:partialBits 716353536 ;
+    obs:contraction 14907 ; obs:orders 75 ; obs:rankBits 20 ; obs:standards 1048576 ;
+    obs:packs 1024 ; obs:unique 254 ; obs:ambiguous 242 ; obs:inconsistent 528 ;
+    obs:uniqueBases 40 ; obs:conflictBases 20 ; obs:forcedRules 8 ;
+    obs:method """The census returns one record for each n from 0 to 4. symmetry describes complete, partial and ranked tables. Every bits field is an exponent of two. For ranked standards read shapes in order of the boundary mask, bit j marking a cut after position j+1. A shape's sizes give tier widths. Bit offset+j in a standard code gives the verdict at tier j, starting at zero. counts[m] is the exact number satisfying principle mask m. unique_bases contains each minimal forcing mask and its sole surviving code. minimal_conflicts contains the minimal inconsistent masks."""@en ;
+    obs:crossCheck """For n=4 the number satisfying earlier propagation is 17,280, the product of k+1 choices over all shapes with k tiers. The number respecting reversal is 2,048. The number ignoring tier sizes is 1,024. With all four options in a single tie, the first principle determines the verdict on this order although 138,915 global rules remain. With zero options the only neutral rule has an empty table. The requirement to separate two items is then unsatisfiable."""@en .
+
+obs:CrExample
+    rdfs:label "Compare specific cases"@en ;
+    obs:example """Begin with full, which observes all 15 menus. Compare strict, which records just the six pairs. They recover the same ranking. At zero optional principles both permit 16 verdicts. Compare prefix, first, last and clash. These four use identical three comparisons. Their masks 4, 21, 25 and 29 yield five, one, one and zero verdicts respectively. Compare first with renamed to see its one accepted item follow a permutation. Compare unranked with inconsistent to isolate ranking failure from a contradictory repeat."""@en ;
+    obs:method """In split only A over B and C over D are known. With mask 21, A, C or both could qualify. The four minimal menu panels each use one menu, with masks 5, 7, 13 and 15. Their panel codes are 32, 128, 8192 and 32768. Menu 5 alone compares A with C. By contrast, direct membership answers for both A and C are needed in a fixed panel. This example counts questions. It assigns no costs to the different sources."""@en .
+
+obs:CrTime
+    rdfs:label "Adaptive discovery in TLA+"@en ;
+    obs:method """Copy temporal/Criteria.tla and its seven Criteria*.cfg files to scratch. Run 'tlc -workers 1 -noGenerateSpecTE -config Criteria.cfg Criteria.tla', substituting each configuration. Three items have 13 possible weak rankings. The initial product has 169 worlds pairing a behavioral order with an independent normative order. TLA+ uses larger ranks for earlier tiers and a normative order as the hidden standard. Blood separately studies binary acceptance rules on rankings."""@en ;
+    obs:observed """With weak fairness for Ask, Criteria.cfg passed with 182 generated, 104 distinct states and depth 4. CriteriaAll.cfg passed with 5,850 generated, 1,664 distinct states and depth 8. Exactly 16 of 128 fixed menu collections distinguish all rankings. Each contains all three pairs. All 13 normative orders survive the complete record without a link. The same-or-reversed hypothesis leaves two except on a total tie. One independent strict comparison leaves five orders without a link. Recording only the smallest numbered winner leaves six distinct complete response tables."""@en ;
+    obs:expected """Four controls returned exit 12. CriteriaDirectionFails violates DirectionDetermined, CriteriaStandardFails violates ChoiceDeterminesStandard, CriteriaTiesFails violates OneWinnerEnough and CriteriaMissingFails violates EnoughMenus. With unfair stuttering CriteriaUnfairFails violates Completes and returns exit 13. The checked model used TLC 2026.12.16.022133."""@en .
+
+obs:CrCheck
+    rdfs:label "Reproduction and limits"@en ;
+    obs:method """Run blood check, blood lint, blood build --dev and blood test --engine vm --timeout 360. Check each of the five proofs/Criteria*.lean files with Lean 4.19.0 and -DwarningAsError=true. Run 'lean --run audit/Dependencies.lean proofs/Criteria*.lean' for their premises. Validate the graph with 'riot --validate README.ttl docs/*.ttl' and 'shacl validate --shapes docs/criteria-validation.ttl --data docs/criteria-experiments.ttl'."""@en ;
+    obs:observed """All 89 Blood tests passed. Nine malformed requests were rejected. Separate enumeration of total transitive relations and menu-panel signatures agreed on all 24 fixtures. A separate evaluator tested all 1,048,576 neutral four-item standards by marking the bit patterns violating each principle, then directly summing compatible bins. It matched every conjunction count, every minimal unique result and every minimal conflict. The complete ranking alone concealed different verdicts even when every menu was recorded."""@en ;
+    obs:proof """All 70 new Lean theorems, including private lemmas, have no reported global axioms. The dependency extractor records explicit local premises for 45. The full inventory contains 696 named theorems across 44 files, including 449 without reported global axioms. This is a dependency audit under Lean's definitions and kernel. The structural theorems, orbit arithmetic, finite Blood computations, SHACL checks and TLA+ state searches are separate evidence. There is no end-to-end machine proof of the compiler, the numeric output or the choice of correct principles."""@en .
+
+# Each row records the current situation. The global count belongs to the
+# principle mask, including when the current observations have no ranking.
+
+obs:CrRunAny_order a obs:CriterionCase ;
+    obs:file "criteria/any_order.json" ; obs:status "determined" ; obs:principles 13 ;
+    obs:raw 26254935 ; obs:orders 75 ; obs:standards 1 ;
+    obs:recordVerdicts 2 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunBlank a obs:CriterionCase ;
+    obs:file "criteria/blank.json" ; obs:status "same_behavior" ; obs:principles 0 ;
+    obs:raw 26254935 ; obs:orders 75 ; obs:standards 1048576 ;
+    obs:recordVerdicts 2 ; obs:verdicts 16 ; obs:panels 0 .
+
+obs:CrRunBoth a obs:CriterionCase ;
+    obs:file "criteria/both.json" ; obs:status "same_behavior" ; obs:principles 4 ;
+    obs:raw 1 ; obs:orders 1 ; obs:standards 6 ;
+    obs:recordVerdicts 2 ; obs:verdicts 2 ; obs:panels 0 .
+
+obs:CrRunClash a obs:CriterionCase ;
+    obs:file "criteria/clash.json" ; obs:status "inconsistent_principles" ; obs:principles 29 ;
+    obs:raw 972405 ; obs:orders 1 ; obs:standards 0 ;
+    obs:recordVerdicts 16 ; obs:verdicts 0 ; obs:panels 0 .
+
+obs:CrRunContraction a obs:CriterionCase ;
+    obs:file "criteria/contraction.json" ; obs:status "no_order" ; obs:principles 21 ;
+    obs:raw 1 ; obs:orders 0 ; obs:standards 1 ;
+    obs:recordVerdicts 8 ; obs:verdicts 0 ; obs:panels 0 .
+
+obs:CrRunDuplicate a obs:CriterionCase ;
+    obs:file "criteria/duplicate.json" ; obs:status "same_behavior" ; obs:principles 0 ;
+    obs:raw 63 ; obs:orders 3 ; obs:standards 256 ;
+    obs:recordVerdicts 4 ; obs:verdicts 4 ; obs:panels 0 .
+
+obs:CrRunEmpty a obs:CriterionCase ;
+    obs:file "criteria/empty.json" ; obs:status "determined" ; obs:principles 0 ;
+    obs:raw 1 ; obs:orders 1 ; obs:standards 1 ;
+    obs:recordVerdicts 1 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunExpansion a obs:CriterionCase ;
+    obs:file "criteria/expansion.json" ; obs:status "no_order" ; obs:principles 21 ;
+    obs:raw 1 ; obs:orders 0 ; obs:standards 1 ;
+    obs:recordVerdicts 8 ; obs:verdicts 0 ; obs:panels 0 .
+
+obs:CrRunFirst a obs:CriterionCase ;
+    obs:file "criteria/first.json" ; obs:status "determined" ; obs:principles 21 ;
+    obs:raw 972405 ; obs:orders 1 ; obs:standards 1 ;
+    obs:recordVerdicts 16 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunFull a obs:CriterionCase ;
+    obs:file "criteria/full.json" ; obs:status "same_behavior" ; obs:principles 0 ;
+    obs:raw 1 ; obs:orders 1 ; obs:standards 1048576 ;
+    obs:recordVerdicts 16 ; obs:verdicts 16 ; obs:panels 0 .
+
+obs:CrRunIdentity a obs:CriterionCase ;
+    obs:file "criteria/identity.json" ; obs:status "determined" ; obs:principles 35 ;
+    obs:raw 972405 ; obs:orders 1 ; obs:standards 1 ;
+    obs:recordVerdicts 16 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunInconsistent a obs:CriterionCase ;
+    obs:file "criteria/inconsistent.json" ; obs:status "conflicting_observations" ; obs:principles 0 ;
+    obs:raw 0 ; obs:orders 0 ; obs:standards 256 ;
+    obs:recordVerdicts 4 ; obs:verdicts 0 ; obs:panels 0 .
+
+obs:CrRunLast a obs:CriterionCase ;
+    obs:file "criteria/last.json" ; obs:status "determined" ; obs:principles 25 ;
+    obs:raw 972405 ; obs:orders 1 ; obs:standards 1 ;
+    obs:recordVerdicts 16 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunMenu_change a obs:CriterionCase ;
+    obs:file "criteria/menu_change.json" ; obs:status "no_order" ; obs:principles 0 ;
+    obs:raw 1 ; obs:orders 0 ; obs:standards 256 ;
+    obs:recordVerdicts 8 ; obs:verdicts 0 ; obs:panels 0 .
+
+obs:CrRunPrefix a obs:CriterionCase ;
+    obs:file "criteria/prefix.json" ; obs:status "same_behavior" ; obs:principles 4 ;
+    obs:raw 972405 ; obs:orders 1 ; obs:standards 17280 ;
+    obs:recordVerdicts 16 ; obs:verdicts 5 ; obs:panels 0 .
+
+obs:CrRunRenamed a obs:CriterionCase ;
+    obs:file "criteria/renamed.json" ; obs:status "determined" ; obs:principles 21 ;
+    obs:raw 972405 ; obs:orders 1 ; obs:standards 1 ;
+    obs:recordVerdicts 16 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunReversible a obs:CriterionCase ;
+    obs:file "criteria/reversible.json" ; obs:status "same_behavior" ; obs:principles 128 ;
+    obs:raw 972405 ; obs:orders 1 ; obs:standards 2048 ;
+    obs:recordVerdicts 16 ; obs:verdicts 4 ; obs:panels 0 .
+
+obs:CrRunSplit a obs:CriterionCase ;
+    obs:file "criteria/split.json" ; obs:status "more_choices" ; obs:principles 21 ;
+    obs:raw 2917215 ; obs:orders 13 ; obs:standards 1 ;
+    obs:recordVerdicts 4 ; obs:verdicts 3 ; obs:panels 4 .
+
+obs:CrRunStrict a obs:CriterionCase ;
+    obs:file "criteria/strict.json" ; obs:status "same_behavior" ; obs:principles 0 ;
+    obs:raw 36015 ; obs:orders 1 ; obs:standards 1048576 ;
+    obs:recordVerdicts 16 ; obs:verdicts 16 ; obs:panels 0 .
+
+obs:CrRunTied a obs:CriterionCase ;
+    obs:file "criteria/tied.json" ; obs:status "same_behavior" ; obs:principles 0 ;
+    obs:raw 1750329 ; obs:orders 1 ; obs:standards 1048576 ;
+    obs:recordVerdicts 2 ; obs:verdicts 2 ; obs:panels 0 .
+
+obs:CrRunTies_first a obs:CriterionCase ;
+    obs:file "criteria/ties_first.json" ; obs:status "determined" ; obs:principles 21 ;
+    obs:raw 1750329 ; obs:orders 3 ; obs:standards 1 ;
+    obs:recordVerdicts 4 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunUnanimity a obs:CriterionCase ;
+    obs:file "criteria/unanimity.json" ; obs:status "determined" ; obs:principles 1 ;
+    obs:raw 1750329 ; obs:orders 1 ; obs:standards 138915 ;
+    obs:recordVerdicts 2 ; obs:verdicts 1 ; obs:panels 1 .
+
+obs:CrRunUnranked a obs:CriterionCase ;
+    obs:file "criteria/unranked.json" ; obs:status "no_order" ; obs:principles 0 ;
+    obs:raw 7 ; obs:orders 0 ; obs:standards 256 ;
+    obs:recordVerdicts 2 ; obs:verdicts 0 ; obs:panels 0 .
+
+obs:CrRunUnseen a obs:CriterionCase ;
+    obs:file "criteria/unseen.json" ; obs:status "more_choices" ; obs:principles 21 ;
+    obs:raw 189 ; obs:orders 13 ; obs:standards 1 ;
+    obs:recordVerdicts 2 ; obs:verdicts 7 ; obs:panels 2 .
+
+# Same observed comparisons. The standard alone changes the chosen item.
+obs:CrRunFirst obs:acceptedMask 1 .
+obs:CrRunLast obs:acceptedMask 8 .
+obs:CrRunRenamed obs:acceptedMask 4 .
