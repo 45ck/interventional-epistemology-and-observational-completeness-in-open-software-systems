@@ -1,0 +1,198 @@
+namespace observatory
+
+// For each x there must be a y with an allowed four-bit record.
+// Bits from low to high are Rxx, Rxy, Ryx, Ryy. No equality atom.
+@derive(std.Json)
+pub struct LocalLaw {
+    rows: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct SmallGraph {
+    size: u64,
+    relation: u64,
+    successor: Vec<u64>,
+    observed: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct LawMinimum {
+    status: str,
+    mask: u64,
+    models: Vec<SmallGraph>
+}
+
+@derive(std.Json)
+pub struct FirstCensus {
+    formulas: u64,
+    graphs: u64,
+    selections: u64,
+    by_minimum: Vec<u64>,
+    nontrivial_possible: u64,
+    distinction_forced: u64,
+    disagreements: u64
+}
+
+priv fn local_row(bits: u64, n: u64, x: u64, y: u64) -> u64 {
+    let a = (bits >> (x*n+x)) & 1
+    let b = (bits >> (x*n+y)) & 1
+    let c = (bits >> (y*n+x)) & 1
+    let d = (bits >> (y*n+y)) & 1
+    a+2*b+4*c+8*d
+}
+
+// DistinctionLaws.lean. The smallest feasible size is determined by
+// a uniform row, a reciprocal pair, a triangle or a square, in that order.
+// Zero is an internal code for no inhabited model.
+priv fn least_graph(mask: u64) -> u64 {
+    if member_at(mask,0) || member_at(mask,15) { return 1 }
+    let same: bool = false
+    let out: bool = false
+    let back: bool = false
+    for t in 0..16 {
+        if member_at(mask,t) {
+            let reverse = 8*(t%2)+4*((t/2)%2)+2*((t/4)%2)+t/8
+            if member_at(mask,reverse) { return 2 }
+            if t%2 == t/8 { same = true }
+            else if t%2 == 0 { out = true }
+            else { back = true }
+        }
+    }
+    if same { return 3 }
+    if out && back { return 4 }
+    0
+}
+
+priv fn graph_works(bits: u64, n: u64, mask: u64) -> bool {
+    for x in 0..n {
+        let found = for y in 0..n {
+            if member_at(mask,local_row(bits,n,x,y)) { break true }
+        } else { false }
+        if !found { return false }
+    }
+    true
+}
+
+pub fn first_law(d: LocalLaw) -> LawMinimum fails { std.Malformed } {
+    let mask: u64 = 0
+    for i in 0..d.rows.len() {
+        let t = d.rows[i]
+        if t > 15 || member_at(mask,t) { fail std.Malformed { at: i } }
+        mask = mask | unit_bit(t)
+    }
+    let ans = LawMinimum { status: "no_inhabited_model", mask: mask, models: Vec.new<SmallGraph>() }
+    let n = least_graph(mask)
+    if n == 0 { return ans }
+    ans.status = if n == 1 { "collapse_possible" } else { "distinction_forced" }
+    for bits in 0..unit_bit(n*n) {
+        if graph_works(bits,n,mask) {
+            let m = SmallGraph { size: n, relation: bits, successor: Vec.new<u64>(), observed: Vec.new<u64>() }
+            for x in 0..n {
+                for y in 0..n {
+                    let t = local_row(bits,n,x,y)
+                    if member_at(mask,t) {
+                        m.successor.push(y)
+                        m.observed.push(t)
+                        break
+                    }
+                }
+            }
+            assert m.observed.len() == n
+            ans.models.push(move m)
+            break
+        }
+    }
+    assert ans.models.len() == 1
+    ans
+}
+
+// Independent of the cycle classification. A graph and one witness y
+// for each x generate the smallest row set they satisfy. Enumerate every
+// choice, then propagate minima to supersets in the Boolean lattice.
+pub fn first_laws() -> FirstCensus {
+    let best = Vec.filled<u64>(65536,5)
+    let graphs: u64 = 0
+    let selections: u64 = 0
+    for n in 1..5 {
+        let entries = Vec.filled<u64>(n*n,0)
+        let layer = Vec.filled<u64>(256,0)
+        for bits in 0..unit_bit(n*n) {
+            graphs = graphs+1
+            for x in 0..n {
+                for y in 0..n {
+                    entries[x*n+y] = unit_bit(local_row(bits,n,x,y))
+                }
+            }
+            layer[0] = 0
+            let count: u64 = 1
+            for x in 0..n {
+                // Expand backwards so a child never overwrites an unread parent.
+                let i = count
+                while i > 0 {
+                    i = i-1
+                    let previous = layer[i]
+                    for y in 0..n {
+                        layer[i*n+y] = previous | entries[x*n+y]
+                    }
+                }
+                count = count*n
+            }
+            selections = selections+count
+            for i in 0..count {
+                if best[layer[i]] > n { best[layer[i]] = n }
+            }
+        }
+    }
+    for k in 0..16 {
+        let b = unit_bit(k)
+        for m in 0..65536 {
+            if (m & b) != 0 && best[m-b] < best[m] { best[m] = best[m-b] }
+        }
+    }
+    let diff: u64 = 0
+    let totals = Vec.filled<u64>(5,0)
+    for m in 0..65536 {
+        let size: u64 = if best[m] == 5 { 0 } else { best[m] }
+        totals[size] = totals[size]+1
+        if least_graph(m) != size { diff = diff+1 }
+    }
+    assert diff == 0
+    let possible = 65536-totals[0]
+    let forced = possible-totals[1]
+    FirstCensus { formulas: 65536, graphs: graphs, selections: selections,
+        by_minimum: move totals, nontrivial_possible: possible, distinction_forced: forced, disagreements: diff }
+}
+
+test "local laws distinguish impossibility, collapse and the three genuine lower bounds" {
+    assert least_graph(0) == 0 && least_graph(unit_bit(8)) == 0
+    assert least_graph(1) == 1 && least_graph(unit_bit(15)) == 1
+    assert least_graph(unit_bit(1) | unit_bit(8)) == 2
+    assert least_graph(unit_bit(2)) == 3
+    assert least_graph(unit_bit(3) | unit_bit(8)) == 4
+    let input = LocalLaw { rows: Vec.new<u64>() }
+    input.rows.push(3)
+    input.rows.push(8)
+    let r = first_law(input)?
+    assert r.models.len() == 1 && r.models[0].size == 4
+    for x in 0..4 {
+        let m = r.models[0].successor[x]
+        let t = r.models[0].observed[x]
+        assert m < 4 && local_row(r.models[0].relation,4,x,m) == t && member_at(r.mask,t)
+    }
+    input.rows.push(8)
+    let dup = try first_law(input)
+    assert dup.is_err()
+}
+
+test "enumerate the smallest two carriers independently for each single row" {
+    for t in 0..16 {
+        let m = unit_bit(t)
+        let k = least_graph(m)
+        for n in 1..3 {
+            let exists = for bits in 0..unit_bit(n*n) {
+                if graph_works(bits,n,m) { break true }
+            } else { false }
+            assert exists == (k > 0 && k <= n)
+        }
+    }
+}

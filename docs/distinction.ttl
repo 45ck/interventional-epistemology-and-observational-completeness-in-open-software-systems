@@ -1,0 +1,71 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Distinction
+    dcterms:title "Deriving a first distinction in models that permit collapse"@en ;
+    obs:answer """We can omit any premise that two objects are different. We cannot get a requirement for two objects from premises that a one-object world satisfies. Start by trying to interpret every name as that one object. If this succeeds, it refutes necessity. If it fails, demand a consistent alternative before claiming a difference. If the aim is only possibility, one model with two objects suffices. Deciding what an observer can tell apart is a third question."""@en ;
+    obs:readingOrder (obs:DistFirst obs:DistTrivial obs:DistLocal obs:DistBound obs:DistCount obs:DistNames obs:DistCopies obs:DistTests obs:DistApplication obs:DistLimits) ;
+    dcterms:relation obs:Reasoning, obs:DistinctionExperiments, obs:DistinctionSources, obs:DistinctionValidation .
+
+obs:DistFirst
+    rdfs:label "Begin without names or a pair of objects"@en ;
+    dcterms:description """Take a nonempty domain and one relation R. Require every object to point to something. Forbid every object from pointing to itself. Choose any x and obtain y with R(x,y). If x and y were the same, substitution would give R(x,x), contradicting the second rule. Thus y differs from x. Two objects pointing to each other and nowhere else satisfy both rules. This establishes consistency as well as the lower bound."""@en ;
+    obs:negativeControl """Remove the prohibition. A single object pointing to itself works. Remove the obligation. A single object pointing nowhere works. Allow an empty domain and both universal rules hold vacuously. Each assumption changes the conclusion. The two rules have opposing consequences for a self-loop. Nothing here generates the meaning of affirmation, denial or substitution from nothing."""@en ;
+    dcterms:relation obs:DistSuccessor, obs:DistSerial, obs:DistIrreflexive .
+
+obs:DistTrivial
+    rdfs:label "What survives a collapse to one object?"@en ;
+    dcterms:description """In a one-sorted algebra on one element, every total operation returns that element. Every equation holds, even with arbitrary arities and variables. More generally, interpret all freely chosen relation symbols as always true. Every formula generated from equations, relation atoms, truth, conjunction, disjunction, implication and the two ordinary quantifiers holds. Structural induction proves this for every theory in that language. Adding more equations or definite Horn rules never forces a second object. Falsity, negation and relations with externally fixed interpretations lie outside this argument."""@en ;
+    obs:consequence """A proposed starting point can conceal precisely what it seeks to explain. For any fixed x and y, the existence of an unrestricted predicate P with P(y) equivalent to the negation of P(x) is equivalent to x ≠ y. The reverse proof uses the predicate 'is equal to y'. A global reversal rule applied to a total operation and any starting point does entail a distinction. Dropping either implication in that rule restores a singleton model. Requiring only that applying the operation twice returns the input allows both sizes."""@en ;
+    obs:proof "proofs/DistinctionModels.lean", "DistinctionModels.singleton_model", "DistinctionModels.equations_cannot_force_pair", "DistinctionModels.reversal_iff_distinct", "DistinctionModels.reversal_forces_pair", "DistinctionModels.involution_allows_both" .
+
+obs:DistLocal
+    rdfs:label "Search a family of rules without selecting a desired answer"@en ;
+    obs:given """Fix one binary relation with Boolean values and sentences of the form ∀x ∃y F(Rxx,Rxy,Ryx,Ryy). There are no names, equality atoms or other predicates. An ordered pair contributes the row a,f,g,b, where a and b are the two self-loop values and f and g are the two directions between the positions. The positions are allowed to coincide. Set the row code to a + 2f + 4g + 8b. A rule accepts any subset of the sixteen rows. The family therefore contains 2^16 truth tables. This counts tables even when two quantified sentences agree on every model."""@en ;
+    obs:method """For each table ask if a nonempty graph exists, whether a singleton works and what size is needed at minimum. Separately ask whether a larger world is possible. Whenever a model exists, duplicate each object with an ignored Boolean tag and interpret the relation through the original objects. This creates a larger finite model from a finite one, including a pair with identical incoming and outgoing readings. Possibility for this language reduces to consistency. Necessity additionally rules out the singleton."""@en ;
+    obs:proof "proofs/DistinctionLaws.lean", "DistinctionLaws.singleton_iff", "DistinctionLaws.no_uniform_forces", "DistinctionLaws.nontrivial_possible" .
+
+obs:DistBound
+    rdfs:label "Why four objects suffice even when the original model is infinite"@en ;
+    obs:method """Apply the following tests in order. An earlier success fixes the minimum. A uniform row, code 0 or 15, allows a singleton. A row together with its reversal (b,g,f,a) allows two objects pointing to each other as witnesses. Conversely on two objects, either a self-witness yields a uniform row or both objects must use one another."""@en ;
+    obs:step """After those possibilities fail, a row with a = b works on a triangle. Give every vertex that loop value and give the forward and backward directions around the cycle the prescribed values. If there is no such row, every witness step switches the loop value. Two consecutive steps in any model then give an allowed row going from one loop value to the other and a row going back. Use these in alternation around a square. Opposite corners can be unrelated. If no return is possible, no nonempty model exists."""@en ;
+    obs:lowerBound """Suppose every step switches loop value and no reciprocal pair is available. In three steps x to y to z to w, adjacent vertices differ. The first and last also differ because the number of switches is odd. A repetition after two steps would require reciprocal rows. Four different vertices are therefore necessary. Codes 8 and 3 alone realise this case. The bound of four is sharp."""@en ;
+    obs:proof "proofs/DistinctionLaws.lean", "DistinctionLaws.reciprocal_iff", "DistinctionLaws.walk", "DistinctionLaws.at_most_three", "DistinctionLaws.at_most_four", "DistinctionLaws.sharp" .
+
+obs:DistCount
+    rdfs:label "An independent count without generating graphs"@en ;
+    dcterms:description """A singleton works for 2^16 minus 2^14 = 49,152 tables. To avoid a model of size at most two, exclude all four rows fixed by reversal and pick at most one member of each of six reversed pairs. This leaves 3^6 = 729 tables. Thus 16,384 minus 729 = 15,655 have minimum two. Excluding equal-loop rows as well leaves four reversed pairs, giving 3^4 = 81 tables. Hence 729 minus 81 = 648 have minimum three."""@en ;
+    obs:consequence """Of the remaining 81 tables, the ones with no inhabited model permit transitions in at most one direction between loop values. Each direction offers four rows. Their subsets give 2 × 2^4 minus one shared empty set, or 31 tables. The remaining 50 need four objects. Altogether 65,505 permit multiple objects and 16,353 require them. These counts belong to a chosen grammar. They are neither probabilities about reality nor a distribution of software defects."""@en ;
+    dcterms:relation obs:DistLawCensus .
+
+obs:DistNames
+    rdfs:label "When an observation forces some difference without identifying a pair"@en ;
+    dcterms:description """Now allow names and positive and negative observations of the same predicates. Interpret the names by any map into objects. A map works precisely when no positive tuple and negative tuple for the same predicate have identical images. Necessity follows by substitution. For sufficiency, make exactly the positive images true. This is one possible completion of the unknown cells. Other completions may also work."""@en ;
+    obs:method """Every interpretation gives a partition of the names by common denotation. Conversely the equivalence classes of any passing partition supply an interpretation. With no names supply a single unnamed object. To enumerate partitions, label the first class zero. Each next name can enter an existing class or start the next numbered class. Removing the last name recovers the unique predecessor. This visits each partition once. Testing all partitions covers possible patterns of identity even for models with additional unnamed objects."""@en ;
+    obs:consequence """If R(a,a) holds and R(b,c) fails, identifying all three names would contradict the record. Yet a and b can coincide, a and c can coincide, and b and c can coincide, each in a different model. A compulsory pair is a stronger claim. For a consistent record, to check just one pair, merge only that pair and keep all other names separate. If this fails, any further merging still fails. If it passes, it is already a counterexample. The full search also computes minimum size and every pattern."""@en ;
+    obs:proof "proofs/DistinctionEvidence.lean", "DistinctionEvidence.fits_iff", "DistinctionEvidence.partition_iff", "DistinctionEvidence.consistent_iff", "DistinctionEvidence.singleton_iff", "DistinctionEvidence.forces_pair_iff", "DistinctionEvidence.some_difference", "DistinctionEvidence.no_fixed_pair" ;
+    dcterms:relation obs:DistOpposite, obs:DistAliasCensus .
+
+obs:DistCopies
+    rdfs:label "Could every possible question still miss a second object?"@en ;
+    dcterms:description """Give an observer every closed formula in a relational language without equality, allowing falsity, negation, arbitrary nesting of quantifiers and all the usual propositional connectives. Take a surjection from a new domain onto the old domain. Interpret each relation on new tuples by projecting its arguments. Atomic truth is unchanged. Connectives preserve agreement. For each quantifier, every old witness has a preimage and every new witness projects to an old one. Induction proves agreement for every sentence."""@en ;
+    obs:consequence """Project two objects onto a singleton. Whether there are two objects changes while every answer stays the same. No verdict respecting equivalent answer records can be correct about multiplicity in both models. This holds even for the entire theory. Adding an actual identity test changes the result. The sentence 'there exist x and y with x unequal to y' then separates the worlds. The result concerns a language with no identity test, constants, counting quantifiers or distinguished relation constrained to be identity."""@en ;
+    obs:proof "proofs/DistinctionCopies.lean", "DistinctionCopies.preserve", "DistinctionCopies.same_sentences", "DistinctionCopies.cannot_count", "DistinctionCopies.equality_control" .
+
+obs:DistTests
+    rdfs:label "A proof of difference and a test that reveals it"@en ;
+    dcterms:description """Define agreement by equal readings on every permitted test. Define observable apartness by the existence of a test yielding unequal readings. Apartness entails unequal objects. Constant readings can conceal unequal objects. On a sufficient finite list with decidable reading comparisons, the constructive search can return an actual separating test when agreement is refuted. Proving the list sufficient is a separate obligation."""@en ;
+    obs:consequence """For countably many Boolean tests, the general inference from refuted agreement to existence of a separating test is equivalent to Markov's principle for decidable predicates. The general disjunction of agreement or apartness is equivalent to the limited principle of omniscience. Lean proves each equivalence while leaving the principle itself open. Any total detector whose answer on the all-false stream depends on only finitely many indices misses a stream whose first true value is beyond those indices. This last obstruction permits an arbitrarily long search when a positive witness exists."""@en ;
+    obs:proof "proofs/DistinctionTests.lean", "DistinctionTests.finiteWitness", "DistinctionTests.extraction_iff_markov", "DistinctionTests.dichotomy_iff_omniscience", "DistinctionTests.no_finite_decision" .
+
+obs:DistApplication
+    rdfs:label "What can a full-stack test infer about account identity?"@en ;
+    dcterms:description """Four interface labels A, B, C and D appear in a test. Three stable checks give opposite readings on A and B, B and C, and C and D respectively. Each check concerns a separate predicate. The smallest explanation uses two accounts with labels 0,1,0,1. It separates A and D. A larger explanation 0,1,2,0 fits exactly the same checks and merges A with D. A minimum-size reconstruction can therefore create a false test requirement."""@en ;
+    obs:method """Read forced_pairs before asserting distinct identity. If the relevant pair occurs only in minimum_only_pairs, request an independent identity observation or compare that pair under the same stable predicate. Keep absence of a reading unknown. A difference in time, tenant, environment or test meaning can itself explain opposite readings, so include the context in the predicate or decline the identity inference. These are synthetic examples."""@en ;
+    dcterms:relation obs:DistPath .
+
+obs:DistLimits
+    rdfs:label "Where the first distinction still enters"@en ;
+    obs:scope """The proof distinguishes an object from a name, a rule from a model, a true observation from a false one and a valid inference from an invalid one. These are resources of the investigator. No object-level inequality is assumed in the rule search. A proof whose framework itself makes no distinctions at all has no specified way to express the question, recognise a witness or reject a counterexample. The results establish conditional mathematical limits. They do not establish that the chosen logic, primitives, experiment types or interpretations exhaust all possible ones."""@en .

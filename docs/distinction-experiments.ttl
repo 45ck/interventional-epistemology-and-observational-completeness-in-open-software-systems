@@ -1,0 +1,141 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:DistinctionExperiments
+    dcterms:title "Experiments on the existence and observability of differences"@en ;
+    dcterms:relation obs:Distinction, obs:DistinctionValidation ;
+    obs:method """From the repository root with Blood 0.0.26 run 'blood run --dev -- first-law distinction/successor.json' or 'blood run --dev -- distinguish distinction/opposite.json'. Replace the path with any example in the corresponding group below. Use 'blood run --dev -- first-laws' and 'blood run --dev -- alias-census' for the complete populations. The outputs are JSON. All indices are zero based. In the RDF records minimumSize zero means there is no inhabited solution. The program returns an empty witness array for that case."""@en ;
+    obs:readingOrder (obs:DistLawCensus obs:DistAliasCensus obs:DistTemporal obs:DistValidationRun) .
+
+obs:DistLawCensus a obs:LocalCensus ;
+    obs:command "first-laws" ; obs:formulas 65536 ; obs:graphs 66066 ; obs:selections 16791106 ;
+    obs:noModel 31 ; obs:one 49152 ; obs:two 15655 ; obs:three 648 ; obs:four 50 ;
+    obs:possible 65505 ; obs:forced 16353 ; obs:disagreements 0 ;
+    obs:method """First classify by the row and cycle tests in DistinctionLaws.lean. Independently enumerate each of the 2^(n*n) labelled binary relations at each size n from 1 to 4. For each of the n^n possible successor functions, collect the set of rows actually witnessed. Keep the least size per set. Sweep the sixteen bits, propagating a smaller size from each subset to each superset. A law accepts a selection precisely when its allowed rows contain that selection's set. Compare every minimum to the structural classifier, including failures. by_minimum is indexed by size, with slot zero counting impossible laws. Both computations use the same row convention. The argument in DistCount checks the totals without graph enumeration."""@en ;
+    obs:input """For first-law, rows is a list of distinct integers 0 to 15. lawMask is the sum of 2^code for the permitted rows. An empty list is a valid contradictory rule on inhabited domains. An omitted list is invalid."""@en ;
+    obs:output """The first minimum graph in integer order supplies size n, relation, successor and observed. Read R(x,y) at bit x*n+y of relation. For each x look up y = successor[x], recompute Rxx + 2Rxy + 4Ryx + 8Ryy and compare with observed[x] and the allowed set. Example files record the graph mask to allow a separate replay."""@en .
+
+obs:DistOblivious a obs:LocalExample ;
+    obs:file "distinction/oblivious.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:lawMask 65535 ; obs:relationMask 0 ;
+    obs:expected "All rows allowed. Any relation works."@en .
+
+obs:DistUniform a obs:LocalExample ;
+    obs:file "distinction/uniform.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:lawMask 1 ; obs:relationMask 0 ;
+    obs:expected "Only row 0. The constantly false relation works."@en .
+
+obs:DistPair a obs:LocalExample ;
+    obs:file "distinction/pair.json" ; obs:status "distinction_forced" ; obs:minimumSize 2 ;
+    obs:lawMask 258 ; obs:relationMask 1 ;
+    obs:expected "Reversed rows 1 and 8 allow two opposite loop values."@en .
+
+obs:DistTriangle a obs:LocalExample ;
+    obs:file "distinction/triangle.json" ; obs:status "distinction_forced" ; obs:minimumSize 3 ;
+    obs:lawMask 4 ; obs:relationMask 98 ;
+    obs:expected "Row 2 requires a directed triangle at minimum."@en .
+
+obs:DistSquare a obs:LocalExample ;
+    obs:file "distinction/square.json" ; obs:status "distinction_forced" ; obs:minimumSize 4 ;
+    obs:lawMask 264 ; obs:relationMask 105 ;
+    obs:expected "Rows 8 and 3 require four vertices. The smallest numbered graph uses relation mask 105."@en .
+
+obs:DistDeadend a obs:LocalExample ;
+    obs:file "distinction/deadend.json" ; obs:status "no_inhabited_model" ; obs:minimumSize 0 ;
+    obs:lawMask 256 ;
+    obs:expected "Row 8 leads from a false loop to a true loop and offers no return."@en .
+
+obs:DistVoid a obs:LocalExample ;
+    obs:file "distinction/void.json" ; obs:status "no_inhabited_model" ; obs:minimumSize 0 ;
+    obs:lawMask 0 ;
+    obs:expected "The empty allowed set rules out every inhabited domain."@en .
+
+obs:DistSuccessor a obs:LocalExample ;
+    obs:file "distinction/successor.json" ; obs:status "distinction_forced" ; obs:minimumSize 2 ;
+    obs:lawMask 17476 ; obs:relationMask 6 ;
+    obs:expected "Every vertex points out, none to itself. The two witnesses point to each other."@en .
+
+obs:DistSerial a obs:LocalExample ;
+    obs:file "distinction/serial.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:lawMask 52428 ; obs:relationMask 1 ;
+    obs:expected "Keep the outgoing edge obligation alone. One loop is enough."@en .
+
+obs:DistIrreflexive a obs:LocalExample ;
+    obs:file "distinction/irreflexive.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:lawMask 21845 ; obs:relationMask 0 ;
+    obs:expected "Keep only the ban on self-loops. One isolated vertex works."@en .
+
+obs:DistAliasCensus a obs:NamedCensus ;
+    obs:command "alias-census" ; obs:tables 19683 ; obs:examined 98415 ; obs:surviving 34377 ;
+    obs:one 1023 ; obs:two 8898 ; obs:three 9762 ; obs:noFixedPair 78 ; obs:disagreements 0 ;
+    obs:method """For one binary relation on three names each of nine cells may be absent, positive or negative. For all 3^9 tables compare the partition search with all 27 assignments to three labelled objects. The second method directly checks for a collision of positive and negative image cells. Compare every surviving pattern, their count, the minimum size and the intersection of forced pairs. Exactly 1101 tables force zero specific pairs, 1548 force one, 7272 force two and 9762 force three. The difference between 1101 and 1023 gives the 78 tables requiring a difference with no fixed pair."""@en ;
+    obs:input """For distinguish supply names from 0 to 8 and up to 32 claims. Each claim has a numeric symbol, an args array of 0 to 4 name indices, and a Boolean value. All uses of a symbol must share an arity. An omitted claim is unknown. Explicit false, zero arguments and zero names are meaningful. A predicate on zero arguments has just one possible tuple."""@en ;
+    obs:output """Bit j*(j-1)/2+i for i < j means names i,j differ. For each positive and negative claim with the same symbol, constraints records their indices and the disjunction any_pair of the argument differences that could separate the tuples. A zero disjunction detects an unavoidable clash. patterns contains the complete list of viable separation masks. by_size counts them by number of objects needed to realise the partition, using one object for the empty tuple of names. minimum contains one model with the smallest number of objects and the intersection forced_pairs over all viable patterns. minimum_only_pairs contains additional bits common to all minimum patterns. Its RDF counterpart is onlyMinimal. The signed facts can be replayed by setting just the images of positive tuples true."""@en .
+
+obs:DistEmpty a obs:AliasExample ;
+    obs:file "distinction/empty.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:examined 1 ; obs:surviving 1 ; obs:forcedMask 0 ; obs:onlyMinimal 0 ;
+    obs:expected "No names or observations. The nonempty convention supplies one unnamed object."@en .
+
+obs:DistAliases a obs:AliasExample ;
+    obs:file "distinction/aliases.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:examined 5 ; obs:surviving 5 ; obs:forcedMask 0 ; obs:onlyMinimal 0 ;
+    obs:expected "Three names with no evidence admit all five partitions."@en .
+
+obs:DistPartial a obs:AliasExample ;
+    obs:file "distinction/partial.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:examined 5 ; obs:surviving 5 ; obs:forcedMask 0 ; obs:onlyMinimal 0 ;
+    obs:expected "R(a,a) alone gives no reason to separate names. Unrecorded cells stay unknown."@en .
+
+obs:DistOpposite a obs:AliasExample ;
+    obs:file "distinction/opposite.json" ; obs:status "distinction_forced" ; obs:minimumSize 2 ;
+    obs:examined 5 ; obs:surviving 4 ; obs:forcedMask 0 ; obs:onlyMinimal 0 ;
+    obs:expected "R(a,a) and the denial of R(b,c) exclude only the single block. The four separation masks are 6, 5, 3 and 7."@en .
+
+obs:DistForced a obs:AliasExample ;
+    obs:file "distinction/forced.json" ; obs:status "distinction_forced" ; obs:minimumSize 2 ;
+    obs:examined 5 ; obs:surviving 3 ; obs:forcedMask 1 ; obs:onlyMinimal 0 ;
+    obs:expected "R(a,a) and the denial of R(a,b) force a and b apart."@en .
+
+obs:DistContradiction a obs:AliasExample ;
+    obs:file "distinction/contradiction.json" ; obs:status "inconsistent" ; obs:minimumSize 0 ;
+    obs:examined 5 ; obs:surviving 0 ;
+    obs:expected "Two signs for the same tuple make every partition impossible. There is no minimum witness."@en .
+
+obs:DistDifferent a obs:AliasExample ;
+    obs:file "distinction/different.json" ; obs:status "collapse_possible" ; obs:minimumSize 1 ;
+    obs:examined 5 ; obs:surviving 5 ; obs:forcedMask 0 ; obs:onlyMinimal 0 ;
+    obs:expected "Opposite signs on different predicates do not clash."@en .
+
+obs:DistAll a obs:AliasExample ;
+    obs:file "distinction/all.json" ; obs:status "distinction_forced" ; obs:minimumSize 3 ;
+    obs:examined 5 ; obs:surviving 1 ; obs:forcedMask 7 ; obs:onlyMinimal 0 ;
+    obs:expected "Three diagonal and off-diagonal comparisons together rule out every merge."@en .
+
+obs:DistPath a obs:AliasExample ;
+    obs:file "distinction/path.json" ; obs:status "distinction_forced" ; obs:minimumSize 2 ;
+    obs:examined 15 ; obs:surviving 5 ; obs:forcedMask 37 ; obs:onlyMinimal 8 ;
+    obs:expected "The smallest model has labels 0,1,0,1. The larger model 0,1,2,0 avoids the extra separation of names 0 and 3."@en .
+
+obs:DistTuple a obs:AliasExample ;
+    obs:file "distinction/tuple.json" ; obs:status "distinction_forced" ; obs:minimumSize 2 ;
+    obs:examined 52 ; obs:surviving 51 ; obs:forcedMask 0 ; obs:onlyMinimal 0 ;
+    obs:expected "A four-place predicate with five names tests repeated arguments. Only the all-equal partition fails."@en .
+
+obs:DistReversed a obs:AliasExample ;
+    obs:file "distinction/reversed.json" ; obs:status "distinction_forced" ; obs:minimumSize 2 ;
+    obs:examined 5 ; obs:surviving 3 ; obs:forcedMask 4 ; obs:onlyMinimal 0 ;
+    obs:expected "Reversing the ordered arguments and sign forces the two participating names apart."@en .
+
+obs:DistTemporal
+    rdfs:label "Check the order of search and challenge the stopping rule"@en ;
+    obs:method """Copy temporal/Distinction.tla and temporal/Distinction*.cfg to a scratch directory. Run 'tlc -workers 1 -config Distinction.cfg Distinction.tla' with TLC 2026.12.16.022133 and substitute each other configuration. The model tests the search against a separate completion criterion. It asks whether each way of identifying names permits a total table respecting the recorded signs and giving identical rows and columns to identified names. Weak fairness of inspection is used for termination."""@en ;
+    obs:observed """Distinction.cfg passed with 82 generated and 32 distinct states. DistinctionControls.cfg passed with 492 generated and 192 distinct states. These runs cover every inspection order for the target and six control tables respectively. DistinctionAll.cfg passed with 137781 generated and 118098 distinct states. It inspects all five partitions in one fixed order for each of 19683 tables. Depth was six. The model checks the combinatorial classification of the 78 tables as well as the partition results."""@en ;
+    obs:negativeControl """DistinctionNamesFails.cfg violates UniqueNames, DistinctionPairFails.cfg violates FixedPair and DistinctionMissingFails.cfg violates MissingIsFalse. Each returned exit 12. DistinctionUnfairFails.cfg permits stuttering before the last inspection and violates Completes with exit 13. When replaying, check the named violation as well as the exit status."""@en .
+
+obs:DistValidationRun
+    obs:method """Run 'blood check', 'blood lint', 'blood build --dev' and 'blood test --engine vm --timeout 360'. With Lean 4.19.0 run 'lean -DwarningAsError=true' on each of the five proofs/Distinction*.lean files. The command 'lean --run audit/Dependencies.lean proofs/Distinction*.lean' inventories dependencies. Independently append #print axioms followed by each fully qualified theorem name to a temporary copy. Both the local premises and the global dependencies matter."""@en ;
+    obs:observed """The Blood checks and build passed, lint reported zero findings and all 64 project tests passed. Direct trials rejected a missing rows field, row 16 and a missing truth value. With eight names and no claims, all 4140 partitions gave unique masks. All four patterns for the opposite example give the same two recorded signs, yet one identifies a with b and three do not. A second comparison using only the two signs recovered that ambiguity."""@en ;
+    obs:proof """The five new files contributed 61 named theorems including private lemmas. Lean reported no global axioms for 48 of them. Across 30 proof files all 459 named theorems matched the independent dependency check. Of 224 with no reported global axioms, 108 have explicit proposition-valued premises. The proofs of the size bound and the tests of the executable are separate. No formal refinement of the Blood compiler, JSON decoder or executable to Lean is claimed."""@en .

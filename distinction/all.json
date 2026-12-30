@@ -1,0 +1,10 @@
+{
+  "names": 3,
+  "claims": [
+    {"symbol": 0,"args": [0,0],"value": true},
+    {"symbol": 0,"args": [1,1],"value": true},
+    {"symbol": 0,"args": [0,1],"value": false},
+    {"symbol": 0,"args": [0,2],"value": false},
+    {"symbol": 0,"args": [1,2],"value": false}
+  ]
+}

@@ -1,0 +1,94 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+obs:DistinctionValidation
+    obs:method "Run shacl validate --shapes docs/distinction-validation.ttl --data docs/distinction-experiments.ttl with Apache Jena. Shapes constrain the experiment records. Use the commands in DistinctionExperiments to reproduce the results."@en .
+
+obs:DistShape a sh:NodeShape ;
+    sh:targetClass obs:AliasExample, obs:LocalExample ;
+    sh:property [ sh:path obs:file ; sh:datatype xsd:string ; sh:pattern "^distinction/[a-z]+[.]json$" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:expected ; sh:datatype rdf:langString ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:minimumSize ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 8 ] ;
+    sh:or (
+       [ sh:property [ sh:path obs:status ; sh:hasValue "collapse_possible" ],
+                     [ sh:path obs:minimumSize ; sh:hasValue 1 ] ]
+       [ sh:property [ sh:path obs:status ; sh:hasValue "distinction_forced" ],
+                     [ sh:path obs:minimumSize ; sh:minInclusive 2 ] ]
+       [ sh:property [ sh:path obs:status ; sh:in ( "no_inhabited_model" "inconsistent" ) ],
+                     [ sh:path obs:minimumSize ; sh:hasValue 0 ] ]
+    ) .
+
+obs:DistLocalShape a sh:NodeShape ;
+    sh:targetNode obs:DistOblivious, obs:DistUniform, obs:DistPair, obs:DistTriangle, obs:DistSquare, obs:DistDeadend, obs:DistVoid, obs:DistSuccessor, obs:DistSerial, obs:DistIrreflexive ;
+    sh:targetClass obs:LocalExample ; sh:class obs:LocalExample ;
+    sh:property [ sh:path obs:lawMask ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 65535 ],
+                [ sh:path obs:minimumSize ; sh:maxInclusive 4 ],
+                [ sh:path obs:relationMask ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 65535 ] ;
+    sh:or (
+       [ sh:property [ sh:path obs:status ; sh:hasValue "no_inhabited_model" ],
+                     [ sh:path obs:relationMask ; sh:maxCount 0 ] ]
+       [ sh:property [ sh:path obs:minimumSize ; sh:minInclusive 1 ],
+                     [ sh:path obs:relationMask ; sh:minCount 1 ] ]
+    ) .
+
+obs:DistAliasShape a sh:NodeShape ;
+    sh:targetNode obs:DistEmpty, obs:DistAliases, obs:DistPartial, obs:DistOpposite, obs:DistForced, obs:DistContradiction, obs:DistDifferent, obs:DistAll, obs:DistPath, obs:DistTuple, obs:DistReversed ;
+    sh:targetClass obs:AliasExample ; sh:class obs:AliasExample ;
+    sh:property [ sh:path obs:examined ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:in (1 2 5 15 52 203 877 4140) ],
+                [ sh:path obs:surviving ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:lessThanOrEquals obs:examined ],
+                [ sh:path obs:forcedMask ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ],
+                [ sh:path obs:onlyMinimal ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:or (
+       [ sh:property [ sh:path obs:status ; sh:hasValue "inconsistent" ],
+                     [ sh:path obs:surviving ; sh:hasValue 0 ],
+                     [ sh:path obs:forcedMask ; sh:maxCount 0 ],
+                     [ sh:path obs:onlyMinimal ; sh:maxCount 0 ] ]
+       [ sh:property [ sh:path obs:status ; sh:hasValue "collapse_possible" ],
+                     [ sh:path obs:surviving ; sh:equals obs:examined ],
+                     [ sh:path obs:forcedMask ; sh:hasValue 0 ],
+                     [ sh:path obs:onlyMinimal ; sh:hasValue 0 ] ]
+       [ sh:property [ sh:path obs:status ; sh:hasValue "distinction_forced" ],
+                     [ sh:path obs:surviving ; sh:minInclusive 1 ; sh:lessThan obs:examined ],
+                     [ sh:path obs:forcedMask ; sh:minCount 1 ],
+                     [ sh:path obs:onlyMinimal ; sh:minCount 1 ] ]
+    ) .
+
+obs:DistNoPairShape a sh:NodeShape ;
+    sh:targetNode obs:DistOpposite ;
+    sh:property [ sh:path obs:forcedMask ; sh:hasValue 0 ],
+                [ sh:path obs:minimumSize ; sh:hasValue 2 ] .
+
+obs:DistPathShape a sh:NodeShape ;
+    sh:targetNode obs:DistPath ;
+    sh:property [ sh:path obs:forcedMask ; sh:hasValue 37 ],
+                [ sh:path obs:onlyMinimal ; sh:hasValue 8 ] .
+
+obs:DistLocalCensusShape a sh:NodeShape ;
+    sh:targetNode obs:DistLawCensus ; sh:class obs:LocalCensus ;
+    sh:property [ sh:path obs:formulas ; sh:hasValue 65536 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:graphs ; sh:hasValue 66066 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:selections ; sh:hasValue 16791106 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:noModel ; sh:hasValue 31 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:one ; sh:hasValue 49152 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:two ; sh:hasValue 15655 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:three ; sh:hasValue 648 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:four ; sh:hasValue 50 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:possible ; sh:hasValue 65505 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:forced ; sh:hasValue 16353 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:disagreements ; sh:hasValue 0 ; sh:maxCount 1 ] .
+
+obs:DistAliasCensusShape a sh:NodeShape ;
+    sh:targetNode obs:DistAliasCensus ; sh:class obs:NamedCensus ;
+    sh:property [ sh:path obs:tables ; sh:hasValue 19683 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:examined ; sh:hasValue 98415 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:surviving ; sh:hasValue 34377 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:one ; sh:hasValue 1023 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:two ; sh:hasValue 8898 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:three ; sh:hasValue 9762 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:noFixedPair ; sh:hasValue 78 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:disagreements ; sh:hasValue 0 ; sh:maxCount 1 ] .

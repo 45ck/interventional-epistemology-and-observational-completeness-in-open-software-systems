@@ -1,0 +1,7 @@
+{
+  "names": 5,
+  "claims": [
+    {"symbol": 99,"args": [0,2,2,4],"value": true},
+    {"symbol": 99,"args": [1,3,4,0],"value": false}
+  ]
+}

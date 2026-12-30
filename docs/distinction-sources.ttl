@@ -1,0 +1,52 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:DistinctionSources
+    dcterms:title "Prior work on difference, finite models and identity"@en ;
+    dcterms:description """The references locate each investigation in prior work. The four-object bound here uses the specific syntax in DistLocal. The numerical counts are results of this repository's searches. This study makes no claim of historical priority."""@en ;
+    dcterms:references obs:DistAlgebraRef, obs:DistIdentityRef, obs:DistFiniteRef, obs:DistCountingRef, obs:DistConstructiveRef, obs:DistReferenceRef, obs:DistScopeRef .
+
+obs:DistAlgebraRef
+    dcterms:title "A Course in Universal Algebra"@en ;
+    dcterms:creator "Stanley Burris", "H. P. Sankappanavar" ;
+    dcterms:source <https://math.uwaterloo.ca/~snburris/htdocs/UALG/univ-algebra.pdf> ;
+    dcterms:relation obs:DistTrivial ;
+    dcterms:description """Identities, trivial algebras and quasivarieties provide the background for the collapse test. The Lean proof directly interprets all terms and checks all formulas in its stated syntax."""@en .
+
+obs:DistIdentityRef
+    dcterms:title "The Identity of Indiscernibles"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/identity-indiscernible/> ;
+    dcterms:relation obs:DistFirst ;
+    dcterms:description """Weak discernibility motivates using a relation that an object cannot bear to itself. Our example adds a requirement that each object have an outgoing witness. Without the latter requirement the empty relation works on a singleton."""@en .
+
+obs:DistFiniteRef
+    dcterms:title "On the Decision Problem for Two-Variable First-Order Logic"@en ;
+    dcterms:source <https://www.cambridge.org/core/journals/bulletin-of-symbolic-logic/article/abs/on-the-decision-problem-for-twovariable-firstorder-logic/1F219DB769A185D266A8992DA7755D60> ;
+    dcterms:relation obs:DistBound ;
+    dcterms:description """The finite model property and size bounds for the wider two-variable fragment motivate looking for a sharper bound for one prefix and one binary predicate. The proof by successive witness steps applies only to that narrower problem."""@en .
+
+obs:DistCountingRef
+    dcterms:title "Maximality of Logic Without Identity"@en ;
+    dcterms:source <https://www.cambridge.org/core/journals/journal-of-symbolic-logic/article/maximality-of-logic-without-identity/A3E228B8FCCB0AA70871FB39B7E1919E> ;
+    dcterms:relation obs:DistCopies ;
+    dcterms:description """Weak isomorphism is a general setting for the limits of languages without identity. The proof used here specialises to a surjection with every relation interpreted by projection. It needs no maximality theorem."""@en .
+
+obs:DistConstructiveRef
+    dcterms:title "Constructive Mathematics"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/mathematics-constructive/> ;
+    dcterms:relation obs:DistTests ;
+    dcterms:description """The treatment of Markov's principle and the limited principle of omniscience motivates separating the inference of existence, finding a witness by finite search and deciding that no witness exists."""@en .
+
+obs:DistReferenceRef
+    dcterms:title "OWL 2 Web Ontology Language Structural Specification and Functional-Style Syntax, Second Edition"@en ;
+    dcterms:source <https://www.w3.org/TR/owl2-syntax/> ;
+    dcterms:relation obs:DistNames ;
+    dcterms:description """OWL permits different names for the same individual and distinguishes negative assertions from missing information. The input tables use these two distinctions. The implemented fragment is restricted to signed facts, with no general OWL inference."""@en .
+
+obs:DistScopeRef
+    dcterms:title "Alloy tutorial on checking assertions and scope"@en ;
+    dcterms:source <https://alloytools.org/tutorials/online/maintext-FS-2.html> ;
+    dcterms:relation obs:DistBound, obs:DistTemporal ;
+    dcterms:description """A successful search at a chosen scope leaves open what happens beyond it. Here an upper bound on the smallest inhabited model justifies stopping at four for DistLocal. The TLC checks cover only the configurations listed in the experiment log."""@en .
