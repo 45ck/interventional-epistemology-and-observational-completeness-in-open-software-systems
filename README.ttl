@@ -17,6 +17,10 @@
 # Below, compare a measurement that resolves eight conflicts with a choice
 # record that leaves every verdict open. The proposed next experiment tests
 # whether a booking confirmation matches the seat a customer actually gets.
+#
+# Start with issue #1 for the local reservation experiment.
+# https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/1
+# The complete plan is under “What to do next” below.
 
 obs:Study
     dcterms:abstract """Within a specified model, the available readings determine a
@@ -174,7 +178,75 @@ completeness of real requirements, or proves that the Blood executable
 implements every formal specification."""@en ;
     dcterms:references obs:CrCheck, obs:CrTime, obs:Scope, obs:Statistics .
 
+# Inspect the evidence behind the counts
+
+obs:EvidenceLimits dcterms:references obs:ProofInventory, obs:CriterionCensus .
+
+obs:ProofInventory a schema:Dataset ;
+    rdfs:label "Named Lean theorems, dependencies and explicit premises"@en ;
+    obs:file "evidence/Proof-inventory-v0.11.0.json" ;
+    dcterms:source <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/commit/8b844c1c9e1455f42ba4683d5e94b21471381a94> ;
+    obs:method """Pick a theorem by name and inspect its file and line.
+Compare premises with axioms. To inspect the underlying declarations,
+run lean --run audit/Dependencies.lean proofs/Transfer.lean or substitute
+another trusted proof file. The raw output also includes generated declarations."""@en .
+
+obs:CriterionCensus a schema:Dataset ;
+    rdfs:label "Criterion counts and 24 paired inputs and outputs"@en ;
+    obs:file "evidence/Criterion-census-v0.11.0.json" ;
+    dcterms:source <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/commit/8b844c1c9e1455f42ba4683d5e94b21471381a94> ;
+    obs:method """Compare census with blood run --dev -- criterion-census.
+Each example id identifies a file in criteria/. To replay the first-policy
+case, run blood run --dev -- criterion criteria/first.json and compare
+its output with the example whose id is first."""@en .
+
 # What to do next
+#
+# Start with #1. With those traces, #2 and #3 can proceed independently.
+# Use both results in #4 before considering a live study.
+# Issues #5–8 are separate research questions. GitHub tracks their status.
+
+obs:Study schema:discussionUrl <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues> ;
+    dcterms:relation obs:ReservationPlan, obs:IndependentStudies .
+
+obs:ReservationPlan rdfs:label "Reservation experiment"@en ;
+    rdfs:seeAlso <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/milestone/1> ;
+    dcterms:references obs:ReceiptStudy ;
+    obs:workItems ( <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/1>
+                    <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/2>
+                    <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/3>
+                    <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/4> ) .
+
+obs:IndependentStudies rdfs:label "Independent experiments"@en ;
+    obs:workItems ( <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/5>
+                    <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/6>
+                    <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/7>
+                    <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/8> ) .
+
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/1>
+    rdfs:label "#1  Reproduce a false confirmation with a separate seat ledger"@en ;
+    dcterms:references obs:ReplayOutcomes .
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/2>
+    rdfs:label "#2  Compare booking rules on unseen requests"@en ;
+    dcterms:references obs:CompareErrors .
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/3>
+    rdfs:label "#3  Check the same traces in Blood, Lean and TLA+"@en ;
+    dcterms:references obs:EvidenceLimits .
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/4>
+    rdfs:label "#4  Decide whether a production study could give credible evidence"@en ;
+    dcterms:references obs:Statistics .
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/5>
+    rdfs:label "#5  Test a frozen decoder on fresh cases"@en ;
+    dcterms:references obs:Finding .
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/6>
+    rdfs:label "#6  Find the smallest lossless set of frame bits"@en ;
+    dcterms:references obs:Deletion .
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/7>
+    rdfs:label "#7  Certify the cost of adaptive and fixed experiments"@en ;
+    dcterms:references obs:RepCensus .
+<https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems/issues/8>
+    rdfs:label "#8  Test the inverse pressure model on independent measurements"@en ;
+    dcterms:references obs:PhysicalEvidence .
 
 obs:ReceiptStudy
     rdfs:label "Which criteria survive an independent check of the outcome?"@en ;
