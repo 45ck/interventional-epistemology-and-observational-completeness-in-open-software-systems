@@ -1,0 +1,87 @@
+{
+  "assumed_order": 3,
+  "trials": [
+    {
+      "before": 0,
+      "now": 0,
+      "after": 0
+    },
+    {
+      "before": 1,
+      "now": 1,
+      "after": -2
+    },
+    {
+      "before": -1,
+      "now": 0,
+      "after": -2
+    },
+    {
+      "before": 2,
+      "now": 2,
+      "after": -10
+    },
+    {
+      "before": 0,
+      "now": 1,
+      "after": -6
+    },
+    {
+      "before": -2,
+      "now": 0,
+      "after": -4
+    },
+    {
+      "before": 3,
+      "now": 3,
+      "after": -30
+    },
+    {
+      "before": 1,
+      "now": 2,
+      "after": -20
+    },
+    {
+      "before": -1,
+      "now": 1,
+      "after": -10
+    },
+    {
+      "before": -3,
+      "now": 0,
+      "after": -6
+    }
+  ],
+  "challenges": [
+    {
+      "before": 7,
+      "now": 7,
+      "after": -350
+    },
+    {
+      "before": 6,
+      "now": 7,
+      "after": -450
+    },
+    {
+      "before": 5,
+      "now": 7,
+      "after": -550
+    },
+    {
+      "before": 4,
+      "now": 7,
+      "after": -650
+    },
+    {
+      "before": -2,
+      "now": -1,
+      "after": -2
+    },
+    {
+      "before": 3,
+      "now": 2,
+      "after": 0
+    }
+  ]
+}

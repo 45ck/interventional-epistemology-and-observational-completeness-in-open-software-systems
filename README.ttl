@@ -7,6 +7,10 @@
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
 #   blood test --engine vm --timeout 120
+#   blood run --dev -- simulate cubic
+#   blood run --dev -- simulate delayed
+#   blood run --dev -- law observations/quartic.json
+#   blood run --dev -- series observations/boyle.json
 #   blood run --dev -- invent designs/measure-z.json
 #   blood run --dev -- survey designs/joint.json
 #   blood run --dev -- redesign designs/joint.json
@@ -16,16 +20,30 @@
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.2.0" ;
+    schema:version "0.3.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study follows previously unknown references and examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. It can prove that no finite sequence was missed and can propose a new actuator when existing ones are insufficient. Both studies rely on an explicit account of what is physically possible. There is no guarantee that every real phenomenon has an accessible trace."""@en ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations, chooses further experiments and constructs competing laws that agree on everything measured so far. Each result states what information the experimenter was given."""@en ;
     dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
-        obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation ;
+        obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
+        obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
+    obs:readingOrder (obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
+                      obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
                       obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# Can a learner recover an equation it did not start with?
+
+obs:Laws obs:file "docs/laws.ttl" ;
+    rdfs:label "The limits of discovering physical laws from observations"@en ;
+    rdfs:comment """Ten exact measurements are necessary and sufficient for the full class of integer responses of order at most three in two coordinates. With unknown but finite order, a learner that keeps expanding its measurements eventually recovers the exact law. The learner cannot in general certify when that has happened. Lean checks all three claims under the stated assumptions."""@en .
+obs:LawExperiments obs:file "docs/law-experiments.ttl" ;
+    rdfs:label "Recover a simulated interaction, challenge a stopping rule and fit Boyle’s gas measurements"@en .
+obs:LawSources obs:file "docs/law-sources.ttl" ;
+    rdfs:label "Ten primary sources on automated scientific discovery and its limits"@en .
+obs:LawValidation obs:file "docs/law-validation.ttl" ;
+    rdfs:label "Check which results survived further experiments and which were refuted"@en .
 
 # What can we build if no available instrument gives the answer?
 
@@ -67,4 +85,4 @@ obs:PriorArt obs:file "docs/prior-art.ttl" ;
 obs:Validation obs:file "docs/validation.ttl" ;
     rdfs:label "SHACL constraints on experimental claims in the laboratory graph"@en .
 
-obs:Study obs:limits """This is a local, deterministic research implementation with synthetic data. No live instrumentation or production access is included. The formal models are independent specifications. No proof connects a Blood compiler or an arbitrary deployed service to these specifications."""@en .
+obs:Study obs:limits """The local implementation uses synthetic trials and a historical dataset. No live instrumentation or production access is included. The formal models are independent specifications. No proof connects a Blood compiler or an arbitrary deployed service to these specifications."""@en .

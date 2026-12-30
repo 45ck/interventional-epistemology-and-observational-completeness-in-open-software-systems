@@ -1,0 +1,99 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:LawExperiments .
+obs:LawExperiments
+    dcterms:title "Three simulated laws and one historical experiment"@en ;
+    obs:instructions (obs:LawCommands obs:MotionFormat obs:Stopping obs:BoyleData obs:SeriesFormat obs:LawChecks) ;
+    obs:measurements (obs:CubicTrial obs:QuarticTrial obs:DelayedTrial obs:ContinuedTrial obs:BoyleExcess obs:BoyleTotal) ;
+    rdfs:seeAlso obs:Laws, obs:LawSources, obs:Tools .
+
+obs:LawCommands
+    rdfs:label "Run from the repository root with Blood 0.0.26"@en ;
+    obs:commands """blood check
+blood lint
+blood test --engine vm --timeout 120
+blood build --dev -o observatory
+./observatory simulate cubic
+./observatory simulate quartic
+./observatory simulate delayed
+./observatory law observations/cubic.json
+./observatory law observations/quartic.json
+./observatory law observations/delayed.json
+./observatory series observations/boyle.json""" ;
+    obs:expected """The suite has 25 tests, including four for motion and three for regression. Each simulate command returns first and continued. Both contain rounds, stop_rule, dataset and audit. Each supplied motion file equals the corresponding first.dataset. Passing either dataset to law reproduces the corresponding audit. Each response is JSON."""@en .
+
+obs:MotionFormat
+    rdfs:label "Fit new position readings or request the next preparation"@en ;
+    obs:example """{"assumed_order":1,"trials":[{"before":0,"now":0,"after":0}],"challenges":[]}""" ;
+    obs:argument """With only the origin this request yields incomplete_design and asks for (1,0) and (0,1). To measure (x,v), prepare before = x−v and now = x. Read after one tick later. Append the triple to trials and run again. Supply independent checks in challenges. They never fill a missing training site. Each entry uses signed integers. Both |x| and |v| must be at most 32 and |after−2 now+before| at most 100000."""@en ;
+    obs:interpretation """assumed_order ranges from 0 through 6 for a conditional claim. Use −1 to explore without asserting a bound. through_order is the largest complete triangle used. highest_nonzero_order is −1 for no nonzero terms. differences uses binomial products. powers uses ordinary powers with reduced rational coefficients. Repeated x with different acceleration sets position_only_refuted. Conflicting repeats of the full pair in trials block a deterministic fit."""@en ;
+    obs:statusRule """Read status in priority order. inconsistent_trials or missing_origin prevents fitting. exploratory_only and incomplete_design can report predictions but leave the requested claim open. For a complete declared order, any failed extra trial or challenge gives refuted. Otherwise unique_within_bound is conditional on the model assumptions. Always inspect contradictions, extra_trials and held_out. No status establishes the bound itself."""@en ;
+    obs:arithmetic """A conservative check on signed 64-bit prediction uses residual bounds in units of 100000. At degree d, use 1 plus the sum of binom(d,m) times the earlier bounds for m < d, since the basis weights of each lower degree sum to binom(d,m) at that site. This gives 1, 2, 6, 26, 150, 1082, 9366. At the allowed signed coordinates the largest absolute binomial product through degree six is at most 5984². Even 28 times 936600000 times 5984² is below 10¹⁸. This calculation is separate from the Lean proofs over unbounded integers."""@en .
+
+obs:Stopping
+    rdfs:label "Compare the two sampling policies"@en ;
+    obs:argument """Start with all three points through order one. Use the next nonnegative shell to test the fitted response. If the search continues, add every row from that shell and refit. The first policy stops at the first shell with zero errors. The continued policy always fills the triangle through order six. Each run separately scores the same six reserved coordinates (7,0), (7,1), (7,2), (7,3), (−1,1), (2,−1). They play no role in either search. Both policies have a hard ceiling of six."""@en ;
+    obs:scopeLimit "All motion trials are synthetic. Order six is a computation budget. A higher term can vanish on the entire audit too. The comparison uses two policies on the same simulator and the same panel, so the second panel is a paired comparison."@en .
+
+obs:CubicTrial a obs:MotionTrial ;
+    obs:file "observations/cubic.json" ; obs:policy "first" ;
+    obs:fitted 10 ; obs:order 3 ; obs:highest 3 ; obs:checked 6 ; obs:misses 0 ;
+    obs:status "unique_within_bound" ;
+    obs:result """The first two fits miss 2 of 3 and 2 of 4 new sites. The cubic fit misses 0 of 5. Its nonzero ordinary terms give −2x − 3v − x³ − 2x²v. Ten fitting observations, five stopping checks and six further checks cost 21 queries. Continuing to order six adds no nonzero terms."""@en .
+
+obs:QuarticTrial a obs:MotionTrial ;
+    obs:file "observations/quartic.json" ; obs:policy "first" ;
+    obs:fitted 15 ; obs:order 4 ; obs:highest 4 ; obs:checked 6 ; obs:misses 0 ;
+    obs:status "unique_within_bound" ;
+    obs:result """The simulator adds x(x−1)(x−2)(x−3). All first ten observations agree with the cubic. At (4,0) the prediction is low by 24. Adding the fourth shell reveals the new term. The fifth shell passes. The first policy spends 27 queries including the final six."""@en .
+
+obs:DelayedTrial a obs:MotionTrial ;
+    obs:file "observations/delayed.json" ; obs:policy "first" ;
+    obs:fitted 10 ; obs:order 3 ; obs:highest 3 ; obs:checked 6 ; obs:misses 5 ;
+    obs:status "refuted" ;
+    obs:result """The simulator adds x(x−1)(x−2)(x−3)(x−4) to the cubic. The first 15 observations agree exactly with the cubic, including the shell that triggers stopping. At (7,0) the fitted response is −357. The observation is 2163. Retaining this failed prediction exposes the danger of the stopping rule."""@en .
+
+obs:ContinuedTrial a obs:MotionTrial ;
+    obs:file "observations/delayed.json" ; obs:policy "continued" ;
+    obs:fitted 28 ; obs:order 6 ; obs:highest 5 ; obs:checked 6 ; obs:misses 0 ;
+    obs:status "unique_within_bound" ;
+    obs:result """Run simulate delayed and read continued. The file holds the early run only. The later policy tests the fifth shell even after the fourth shell passes. At (5,0) the discrepancy is 120. Fitting that shell recovers the fifth-order term. No sixth-order terms are needed. This policy uses 34 queries in all."""@en .
+
+obs:BoyleData
+    dcterms:title "Reanalysis of the 1662 air compression data"@en ;
+    dcterms:source <https://web.lemoyne.edu/giunta/classicalcs/boyleform.html> ;
+    rdfs:seeAlso <https://web.lemoyne.edu/giunta/classicalcs/boyleverify.html> ;
+    obs:file "observations/boyle.json" ;
+    obs:provenance """The file transcribes the 25 numerical rows of columns A to D in the Le Moyne College table in displayed order. A is trapped air length, a proxy for volume. B is excess mercury height, C is the atmospheric contribution and D is the displayed total. Store B, C and D as integers in sixteenths and divide each by 16 to restore the source units. Column E is excluded."""@en ;
+    obs:discrepancyAt (36 17 16) ;
+    obs:argument """At A = 36, 17 and 16, B+C gives 39.25, 82.8125 and 87.25 while D gives 39.3125, 82.75 and 87.875 respectively. The transcription preserves both. Regress B and D separately. C is used only for the consistency check. Adding the same C = 29.125 to all B values would shift the fitted intercept by that amount and leave residuals unchanged."""@en ;
+    obs:scopeLimit """The inverse law was known when the candidate family and split were chosen. This is a retrospective rediscovery. The columns are related, so these are sensitivity checks on one experiment. A low error here cannot establish universality, causal mechanism, measurement precision or priority for a discovery."""@en .
+
+obs:SeriesFormat
+    obs:argument """For each k from −radius to radius fit H = offset + slope A^k by ordinary least squares on the first fit_count readings. The k = 0 baseline uses only the mean. Select by training mean squared error, report exact numerical ties and then score every fit on the remaining rows. The report uses floating point. Its check_mse is the square of the root mean squared error recorded below. Numbering of best_index starts at zero."""@en ;
+    obs:bounds """Supply 4 to 10000 readings with integral a in [1,10000] and integral b,c,d each in [−1000000,1000000]. Use radius 1 to 6. Reserve at least one check row and use at least three fitting rows with at least two distinct values of a. The historical split fits A = 48 down to 24, then extrapolates to A = 23 down to 12."""@en .
+
+obs:BoyleExcess a obs:PressureFit ;
+    obs:column "B" ; obs:fitted 13 ; obs:checked 12 ; obs:candidates 9 ; obs:exponent -1 ;
+    obs:offset -29.433010 ; obs:slope 1420.493954 ; obs:rmse 0.725844 ; obs:linearRMSE 24.519152 ;
+    obs:status "retrospective_fit" ; dcterms:source obs:BoyleData .
+obs:BoyleTotal a obs:PressureFit ;
+    obs:column "D" ; obs:fitted 13 ; obs:checked 12 ; obs:candidates 9 ; obs:exponent -1 ;
+    obs:offset -0.298731 ; obs:slope 1420.340205 ; obs:rmse 0.660365 ; obs:linearRMSE 24.559313 ;
+    obs:status "retrospective_fit" ; dcterms:source obs:BoyleData .
+
+obs:LawChecks
+    obs:commands """lean proofs/Laws.lean
+lean proofs/LawLimits.lean
+riot --validate --count README.ttl docs/*.ttl
+shacl validate --shapes docs/law-validation.ttl --data docs/law-experiments.ttl
+cd temporal
+tlc -workers 1 -config LawDiscovery.cfg LawDiscovery.tla
+tlc -workers 1 -config LawExtended.cfg LawDiscovery.tla
+tlc -workers 1 -config LawHiddenFails.cfg LawDiscovery.tla
+tlc -workers 1 -config LawAxesFails.cfg LawDiscovery.tla""" ;
+    obs:expected """Lean checks 37 named theorems in Laws and 8 in LawLimits, bringing the repository total to 113. The final two TLC commands are deliberate negative controls. Each must exit with a HeldOutFit violation. The first hides the quartic correction. The second collects axis readings only and misses the mixed term at (1,1)."""@en ;
+    obs:temporal """TLC considers all orders respecting coordinatewise predecessors. Weak fairness applies to collection. For degree three and four the checks cover 42 and 132 distinct states respectively, including eventual completion, expected coefficients and agreement on the remaining 26 and 21 points of {0,…,5}². These are finite schedule checks with fixed orders. They do not verify the simulator's stopping policy, the regression or a compiler."""@en .

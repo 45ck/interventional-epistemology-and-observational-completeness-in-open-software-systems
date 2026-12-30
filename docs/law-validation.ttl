@@ -1,0 +1,57 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+obs:LawValidation
+    dcterms:title "Check the reported scope of motion and pressure results"@en ;
+    obs:scopeLimit "SHACL checks the claims recorded in the graph. Replaying the programs and proofs is a separate check."@en .
+
+obs:MotionShape a sh:NodeShape ;
+    sh:targetNode obs:CubicTrial, obs:QuarticTrial, obs:DelayedTrial, obs:ContinuedTrial ;
+    sh:targetClass obs:MotionTrial ;
+    sh:class obs:MotionTrial ;
+    sh:property [ sh:path obs:file ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path obs:policy ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ("first" "continued") ] ;
+    sh:property [ sh:path obs:fitted ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path obs:order ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 6 ] ;
+    sh:property [ sh:path obs:highest ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:lessThanOrEquals obs:order ] ;
+    sh:property [ sh:path obs:checked ; sh:hasValue 6 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:misses ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:lessThanOrEquals obs:checked ] ;
+    sh:property [ sh:path obs:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+      [ sh:property [ sh:path obs:misses ; sh:hasValue 0 ], [ sh:path obs:status ; sh:hasValue "unique_within_bound" ] ]
+      [ sh:property [ sh:path obs:misses ; sh:minInclusive 1 ], [ sh:path obs:status ; sh:hasValue "refuted" ] ]
+    ) ;
+    sh:sparql [
+      sh:message "A complete triangle of order d needs (d+1)(d+2)/2 sites."@en ;
+      sh:select """PREFIX obs: <urn:epistemology:obs:>
+        SELECT $this WHERE {
+           $this obs:order ?d ; obs:fitted ?n .
+           FILTER (2 * ?n != (?d + 1) * (?d + 2))
+        }"""
+    ] .
+
+obs:EarlyFailureShape a sh:NodeShape ;
+    sh:targetNode obs:DelayedTrial ;
+    sh:property [ sh:path obs:misses ; sh:hasValue 5 ], [ sh:path obs:policy ; sh:hasValue "first" ] .
+
+obs:LaterSuccessShape a sh:NodeShape ;
+    sh:targetNode obs:ContinuedTrial ;
+    sh:property [ sh:path obs:misses ; sh:hasValue 0 ], [ sh:path obs:policy ; sh:hasValue "continued" ],
+        [ sh:path obs:highest ; sh:hasValue 5 ] .
+
+obs:PressureShape a sh:NodeShape ;
+    sh:targetNode obs:BoyleExcess, obs:BoyleTotal ;
+    sh:targetClass obs:PressureFit ;
+    sh:class obs:PressureFit ;
+    sh:property [ sh:path dcterms:source ; sh:hasValue obs:BoyleData ] ;
+    sh:property [ sh:path obs:status ; sh:hasValue "retrospective_fit" ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:column ; sh:in ("B" "D") ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:fitted ; sh:hasValue 13 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:checked ; sh:hasValue 12 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:candidates ; sh:hasValue 9 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:exponent ; sh:hasValue -1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:rmse ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ; sh:minExclusive 0 ; sh:lessThan obs:linearRMSE ] ;
+    sh:property [ sh:path obs:linearRMSE ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] .

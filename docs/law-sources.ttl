@@ -1,0 +1,136 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:LawSources .
+
+obs:LawSources
+    dcterms:title "How far can an experiment take us beyond its starting theory?"@en ;
+    dcterms:description """An equation can be missing from the current fit, its variables can be missing from the state description, or its effects can be absent from the available measurements. Each gap needs a different test. These ten sources separate what a method was given from what it recovered. For preprints, the year refers to the first arXiv submission."""@en ;
+    dcterms:references obs:LawBacon, obs:LawPendulum, obs:LawFitnessCritique,
+        obs:LawSparseDynamics, obs:LawFeynman, obs:LawCoordinates, obs:LawHidden,
+        obs:LawConcepts, obs:LawExperiment, obs:LawIdentification ;
+    obs:localImplication obs:LawDataGeometry, obs:LawBeyondOrder .
+
+obs:lawInputs rdfs:label "Representation and evidence supplied to the method"@en .
+
+# Building quantities, proposing invariants and auditing the search criterion
+
+obs:LawBacon
+    dcterms:title "BACON: A Production System That Discovers Empirical Laws"@en ;
+    dcterms:creator "Patrick W. Langley" ;
+    dcterms:issued "1977"^^xsd:gYear ;
+    dcterms:source <https://ijcai.org/proceedings/1977/0077.pdf> ;
+    obs:lawInputs "A simulated world supplies object identities, times and programmer-selected attributes. Rules recognise regularities such as a constant value or opposing trends."@en ;
+    obs:reportedResult "BACON constructs further attributes by taking changes over time or multiplying varying attributes. A constant in the resulting quantities can become a predictive rule."@en ;
+    obs:designLesson "A difference operator can generate an informative quantity before a researcher assigns it a physical name."@en ;
+    obs:scopeLimit "The original system assumed exact observations and privileged time and objects as dimensions for generalisation."@en .
+
+obs:LawPendulum
+    dcterms:title "Distilling Free-Form Natural Laws from Experimental Data"@en ;
+    dcterms:creator "Michael Schmidt", "Hod Lipson" ;
+    dcterms:issued "2009"^^xsd:gYear ;
+    dcterms:source <https://doi.org/10.1126/science.1165893> ;
+    rdfs:seeAlso <https://cdanfort.w3.uvm.edu/courses/237/schmidt-lipson-2009.pdf>, obs:LawFitnessCritique ;
+    obs:lawInputs "In the double-pendulum experiment, motion tracking provided angles and angular velocities. The search could combine state variables, constants, arithmetic and trigonometric functions."@en ;
+    obs:reportedResult "The authors report recovering an invariant corresponding to the double pendulum's Hamiltonian. Figure 1 connects the physical apparatus to the input data and inferred expression."@en ;
+    obs:designLesson "Probe a proposed conserved quantity across initial conditions. A constant on one path may vary when the system starts elsewhere."@en ;
+    obs:scopeLimit "A conserved quantity alone need not determine the rate or direction of motion along its level sets."@en .
+
+obs:LawFitnessCritique
+    dcterms:title "Comment on the article “Distilling free-form natural laws from experimental data”"@en ;
+    dcterms:creator "Christopher Hillar", "Friedrich Sommer" ;
+    dcterms:issued "2012"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1210.7273> ;
+    dcterms:references obs:LawPendulum ;
+    obs:lawInputs "The authors analyse the published fitness criterion and an alternative interpretation for systems with several variables."@en ;
+    obs:reportedResult "They argue that the stated general score can be uninformative, and that the alternative can encode consequences of Hamiltonian or Newtonian mechanics."@en ;
+    obs:designLesson "Audit the score for implicit equations and test it on deliberately different dynamics. Withholding the target formula from a candidate list can still leave it encoded in the score."@en ;
+    obs:scopeLimit "This methodological criticism concerns a specific scoring rule. It does not rule out finding invariants by other methods."@en .
+
+# Enlarging an equation family or changing coordinates
+
+obs:LawSparseDynamics
+    dcterms:title "Discovering governing equations from data: Sparse identification of nonlinear dynamical systems"@en ;
+    dcterms:creator "Steven L. Brunton", "Joshua L. Proctor", "J. Nathan Kutz" ;
+    dcterms:issued "2015"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1509.03580> ;
+    obs:lawInputs "Given states X, derivatives and a library Θ(X), SINDy seeks a coefficient matrix Ξ with few active terms in dX/dt ≈ Θ(X)Ξ."@en ;
+    obs:reportedResult "The authors recover sparse dynamics in examples including the Lorenz system and a model of vortex shedding."@en ;
+    obs:designLesson "Treat a residual as a reason to test additional functions, alternative coordinates or better measurements. A mixed difference can test for a missing interaction."@en ;
+    obs:scopeLimit "A sparse fit can omit a term that is absent from the library or indistinguishable from another column on the sampled trajectories."@en .
+
+obs:LawFeynman
+    dcterms:title "AI Feynman: a Physics-Inspired Method for Symbolic Regression"@en ;
+    dcterms:creator "Silviu-Marian Udrescu", "Max Tegmark" ;
+    dcterms:issued "2019"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1905.11481> ;
+    obs:lawInputs "The method takes numerical input-output examples and searches expressions using tests for properties including symmetry and separability."@en ;
+    obs:reportedResult "The authors report recovering all 100 equations in their benchmark drawn from the Feynman Lectures."@en ;
+    obs:designLesson "A successful decomposition can replace a multivariable search with smaller ones. Check the resulting expression outside the examples used to select that decomposition."@en ;
+    obs:scopeLimit "The denominator is a selected collection of known formulas. A perfect score on it cannot certify the coverage of physical law."@en .
+
+obs:LawCoordinates
+    dcterms:title "Data-driven discovery of coordinates and governing equations"@en ;
+    dcterms:creator "Kathleen Champion", "Bethany Lusch", "J. Nathan Kutz", "Steven L. Brunton" ;
+    dcterms:issued "2019"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1904.02107> ;
+    obs:lawInputs "An autoencoder learns a reduced state while a sparse regression model fits its dynamics. The architecture and candidate functions constrain the search."@en ;
+    obs:reportedResult "The authors demonstrate joint discovery of coordinates and equations on examples including a high-dimensional representation of the Lorenz system and a pendulum."@en ;
+    obs:designLesson "When simple dynamics require an unexpectedly complicated formula, test whether the measurements are expressed in an awkward coordinate system."@en ;
+    obs:scopeLimit "Different invertible changes of coordinates can encode the same predictions. Good reconstruction alone cannot select a unique physical interpretation."@en .
+
+obs:LawHidden
+    dcterms:title "Uncovering differential equations from data with hidden variables"@en ;
+    dcterms:creator "Agustín Somacal", "Yamila Barrera", "Leonardo Boechi", "Matthieu Jonckheere", "Vincent Lefieux", "Dominique Picard", "Ezequiel Smucler" ;
+    dcterms:issued "2020"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/2002.02250> ;
+    obs:lawInputs "The observed variable and its lower derivatives supply candidate functions for a sparse equation predicting a higher derivative."@en ;
+    obs:reportedResult "The study evaluates short-horizon prediction on synthetic dynamics and measured temperature series with some state variables unobserved."@en ;
+    obs:designLesson "Compare histories reaching the same position with different previous positions. If the next displacement changes, position alone is inadequate as a predictive state."@en ;
+    obs:scopeLimit "Derivative estimation can amplify noise. A useful higher-order predictive equation need not recover the identities of the hidden variables."@en .
+
+# Cross-experiment generalisation and experimental control
+
+obs:LawConcepts
+    dcterms:title "AI-Newton: A Concept-Driven Physical Law Discovery System without Prior Physical Knowledge"@en ;
+    dcterms:creator "You-Le Fang", "Dong-Shan Jian", "Xiang Li", "Yan-Qing Ma" ;
+    dcterms:issued "2025"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/2504.01538> ;
+    rdfs:seeAlso <https://arxiv.org/html/2504.01538v1> ;
+    obs:lawInputs "A physical expression language and simulated experiments supply objects, geometry, parameters and spacetime coordinates. The simulator introduces statistical error."@en ;
+    obs:reportedResult "The authors describe extracting reusable concepts from several experiments and recovering relations including Newton's second law and conservation of energy."@en ;
+    obs:designLesson "Require a proposed quantity to transfer between experiments. Check whether it predicts a new outcome using the calibration learned elsewhere."@en ;
+    obs:scopeLimit "The simulator and representation determine which observations and relationships can arise. The study tests rediscovery in mechanics."@en .
+
+obs:LawExperiment
+    dcterms:title "Real-time experiment-theory closed-loop interaction for autonomous materials science"@en ;
+    dcterms:creator "Haotong Liang", "Chuangye Wang", "Heshan Yu", "Dylan Kirsch", "Rohit Pant", "Austin McDannald", "A. Gilad Kusne", "Ji-Cheng Zhao", "Ichiro Takeuchi" ;
+    dcterms:issued "2024"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/2410.17430> ;
+    obs:lawInputs "The AMASE system alternates physical thin-film measurements with calculations that minimise Gibbs free energy."@en ;
+    obs:reportedResult "The team reports mapping the tin-bismuth eutectic phase diagram with a sixfold reduction in required experiments in its comparison."@en ;
+    obs:designLesson "Let a fitted model propose the next informative experiment and preserve an independent record of the result, including contradictions."@en ;
+    obs:scopeLimit "This is an experimental materials study using a thermodynamic framework. It does not derive thermodynamics from unconstrained observations."@en .
+
+obs:LawIdentification
+    dcterms:title "Identifiability of Linear and Linear-in-Parameters Dynamical Systems from a Single Trajectory"@en ;
+    dcterms:creator "S. Stanhope", "J. E. Rubin", "D. Swigon" ;
+    dcterms:issued "2014"^^xsd:gYear ;
+    dcterms:source <https://doi.org/10.1137/130937913> ;
+    obs:lawInputs "The authors specify a linear system or a class of nonlinear systems linear in their parameters, then ask what one trajectory can identify."@en ;
+    obs:reportedResult "They derive necessary and sufficient criteria for several forms of identifiability and relate sensitivity in the discrete-data setting to the geometry of the observations."@en ;
+    obs:designLesson "Check which parameter directions the experiments excite. Repeating observations on a single restricted path can leave the same ambiguity."@en ;
+    obs:scopeLimit "Uniqueness in a chosen family and stability under measurement noise are different obligations. Neither establishes that the chosen family contains the true law."@en .
+
+# Two algebraic illustrations by this project
+
+obs:LawDataGeometry
+    rdfs:label "A whole trajectory can conceal an interaction"@en ;
+    dcterms:references obs:LawIdentification, obs:LawSparseDynamics ;
+    obs:argument """Suppose all trials have v=0. For every constant c, adding c x²v to an acceleration law gives exactly the same observations. Even all points on both coordinate axes leave this term invisible. At x=v=1, the predicted difference is c. One mixed trial can distinguish that pair of candidates. Other rival functions can still agree there."""@en .
+
+obs:LawBeyondOrder
+    rdfs:label "What an order bound buys"@en ;
+    obs:argument """At every nonnegative integer site with x+v≤3, the product x(x−1)(x−2)(x−3) is zero. At (4,0) it is 24. Adding that product changes the law outside the sample without altering a single training response. A proof that rules out such a rival by bounding order needs an independent reason for that bound. A further trial shifts the frontier of the evidence."""@en .

@@ -1,0 +1,78 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:Laws .
+obs:Laws
+    dcterms:title "Discovering an equation of motion and proving the limits of discovery"@en ;
+    dcterms:description """Start with a clock, a position reading and a way to prepare two consecutive positions. A failed prediction can reveal a missing term. A controlled trial can tell us which term. To certify that no different response law remains, we also need grounds for excluding alternatives outside the experiment."""@en ;
+    obs:readingOrder (obs:WhatIsGiven obs:ChangeOfState obs:DifferenceSearch obs:Identification obs:Minimum obs:ContinualDiscovery obs:OutsideTheClass obs:Cadence obs:FullStackConsequence obs:NewEvidence) ;
+    dcterms:references obs:LawSources, obs:LawExperiments, obs:LawValidation ;
+    obs:source "laws.blood", "series.blood", "proofs/Laws.lean", "proofs/LawLimits.lean", "temporal/LawDiscovery.tla" .
+
+obs:WhatIsGiven
+    rdfs:label "First principles and experimental commitments"@en ;
+    obs:argument """A law predicts how a prepared state changes. Two deterministic laws are distinguishable if some accessible preparation and measurement yields different results. Group laws by their responses to every available experiment. Even perfect data can at most identify one such group. Two equations with the same responses can still give different explanations. Deduction alone cannot choose which group the world occupies."""@en ;
+    obs:assumptions """The motion study assumes stable unit ticks, integer coordinates, exact readings, repeatable resets and a deterministic response to the last two positions. Each experiment supplies one scalar outcome. The fitter receives the readings without the equation, its coefficients or any indication of a mixed term. No assumption says all physical systems satisfy these choices."""@en ;
+    obs:related obs:Invention, obs:LawCoordinates, obs:LawHidden .
+
+obs:ChangeOfState
+    rdfs:label "Find a missing input before adding terms"@en ;
+    obs:argument """For a triple (before, now, after) write x = now, v = now − before and a = after − 2 now + before. This is an invertible change of variables. In the cubic trials, (x,v) = (0,0) gives a = 0 and (0,1) gives a = −3. No function of position alone can do both. Including the previous position resolves this particular conflict. Ten distinct pairs supply no evidence from repeated identical resets. Noise, history and unmeasured state could matter in a new system."""@en ;
+    obs:scopeLimit "The program tests a supplied second difference and one extra lag. It does not infer the tick duration, physical units, inertia, a unique force or the relevant sensors from a blank vocabulary."@en .
+
+obs:DifferenceSearch
+    rdfs:label "Grow a model from the errors it makes"@en ;
+    obs:argument """Use the origin to estimate a constant. For n = 1, 2, …, prepare every nonnegative (i,j) with i+j = n. These points form a shell. At each point subtract the prediction so far from the observation. Multiply the resulting residual by binom(x,i) binom(v,j) and add that term. For integer x, binom(x,i) is the product of i consecutive descending factors starting at x, divided by i factorial. The product for i = 0 is one."""@en ;
+    obs:justification """The new basis function equals one at (i,j). At any different earlier point, one coordinate is nonnegative and smaller than its corresponding index. Its product contains a zero. Each added term corrects its own observation and preserves all earlier ones. Expanding the products gives ordinary powers. A zero residual rules out just that coefficient. Even a whole zero shell can precede a later nonzero one."""@en ;
+    obs:example """The simulator yields a = −2x − 3v − x³ − 2x²v. Sampling only x = 0 or v = 0 hides the last term forever. At (1,1) the additive model gives −6 and the observation gives −8. Blood recovers the interaction by generating mixed products. Its search language already admits such products."""@en ;
+    dcterms:references obs:LawDataGeometry, <https://doi.org/10.1137/17M1124188> .
+
+obs:Identification
+    rdfs:label "When observations determine a law"@en ;
+    obs:hypothesis """For all integers x and v, let Δx f(x,v) = f(x+1,v) − f(x,v) and define Δv similarly. Order at most d means that every iterated difference of total length d+1, in every combination of directions, vanishes everywhere. Assume this of both candidate responses. The assumption concerns the whole lattice, including unseen points."""@en ;
+    obs:claim """If the responses agree at all nonnegative integer pairs with x+v ≤ d, then they agree on the entire signed integer lattice. The triangle has (d+1)(d+2)/2 sites. No particular site can be discarded while keeping just the remaining ones."""@en ;
+    obs:argument """For d = 0 both functions are constant. Otherwise the first differences agree on the triangle of order d−1. Induction gives equal first differences on the whole lattice. Equality at the origin then propagates in both directions along both axes. To see why omissions matter, multiply falling factorials in x, v and d−x−v of lengths i, j and d−i−j. This perturbation has order at most d, vanishes at every triangle site except (i,j) and changes the answer there."""@en ;
+    obs:checkedBy "Laws.identify", "Laws.indispensable", "Laws.order_three", "Laws.not_quadratic" ;
+    obs:source "proofs/Laws.lean" .
+
+obs:Minimum
+    rdfs:label "Exactly ten scalar measurements for the cubic class"@en ;
+    obs:claim """The ten triangle readings suffice to identify an integer response of order at most three. Every terminating deterministic policy that always identifies a member of this entire class needs at least ten readings on every such member, even if it can choose arbitrary integer pairs after each answer."""@en ;
+    obs:argument """Start with ten perturbations, each nonzero at its own site and zero at the other nine. For each actual query, eliminate at most one. If one perturbation is nonzero there, use integer multiples of it to cancel the others there while keeping their separate witnesses. Fewer than ten queries leave a nonzero combination that vanishes at every queried point. Adding it preserves the order bound. Because every answer agrees, the policy asks exactly the same questions and returns the same answer for two different laws. The ten-site construction attains the lower bound."""@en ;
+    obs:checkedBy "ExperimentBound.ten_necessary", "ExperimentBound.ten_sufficient", "ExperimentBound.all_spikes" ;
+    obs:source "proofs/Laws.lean" ;
+    obs:scopeLimit """An exact point reading is one integer, with no bound on its magnitude in the theorem. The result does not price other interventions, bundled observations, a restricted coefficient range or noise. Searching for an order and testing it can cost more. The cubic simulation uses 21 queries in total."""@en .
+
+obs:ContinualDiscovery
+    rdfs:label "Learn an unknown finite order by continuing the experiment"@en ;
+    obs:claim """There is one constructive estimator for which every fixed response of some finite order eventually has the correct prediction at every integer pair simultaneously. At stage n it needs only the triangle of order n. It never receives the true order. The stage from which it is always correct can depend on the response."""@en ;
+    obs:argument """At stage zero use the origin as a constant. At stage n+1 estimate each first difference at stage n using neighbouring measurements. Starting at the origin, sum the estimated horizontal increments to x, then the vertical increments to v, reversing the sums for negative coordinates. The difference samples need only the larger triangle. Once the order is high enough, induction gives exact increments and the sums telescope to the true value. A bound of d also implies a bound of d+1, so every later prediction stays exact."""@en ;
+    obs:checkedBy "Laws.local_data", "Laws.estimate_exact", "Laws.eventually_exact" ;
+    obs:source "proofs/Laws.lean" ;
+    obs:scopeLimit """This Lean estimator continues indefinitely in principle. The Blood demonstrator uses binomial interpolation with a finite budget and a fallible stopping rule. Eventual correctness gives no observable signal that the last revision has occurred."""@en .
+
+obs:OutsideTheClass
+    rdfs:label "A competing law for any completed experiment"@en ;
+    obs:claim """For every terminating deterministic policy using integer point queries, and every polynomial f, there exists a different polynomial g giving it the identical transcript and final answer. No such policy can soundly certify a single polynomial as the unique law among all polynomials of unrestricted degree, even when its guess is right."""@en ;
+    obs:construction """Run the policy against f. Record the first coordinates x₁,…,xₙ of the queries it actually chose. Set g(x,v) = f(x,v) + ∏ᵢ (x − xᵢ). At each queried point one factor is zero. The first answer agrees, so the next question agrees, and induction gives identical observations and stopping decisions. At any integer above every xᵢ the added product is nonzero. For an empty transcript the empty product is one."""@en ;
+    obs:scopeLimit """The competitor depends on the transcript. This argument allows arbitrary computation between trials. It covers a coordinated deterministic swarm receiving those same readings. Fixing a random seed gives the same pathwise obstruction to a guarantee for every seed. It supplies no probability bound for a randomised strategy or prior. Further physical constraints might exclude the competitor. Those constraints need their own justification."""@en ;
+    obs:checkedBy "LawLimits.adaptive_rival", "LawLimits.no_sound_approval", "LawLimits.no_identifier" ;
+    obs:source "proofs/LawLimits.lean" .
+
+obs:Cadence
+    rdfs:label "More readings can leave a physical difference invisible"@en ;
+    obs:claim "A system that keeps x unchanged and one that negates it at each tick disagree at x = 1 after one tick. At every even tick they agree for every initial x, even over an unlimited run. Measuring an odd tick would distinguish them."@en ;
+    obs:checkedBy "LawLimits.cadence_alias" ;
+    obs:source "proofs/LawLimits.lean" .
+
+obs:FullStackConsequence
+    rdfs:label "Carry the same distinction back to software verification"@en ;
+    obs:argument """Imagine a queue measured every two ticks. A queue that stays empty and one that gains and loses an item between checks can have identical snapshots. A worker can still have processed the item. Ask the instrument designer for a durable transition count or a sample between checks. Then compare explanations against that observation. Proving the sampling schedule complete within a model is separate from showing that the model includes every customer-visible effect."""@en ;
+    obs:scopeLimit "This is a design example. The three studies have separate input contracts. They do not instrument a deployed service or automatically connect to an experiment controller."@en .
+
+obs:NewEvidence
+    rdfs:label "Decide what to change after a failed prediction"@en ;
+    obs:argument """If a proposed equation fails at a new coordinate, retain the failed prediction and try a richer class. If identical preparations disagree, repeat with calibrated timing and measure possible missing state before interpreting the residual as a new physical term. If rivals agree on every available trial, change the measurement or intervention. If two descriptions remain equivalent, report the common predictions and preserve the ambiguity."""@en ;
+    obs:scopeLimit """Novelty here means a term absent from the starting equation. The coordinates and operators are supplied. Effects absent from all observables, untested operating regimes, changes of scale, measurement error and alternative causal explanations remain open. A universal certificate that nothing about physical reality has been missed does not follow."""@en .

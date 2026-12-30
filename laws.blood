@@ -1,0 +1,442 @@
+namespace observatory
+
+// Consecutive positions one tick apart. The unit and the second
+// difference convention are supplied. No list of force terms is needed.
+@derive(Copy, std.Json)
+pub struct Motion {
+    before: i64,
+    now: i64,
+    after: i64
+}
+
+@derive(std.Json)
+pub struct Dynamics {
+    assumed_order: i64,
+    trials: Vec<Motion>,
+    challenges: Vec<Motion>
+}
+
+@derive(Copy, std.Json)
+pub struct Coefficient {
+    x_power: u64,
+    v_power: u64,
+    numerator: i64,
+    denominator: i64
+}
+
+@derive(Copy, std.Json)
+pub struct Prediction {
+    x: i64,
+    v: i64,
+    predicted: i64,
+    observed: i64
+}
+
+@derive(std.Json)
+pub struct LawReport {
+    status: str,
+    through_order: i64,
+    highest_nonzero_order: i64,
+    position_only_refuted: bool,
+    next_sites: Vec<Site>,
+    differences: Vec<Coefficient>,
+    powers: Vec<Coefficient>,
+    extra_trials: Vec<Prediction>,
+    held_out: Vec<Prediction>,
+    contradictions: u64
+}
+
+@derive(Copy, std.Json)
+pub struct Site {
+    x: i64,
+    v: i64
+}
+
+priv fn velocity(r: Motion) -> i64 { r.now - r.before }
+priv fn acceleration(r: Motion) -> i64 { r.after - 2 * r.now + r.before }
+
+priv fn motion_ok(r: Motion) -> bool {
+    // Bound inputs before arithmetic, including subtraction.
+    if r.now < -32 || r.now > 32 || r.before < -64 || r.before > 64 ||
+       r.after < -101000 || r.after > 101000 { return false }
+    velocity(r) >= -32 && velocity(r) <= 32 &&
+        acceleration(r) >= -100000 && acceleration(r) <= 100000
+}
+
+priv fn sample_at(rows: Vec<Motion>, x: i64, v: i64) -> u64 {
+    for i in 0..rows.len() {
+        if rows[i].now == x && velocity(rows[i]) == v { return i }
+    }
+    rows.len()
+}
+
+// Generalised binomial basis works on the signed integer lattice.
+priv fn binomial(x: i64, k: u64) -> i64 {
+    let b: i64 = 1
+    for j in 0..k {
+        let s = j.to_i64()
+        b = b * (x - s) / (s + 1)
+    }
+    b
+}
+
+priv fn evaluate_law(terms: Vec<Coefficient>, x: i64, v: i64) -> i64 {
+    let y: i64 = 0
+    for k in 0..terms.len() {
+        let a = terms[k]
+        y = y + a.numerator * binomial(x,a.x_power) * binomial(v,a.v_power)
+    }
+    y
+}
+
+priv fn coeff(i: u64, j: u64, c: i64, d: i64) -> Coefficient {
+    Coefficient { x_power: i, v_power: j, numerator: c, denominator: d }
+}
+
+priv fn factorial(n: u64) -> i64 {
+    let f: i64 = 1
+    for k in 0..n { f = f * (k.to_i64() + 1) }
+    f
+}
+
+// Coefficients of the falling factorial built by multiplying one
+// linear factor at a time. No power or interaction names are seeded.
+priv fn falling(n: u64) -> Vec<i64> {
+    let a = Vec.filled<i64>(n + 1,0)
+    a[0] = 1
+    for i in 0..n {
+        let t = i + 1
+        while t > 0 {
+            a[t] = a[t-1] - i.to_i64() * a[t]
+            t = t - 1
+        }
+        a[0] = 0
+    }
+    a
+}
+
+priv fn divisor(num: i64, den: i64) -> i64 {
+    let a = if num < 0 { -num } else { num }
+    let b = den
+    while b != 0 {
+        let r = a % b
+        a = b
+        b = r
+    }
+    a
+}
+
+priv fn power_terms(terms: Vec<Coefficient>, order: u64) -> Vec<Coefficient> {
+    let out = Vec.new<Coefficient>()
+    let scale = factorial(order)
+    for degree in 0..(order+1) {
+        for j in 0..(degree+1) {
+            let i = degree - j
+            let num: i64 = 0
+            for t in 0..terms.len() {
+                let b = terms[t]
+                if b.x_power >= i && b.v_power >= j {
+                    let a = falling(b.x_power)
+                    let c = falling(b.v_power)
+                    let factor = scale / (factorial(b.x_power)*factorial(b.v_power))
+                    num = num + b.numerator * factor * a[i] * c[j]
+                }
+            }
+            if num != 0 {
+                let g = divisor(num,scale)
+                out.push(coeff(i,j,num/g,scale/g))
+            }
+        }
+    }
+    out
+}
+
+priv fn forecast(terms: Vec<Coefficient>, r: Motion) -> Prediction {
+    Prediction { x: r.now, v: velocity(r), predicted: evaluate_law(terms,r.now,velocity(r)),
+                 observed: acceleration(r) }
+}
+
+// A complete shell unlocks the next order. A missing site is a request
+// for a new experiment. No challenge row is used to fill a gap.
+pub fn recover_law(d: Dynamics) -> LawReport fails { std.Malformed } {
+    if d.assumed_order < -1 || d.assumed_order > 6 { fail std.Malformed { at: 0 } }
+    let refuted = false
+    let inconsistent = false
+    for i in 0..d.trials.len() {
+        let r = d.trials[i]
+        if !motion_ok(r) { fail std.Malformed { at: i } }
+        for k in 0..i {
+            let p = d.trials[k]
+            if p.now == r.now && acceleration(p) != acceleration(r) {
+                refuted = true
+                if velocity(p) == velocity(r) { inconsistent = true }
+            }
+        }
+    }
+    for i in 0..d.challenges.len() {
+        if !motion_ok(d.challenges[i]) { fail std.Malformed { at: i } }
+    }
+    let limit: u64 = if d.assumed_order < 0 { 6 } else { d.assumed_order.to_u64() }
+    let terms = Vec.new<Coefficient>()
+    let missing = Vec.new<Site>()
+    let through: i64 = -1
+    let active: i64 = -1
+    for degree in 0..(limit+1) {
+        if missing.is_empty() && !inconsistent {
+            for j in 0..(degree+1) {
+                let x = (degree-j).to_i64()
+                let v = j.to_i64()
+                if sample_at(d.trials,x,v) == d.trials.len() {
+                    missing.push(Site { x: x, v: v })
+                }
+            }
+            if missing.is_empty() {
+                // The new basis function is one at its own site and
+                // zero at every earlier site. Its weight is the residual.
+                through = degree.to_i64()
+                for j in 0..(degree+1) {
+                    let i = degree - j
+                    let x = i.to_i64()
+                    let v = j.to_i64()
+                    let index = sample_at(d.trials,x,v)
+                    let delta = acceleration(d.trials[index]) - evaluate_law(terms,x,v)
+                    if delta != 0 {
+                        active = through
+                        terms.push(coeff(i,j,delta,1))
+                    }
+                }
+            }
+        }
+    }
+    let extra = Vec.new<Prediction>()
+    let checks = Vec.new<Prediction>()
+    let errors: u64 = 0
+    if through >= 0 {
+        for i in 0..d.trials.len() {
+            let r = d.trials[i]
+            let row = forecast(terms,r)
+            if row.x >= 0 && row.v >= 0 && row.x + row.v <= through {
+                assert row.observed == row.predicted
+            } else {
+                if row.observed != row.predicted { errors = errors + 1 }
+                extra.push(row)
+            }
+        }
+        for j in 0..d.challenges.len() {
+            let row = forecast(terms,d.challenges[j])
+            if row.observed != row.predicted { errors = errors + 1 }
+            checks.push(row)
+        }
+    }
+    let status: str = if inconsistent { "inconsistent_trials" }
+        else if through < 0 { "missing_origin" }
+        else if d.assumed_order == -1 { "exploratory_only" }
+        else if !missing.is_empty() { "incomplete_design" }
+        else if errors > 0 { "refuted" }
+        else { "unique_within_bound" }
+    let powers = if through >= 0 { power_terms(terms,through.to_u64()) } else { Vec.new<Coefficient>() }
+    LawReport {
+        status: move status, through_order: through, highest_nonzero_order: active,
+        position_only_refuted: refuted, next_sites: move missing, differences: move terms,
+        powers: move powers, extra_trials: move extra, held_out: move checks,
+        contradictions: errors
+    }
+}
+
+
+// Independent source law. Never passed to the inference routine.
+priv fn observe_motion(x: i64, v: i64, quartic: bool) -> Motion {
+    let a = -2*x - 3*v - x*x*x - 2*x*x*v
+    if quartic { a = a + x*(x-1)*(x-2)*(x-3) }
+    Motion { before: x-v, now: x, after: x+v+a }
+}
+
+priv fn lattice(degree: u64, high: bool) -> Vec<Motion> {
+    let rows = Vec.new<Motion>()
+    for k in 0..(degree+1) {
+        for j in 0..(k+1) {
+            rows.push(observe_motion((k-j).to_i64(),j.to_i64(),high))
+        }
+    }
+    rows
+}
+
+test "motion recovery, next experiment and order refutation" {
+    let d = Dynamics { assumed_order: 3, trials: lattice(3,false), challenges: Vec.new<Motion>() }
+    d.challenges.push(observe_motion(4,0,false))
+    d.challenges.push(observe_motion(-3,2,false))
+    let r = recover_law(d)?
+    assert r.status == "unique_within_bound" && r.contradictions == 0
+    assert r.position_only_refuted && r.highest_nonzero_order == 3
+    assert r.differences.len() == 6 && r.powers.len() == 4
+    assert r.powers[2].numerator == -1 && r.powers[2].x_power == 3
+    assert r.powers[3].numerator == -2 && r.powers[3].v_power == 1
+    d.challenges[0] = observe_motion(4,0,true)
+    let bad = recover_law(d)?
+    assert bad.status == "refuted" && bad.contradictions == 1
+    assert bad.held_out[0].observed - bad.held_out[0].predicted == 24
+    d.assumed_order = 4
+    let gap = recover_law(d)?
+    assert gap.status == "incomplete_design" && gap.next_sites.len() == 5
+    d.trials = lattice(4,true)
+    let good = recover_law(d)?
+    assert good.status == "refuted"
+    d.challenges[1] = observe_motion(-3,2,true)
+    let fixed = recover_law(d)?
+    assert fixed.status == "unique_within_bound" && fixed.highest_nonzero_order == 4
+    d.assumed_order = -1
+    let open = recover_law(d)?
+    assert open.status == "exploratory_only" && open.next_sites.len() == 6
+}
+
+
+// The simulator is an oracle. Only this function sees which member of
+// the test family generated a trial. infer_active never reads a formula.
+priv fn query_site(family: str, x: i64, v: i64) -> Motion {
+    let r = observe_motion(x,v,family == "quartic")
+    if family == "delayed" { r.after = r.after + x*(x-1)*(x-2)*(x-3)*(x-4) }
+    r
+}
+
+@derive(Copy, std.Json)
+pub struct Round {
+    order: i64,
+    fitted: u64,
+    sampled: u64,
+    errors: u64
+}
+
+@derive(std.Json)
+pub struct Active {
+    first: SearchRun,
+    continued: SearchRun
+}
+
+@derive(std.Json)
+pub struct SearchRun {
+    rounds: Vec<Round>,
+    stop_rule: str,
+    dataset: Dynamics,
+    audit: LawReport
+}
+
+// Compare two precommitted policies against the same deterministic
+// oracle. Neither policy receives the other run's measurements.
+pub fn infer_active(family: str) -> Active fails { std.Malformed } {
+    if family != "cubic" && family != "quartic" && family != "delayed" {
+        fail std.Malformed { at: 0 }
+    }
+    let first = run_search(family,true)?
+    let more = run_search(family,false)?
+    Active { first: move first, continued: move more }
+}
+
+// Grow the theory from first order. Challenge every site of the next
+// shell, including mixed probes. Each batch becomes training material
+// if the search continues. The final audit never selects a model.
+priv fn run_search(family: str, early: bool) -> SearchRun fails { std.Malformed } {
+    let data = Dynamics { assumed_order: 1, trials: Vec.new<Motion>(), challenges: Vec.new<Motion>() }
+    let rounds = Vec.new<Round>()
+    let stop: str = "order_budget"
+    let running = true
+    while running {
+        let plan = recover_law(data)?
+        if !plan.next_sites.is_empty() {
+            for i in 0..plan.next_sites.len() {
+                let q = plan.next_sites[i]
+                data.trials.push(query_site(family,q.x,q.v))
+            }
+        } else if data.assumed_order < 6 {
+            data.assumed_order = data.assumed_order + 1
+            let next = recover_law(data)?
+            data.assumed_order = data.assumed_order - 1
+            for i in 0..next.next_sites.len() {
+                let q = next.next_sites[i]
+                data.challenges.push(query_site(family,q.x,q.v))
+            }
+            let score = recover_law(data)?
+            rounds.push(Round { order: data.assumed_order, fitted: data.trials.len(),
+                                sampled: data.challenges.len(), errors: score.contradictions })
+            if early && score.contradictions == 0 {
+                stop = "first_agreeing_shell"
+                running = false
+            } else {
+                for j in 0..data.challenges.len() { data.trials.push(data.challenges[j]) }
+                data.assumed_order = data.assumed_order + 1
+            }
+            data.challenges.clear()
+        } else { running = false }
+    }
+    // The same six audit sites lie outside both designs.
+    for v in 0..4 { data.challenges.push(query_site(family,7,v.to_i64())) }
+    data.challenges.push(query_site(family,-1,1))
+    data.challenges.push(query_site(family,2,-1))
+    let audit = recover_law(data)?
+    SearchRun { rounds: move rounds, stop_rule: move stop, dataset: move data, audit: move audit }
+}
+
+test "one clean shell can hide a later interaction" {
+    let a = infer_active("cubic")?
+    let b = infer_active("quartic")?
+    let c = infer_active("delayed")?
+    assert a.first.rounds.len() == 3 && a.first.audit.contradictions == 0
+    assert b.first.rounds.len() == 4 && b.first.audit.contradictions == 0
+    assert c.first.rounds.len() == 3 && c.first.audit.contradictions == 5
+    assert c.first.audit.status == "refuted" && c.first.stop_rule == "first_agreeing_shell"
+    assert c.continued.stop_rule == "order_budget" && c.continued.rounds.len() == 5
+    assert c.continued.rounds[3].errors == 1 && c.continued.rounds[4].errors == 0
+    assert c.continued.dataset.trials.len() == 28 && c.continued.audit.contradictions == 0
+    assert c.continued.audit.highest_nonzero_order == 5
+    assert a.continued.audit.highest_nonzero_order == 3 && a.continued.audit.contradictions == 0
+    assert b.continued.audit.highest_nonzero_order == 4 && b.continued.audit.contradictions == 0
+    for k in 0..3 {
+        assert a.first.rounds[k].errors == c.first.rounds[k].errors
+        assert a.first.rounds[k].sampled == c.first.rounds[k].sampled
+    }
+}
+
+test "incomplete observations, conflicting repetitions and fractional powers" {
+    let d = Dynamics { assumed_order: 2, trials: Vec.new<Motion>(), challenges: Vec.new<Motion>() }
+    let none = recover_law(d)?
+    assert none.status == "missing_origin" && none.next_sites.len() == 1
+    for i in 0..3 {
+        let x = i.to_i64()
+        d.trials.push(Motion { before: x, now: x, after: x + binomial(x,2) })
+    }
+    let partial = recover_law(d)?
+    assert partial.status == "incomplete_design"
+    for v in 1..3 {
+        let w = v.to_i64()
+        for x in 0..(3-v) {
+            let q = x.to_i64()
+            d.trials.push(Motion { before: q-w, now: q, after: q+w })
+        }
+    }
+    let full = recover_law(d)?
+    assert full.status == "unique_within_bound"
+    assert full.powers.len() == 2
+    assert full.powers[0].denominator == 2 && full.powers[0].numerator == -1
+    assert full.powers[1].denominator == 2 && full.powers[1].numerator == 1
+    d.trials.push(Motion { before: 0, now: 0, after: 1 })
+    let bad = recover_law(d)?
+    assert bad.status == "inconsistent_trials" && bad.differences.is_empty()
+}
+
+test "signed coordinates and unfamiliar sixth-order data" {
+    let d = Dynamics { assumed_order: 6, trials: Vec.new<Motion>(), challenges: Vec.new<Motion>() }
+    for i in 0..7 {
+        for j in 0..(7-i) {
+            let x = i.to_i64()
+            let v = j.to_i64()
+            let a = binomial(x,4)*binomial(v,2) - 3*v + 7
+            d.trials.push(Motion { before: x-v, now: x, after: x+v+a })
+        }
+    }
+    let r = recover_law(d)?
+    assert r.highest_nonzero_order == 6 && r.differences.len() == 3
+    assert evaluate_law(r.differences,-32,32) == 52360 * 496 - 96 + 7
+    assert evaluate_law(r.differences,5,-3) == 30 + 9 + 7
+    d.assumed_order = 7
+    let invalid = try recover_law(d)
+    assert invalid.is_err()
+}

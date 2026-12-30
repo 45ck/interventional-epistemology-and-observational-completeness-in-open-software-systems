@@ -25,7 +25,7 @@ blood build --dev -o observatory
 ./observatory survey designs/disconnected.json
 ./observatory redesign designs/joint.json
 ./observatory redesign designs/disconnected.json""" ;
-    obs:expected """18 Blood tests including nine for synthesis. The negative controls delete a reachable table, falsify an output, inflate a word length and give too small a search budget. The implementation must reject each false certificate. The suite also exercises a different two-case apparatus with unfamiliar operation names and a survey of every binary label assignment on the main and disconnected examples."""@en ;
+    obs:expected """Version 0.2 had 18 Blood tests including nine for synthesis. Version 0.3 adds seven tests for law discovery. The negative controls delete a reachable table, falsify an output, inflate a word length and give too small a search budget. The implementation must reject each false certificate. The suite also exercises a different two-case apparatus with unfamiliar operation names and a survey of every binary label assignment on the main and disconnected examples."""@en ;
     obs:alternative "Run blood run --dev -- invent designs/joint.json to compile and execute a request directly. The earlier observation laboratory remains available through the original single-file interface."@en .
 
 obs:DesignFormat
@@ -90,7 +90,7 @@ shacl validate --shapes docs/design-validation.ttl --data docs/experiments.ttl
 cd temporal
 tlc -workers 1 -config Synth.cfg Synthesis.tla
 tlc -workers 1 -config SynthLinear.cfg Synthesis.tla""" ;
-    obs:expected """The new Lean files contain respectively 16, 11 and 17 named theorems. Together with the earlier 24 this makes 68. The three-bit proof covers all final-state functions with feedback. The general feedback criterion assumes access to an exact finite menu and reversible instructions. The program's branch order, resource use and translation between languages are outside the formal statements."""@en ;
+    obs:expected """The new Lean files contain respectively 16, 11 and 17 named theorems. Together with the earlier 24 this makes 68 through version 0.2. The three-bit proof covers all final-state functions with feedback. The general feedback criterion assumes access to an exact finite menu and reversible instructions. The program's branch order, resource use and translation between languages are outside the formal statements."""@en ;
     obs:layers (1 4 9 18 33 56 88 122 155 190 193 122 33) ;
     obs:temporal """Synth checks 1,024 transformations across 14 distinct search states including the final empty layer. TLC independently compares coefficient updates with 65,536 concrete input and operation combinations. Shortest examples include BARABARA and CBABCBAB. Different minimum words can have the same effect. SynthLinear removes C, giving 64 linear maps in ten search states. Removing C is different from disconnecting z by removing B."""@en ;
     obs:expectedFailures """tlc -workers 1 -config SynthMissingFails.cfg Synthesis.tla

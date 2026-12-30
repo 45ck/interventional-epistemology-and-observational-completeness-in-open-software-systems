@@ -1,0 +1,199 @@
+namespace observatory
+
+// A: volume proxy. B, C, D are integer sixteenths of a mercury height.
+// Freeze the prefix for selection. The remaining points are scored later.
+@derive(Copy, std.Json)
+pub struct Reading {
+    a: u64,
+    b: i64,
+    c: i64,
+    d: i64
+}
+
+@derive(std.Json)
+pub struct Series {
+    fit_count: u64,
+    radius: u64,
+    readings: Vec<Reading>
+}
+
+@derive(Copy, std.Json)
+pub struct Fit {
+    exponent: i64,
+    offset: f64,
+    slope: f64,
+    fit_mse: f64,
+    check_mse: f64,
+    check_max_error: f64
+}
+
+@derive(std.Json)
+pub struct Regression {
+    best_index: u64,
+    train_ties: u64,
+    candidates: Vec<Fit>
+}
+
+@derive(std.Json)
+pub struct SeriesReport {
+    fit_count: u64,
+    check_count: u64,
+    discrepancy_at: Vec<u64>,
+    excess: Regression,
+    total: Regression
+}
+
+priv fn power_feature(x: f64, exponent: i64) -> f64 {
+    let product: f64 = 1.0
+    let k = exponent
+    while k > 0 {
+        product = product * x
+        k = k - 1
+    }
+    while k < 0 {
+        product = product / x
+        k = k + 1
+    }
+    product
+}
+
+priv fn value(r: Reading, total: bool) -> f64 {
+    let amount = if total { r.d } else { r.b }
+    amount.to_f64() / 16.0
+}
+
+// Separate selection and scoring. The constant baseline has exponent
+// zero and slope zero. A repeated abscissa alone cannot identify a slope.
+priv fn fit_power(s: Series, total: bool, exponent: i64) -> Fit fails { std.Malformed } {
+    let count = s.fit_count.to_f64()
+    let sx: f64 = 0.0
+    let sy: f64 = 0.0
+    for i in 0..s.fit_count {
+        sx = sx + power_feature(s.readings[i].a.to_f64(),exponent)
+        sy = sy + value(s.readings[i],total)
+    }
+    let mx = sx / count
+    let my = sy / count
+    let xx: f64 = 0.0
+    let xy: f64 = 0.0
+    for i in 0..s.fit_count {
+        let dx = power_feature(s.readings[i].a.to_f64(),exponent) - mx
+        xx = xx + dx * dx
+        xy = xy + dx * (value(s.readings[i],total) - my)
+    }
+    let slope: f64 = 0.0
+    if exponent != 0 {
+        if xx <= 0.0 { fail std.Malformed { at: 0 } }
+        slope = xy / xx
+    }
+    let offset = my - slope * mx
+    let error: f64 = 0.0
+    for i in 0..s.fit_count {
+        let predicted = offset + slope * power_feature(s.readings[i].a.to_f64(),exponent)
+        let diff = predicted - value(s.readings[i],total)
+        error = error + diff * diff
+    }
+    Fit { exponent: exponent, offset: offset, slope: slope, fit_mse: error / count,
+          check_mse: 0.0, check_max_error: 0.0 }
+}
+
+priv fn recover_series(s: Series, total: bool) -> Regression fails { std.Malformed } {
+    let fits = Vec.new<Fit>()
+    let winner: u64 = 0
+    let ties: u64 = 0
+    for k in 0..(2*s.radius+1) {
+        let p = k.to_i64() - s.radius.to_i64()
+        let f = fit_power(s,total,p)?
+        if k == 0 || f.fit_mse < fits[winner].fit_mse {
+            winner = k
+            ties = 1
+        } else if f.fit_mse == fits[winner].fit_mse { ties = ties + 1 }
+        fits.push(f)
+    }
+    for k in 0..fits.len() {
+        let f = fits[k]
+        let error: f64 = 0.0
+        let max_error: f64 = 0.0
+        for i in s.fit_count..s.readings.len() {
+            let predicted = f.offset + f.slope * power_feature(s.readings[i].a.to_f64(),f.exponent)
+            let diff = predicted - value(s.readings[i],total)
+            error = error + diff * diff
+            if diff > max_error { max_error = diff }
+            if -diff > max_error { max_error = -diff }
+        }
+        fits[k].check_mse = error / (s.readings.len() - s.fit_count).to_f64()
+        fits[k].check_max_error = max_error
+    }
+    Regression { best_index: winner, train_ties: ties, candidates: move fits }
+}
+
+priv fn valid_amount(n: i64) -> bool { n >= -1000000 && n <= 1000000 }
+
+pub fn survey_series(s: Series) -> SeriesReport fails { std.Malformed } {
+    if s.radius < 1 || s.radius > 6 || s.fit_count < 3 ||
+        s.fit_count >= s.readings.len() || s.readings.len() > 10000 {
+        fail std.Malformed { at: 0 }
+    }
+    let disagree = Vec.new<u64>()
+    let spread = false
+    for i in 0..s.readings.len() {
+        let r = s.readings[i]
+        if r.a < 1 || r.a > 10000 || !valid_amount(r.b) || !valid_amount(r.c) || !valid_amount(r.d) {
+            fail std.Malformed { at: i }
+        }
+        if i < s.fit_count && r.a != s.readings[0].a { spread = true }
+        if r.b + r.c != r.d { disagree.push(r.a) }
+    }
+    if !spread { fail std.Malformed { at: 0 } }
+    SeriesReport {
+        fit_count: s.fit_count, check_count: s.readings.len() - s.fit_count,
+        discrepancy_at: move disagree, excess: recover_series(s,false)?, total: recover_series(s,true)?
+    }
+}
+
+
+// Deliberately replace every check outcome. Neither the selected family
+// nor its parameters may change. Unexpected input laws get equal weight.
+test "pressure selection is separate from extrapolation" {
+    let s = Series { fit_count: 5, radius: 4, readings: Vec.new<Reading>() }
+    for k in 1..8 {
+        let t = k.to_i64()
+        let y = 16*(5 + 2*t*t)
+        s.readings.push(Reading { a: k, b: y, c: 16, d: y + 16 })
+    }
+    let r = survey_series(s)?
+    let w = r.excess.candidates[r.excess.best_index]
+    assert w.exponent == 2 && w.offset == 5.0 && w.slope == 2.0
+    assert w.check_mse == 0.0 && r.excess.train_ties == 1
+    s.readings[5].b = 0
+    s.readings[6].b = 0
+    let altered = survey_series(s)?
+    let a = altered.excess.candidates[altered.excess.best_index]
+    assert a.exponent == w.exponent && a.offset == w.offset && a.slope == w.slope
+    assert a.check_mse > 0.0 && altered.discrepancy_at.len() == 2
+    assert altered.total.candidates[altered.total.best_index].check_mse == 0.0
+}
+
+test "constant data leave tied candidates and repeated inputs are rejected" {
+    let s = Series { fit_count: 4, radius: 3, readings: Vec.new<Reading>() }
+    for k in 1..6 { s.readings.push(Reading { a: k, b: 0, c: 1, d: 1 }) }
+    let r = survey_series(s)?
+    assert r.excess.train_ties == 7 && r.total.train_ties == 7
+    for k in 0..4 { s.readings[k].a = 3 }
+    let bad = try survey_series(s)
+    assert bad.is_err()
+}
+
+test "historical excess and published total are audited independently" {
+    let s = std.json.decode<Series>(r#"{"fit_count":13,"radius":4,"readings":[{"a":48,"b":0,"c":466,"d":466},{"a":46,"b":23,"c":466,"d":489},{"a":44,"b":45,"c":466,"d":511},{"a":42,"b":70,"c":466,"d":536},{"a":40,"b":99,"c":466,"d":565},{"a":38,"b":126,"c":466,"d":592},{"a":36,"b":162,"c":466,"d":629},{"a":34,"b":200,"c":466,"d":666},{"a":32,"b":241,"c":466,"d":707},{"a":30,"b":287,"c":466,"d":753},{"a":28,"b":339,"c":466,"d":805},{"a":26,"b":403,"c":466,"d":869},{"a":24,"b":475,"c":466,"d":941},{"a":23,"b":515,"c":466,"d":981},{"a":22,"b":559,"c":466,"d":1025},{"a":21,"b":607,"c":466,"d":1073},{"a":20,"b":665,"c":466,"d":1131},{"a":19,"b":720,"c":466,"d":1186},{"a":18,"b":780,"c":466,"d":1246},{"a":17,"b":859,"c":466,"d":1324},{"a":16,"b":930,"c":466,"d":1406},{"a":15,"b":1023,"c":466,"d":1489},{"a":14,"b":1141,"c":466,"d":1607},{"a":13,"b":1259,"c":466,"d":1725},{"a":12,"b":1415,"c":466,"d":1881}]}"#)?
+    let r = survey_series(s)?
+    let b = r.excess.candidates[r.excess.best_index]
+    let d = r.total.candidates[r.total.best_index]
+    assert r.discrepancy_at.len() == 3
+    assert r.discrepancy_at[0] == 36 && r.discrepancy_at[1] == 17 && r.discrepancy_at[2] == 16
+    assert b.exponent == -1 && d.exponent == -1
+    assert b.offset < -29.43 && b.offset > -29.44
+    assert b.check_mse > 0.526 && b.check_mse < 0.527
+    assert d.check_mse > 0.436 && d.check_mse < 0.437
+    assert r.excess.candidates[5].check_mse > 600.0
+}
