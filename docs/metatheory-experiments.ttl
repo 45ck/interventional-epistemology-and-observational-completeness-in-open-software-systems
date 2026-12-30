@@ -1,0 +1,126 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:MetaExperiments
+    dcterms:title "Reproduce the metatheory audit"@en ;
+    obs:commands """Run these commands from the repository root with Blood 0.0.26.
+blood check
+blood lint
+blood test --engine vm --timeout 360
+blood build --dev -o observatory
+./observatory assume metatheory/deletions.json
+./observatory assume metatheory/boundary.json
+./observatory assume metatheory/concealed.json
+./observatory assume metatheory/exposed.json
+./observatory assume metatheory/matched.json
+./observatory assume metatheory/expanded.json
+./observatory assume metatheory/confounded.json
+./observatory assume metatheory/reversed.json
+./observatory probe metatheory/oracle.json
+./observatory probe metatheory/defeated.json
+./observatory ground metatheory/circular.json
+./observatory ground metatheory/cycle.json""" ;
+    obs:readingOrder (obs:MetaInputs obs:MetaDeletions obs:MetaBoundaryRows obs:MetaConcealed obs:MetaExposed obs:MetaMatched
+        obs:MetaExpanded obs:MetaConfounded obs:MetaReversed obs:MetaProbe obs:MetaReplay obs:MetaGroundInput
+        obs:MetaCircular obs:MetaCycle obs:MetaProofRun obs:MetaTLC) .
+
+obs:MetaInputs
+    obs:format """Each file has names, a list of 0 to 8 distinct nonempty labels. Bit 2^i denotes label i. Thus 3 means the first two assumptions together. For assume, visible is a mask of the labels currently recognised. Supply up to 1,024 trials with an enabled mask and a Boolean accepted verdict. Omit unknown trials. Changing visible reinterprets the original raw evidence. Invalid masks and duplicate labels are rejected. The empty vocabulary has one possible configuration."""@en ;
+    obs:outputs """On a consistent record, forced_yes, forced_no and unresolved partition the visible configurations. least and greatest are the minimal positive masks of the two extreme monotone completions. To evaluate either, check whether the configuration contains one of its masks. While unresolved is positive the program withholds supports and returns a next question. It maximises the smaller number of newly forced cells across the two answers, then their sum, then prefers the smallest mask. This is a local heuristic."""@en ;
+    obs:interpretation """Only identified_on_projection reports an accepted fit. supports and blockers contain masks. essential contains individual zero-based indices. A support of [0] means no assumption is needed. An empty support list under identification means no configuration succeeds, and removing nothing already blocks success. On inconsistent evidence the counts are placeholders. conflicts gives a positive and a negative trial index. minimal_additions lists every minimal set of further recorded bits that restores compatibility. Compatibility does not imply unique identification."""@en .
+
+obs:MetaDeletions a obs:MetaTrial ;
+    obs:file "metatheory/deletions.json" ; obs:status "underdetermined" ;
+    obs:unresolved 1 ; obs:announcedSupports 0 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:expected """Testing the full set and every single deletion forces 3 positive and 4 negative rows. The alternatives [3,5] and [1] disagree at mask 1. Ask whether binding alone suffices."""@en .
+
+obs:MetaBoundaryRows a obs:MetaTrial ;
+    obs:file "metatheory/boundary.json" ; obs:status "identified_on_projection" ;
+    obs:unresolved 0 ; obs:announcedSupports 2 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:expected """Successes 3 and 5 and failures 1 and 6 suffice. All eight answers are forced. Minimal supports are [3,5], essential indices [0], minimal blockers [1,6]."""@en .
+
+obs:MetaConcealed a obs:MetaTrial ;
+    obs:file "metatheory/concealed.json" ; obs:status "identified_on_projection" ;
+    obs:unresolved 0 ; obs:announcedSupports 2 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:expected "All trials include runtime bit 8. Projection onto mask 7 yields exactly the preceding answer, including its apparent completeness."@en .
+
+obs:MetaExposed a obs:MetaTrial ;
+    obs:file "metatheory/exposed.json" ; obs:status "missing_coordinates" ;
+    obs:unresolved 0 ; obs:announcedSupports 0 ; obs:repairs 1 ; obs:exceptions 0 ;
+    obs:expected "Add a failure with mask 7. No visible input occurs twice, yet visible successes 3 and 5 lie inside failure 7. The sole minimal addition is 8."@en .
+
+obs:MetaMatched a obs:MetaTrial ;
+    obs:file "metatheory/matched.json" ; obs:status "missing_coordinates" ;
+    obs:unresolved 0 ; obs:announcedSupports 0 ; obs:repairs 1 ; obs:exceptions 0 ;
+    obs:expected "Masks 11 and 3 look identical when D is hidden. Their verdicts differ. The only recorded difference is runtime bit 8."@en .
+
+obs:MetaExpanded a obs:MetaTrial ;
+    obs:file "metatheory/expanded.json" ; obs:status "identified_on_projection" ;
+    obs:unresolved 0 ; obs:announcedSupports 2 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:expected "Reopen the same five trials as exposed.json with visible mask 15. All 16 cells are forced. Supports [11,13], essential indices [0,3] and blockers [1,6,8] show that the runtime matters."@en .
+
+obs:MetaConfounded a obs:MetaTrial ;
+    obs:file "metatheory/confounded.json" ; obs:status "missing_coordinates" ;
+    obs:unresolved 0 ; obs:announcedSupports 0 ; obs:repairs 2 ; obs:exceptions 0 ;
+    obs:expected "Clock and runtime varied together. Either additional coordinate suffices to fit the record. The two minimal repairs are 8 and 16."@en .
+
+obs:MetaReversed a obs:MetaTrial ;
+    obs:file "metatheory/reversed.json" ; obs:status "no_monotone_completion" ;
+    obs:unresolved 0 ; obs:announcedSupports 0 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:expected "A success at 1 and failure at 3 contradict monotonicity even with all bits visible. A bit present only in the failure cannot explain success under this law."@en .
+
+obs:MetaProbe a obs:MetaTrial ;
+    obs:file "metatheory/oracle.json" ; obs:status "identified_on_projection" ;
+    obs:unresolved 0 ; obs:announcedSupports 2 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:format """probe takes a string replies of exactly 2^n characters, each 0 or 1, indexed from mask zero. The chooser sees only answers to its questions. The separate replay checks the fitted rule on all cells, including ones skipped by inference. record can be supplied to assume."""@en ;
+    obs:expected "Queries 1, 6, 7, 3 and 5 recover both supports. A four-question order is possible. The greedy order takes five."@en .
+
+obs:MetaReplay a obs:MetaTrial ;
+    obs:file "metatheory/defeated.json" ; obs:status "refuted_on_replay" ;
+    obs:unresolved 0 ; obs:announcedSupports 0 ; obs:repairs 0 ; obs:exceptions 2 ;
+    obs:expected """Only the answer at the full set changes. The first three replies force rejection everywhere under monotonicity. Replay finds the two omitted successes 3 and 5. The fit retains the failed predictions for diagnosis and clears supports, essential and blockers. The VM tests compare the learner with direct inclusion tests on all 256 three-bit answer tables. Exactly 20 are monotone. All 236 others are refuted on replay."""@en .
+
+obs:MetaGroundInput
+    obs:format """ground adds 1 to 32 distinct claim labels disjoint from the assumption labels. goal is a zero-based claim index. Each of at most 256 rules has roots (assumption mask), premises (claim mask) and conclusion (claim index). For each root mask the program checks both fixed points before using the lower one as the acceptance oracle. stages lists successive changed claim masks from below when all roots are enabled. circular_only lists root masks where only the upper iteration accepts the goal."""@en .
+
+obs:MetaCircular a obs:MetaTrial ;
+    obs:file "metatheory/circular.json" ; obs:status "identified_on_projection" ;
+    obs:unresolved 0 ; obs:announcedSupports 0 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:expected "No assumption and no base rule. Each claim endorses the other. The only configuration, 0, is circular_only. No grounded proof exists."@en .
+
+obs:MetaCycle a obs:MetaTrial ;
+    obs:file "metatheory/cycle.json" ; obs:status "identified_on_projection" ;
+    obs:unresolved 0 ; obs:announcedSupports 2 ; obs:repairs 0 ; obs:exceptions 0 ;
+    obs:expected "The new external routes ground the goal at masks 3, 5 and 7. The lower iteration at full trust visits 3, 7 and 15. Mutual endorsement alone would admit five more root masks [0,1,2,4,6]."@en .
+
+obs:MetaProofRun
+    obs:commands """From the root with the pinned Lean 4.19.0 toolchain, run
+lean -DwarningAsError=true proofs/AssumptionSupport.lean
+lean -DwarningAsError=true proofs/TrustBoundary.lean
+lean -DwarningAsError=true proofs/Grounding.lean
+lean -DwarningAsError=true proofs/Reflection.lean
+lean -DwarningAsError=true proofs/Transfer.lean
+lean -DwarningAsError=true --run audit/Dependencies.lean proofs/Transfer.lean
+lean -DwarningAsError=true --run audit/Dependencies.lean proofs/*.lean > inventory.json
+riot --validate --count README.ttl docs/*.ttl
+shacl validate --shapes docs/metatheory-validation.ttl --data docs/metatheory-experiments.ttl""" ;
+    obs:format """The inspector elaborates Lean sources. Use only trusted local files that you would compile. It checks each file on its own. A failed elaboration, an empty theorem inventory or a detected sorryAx dependency is an error. Check exit status before reading the output. A clean run on these modules writes one JSON object with a proofs array. Other Lean files that print their own diagnostics or output can interfere with the stream."""@en ;
+    obs:fields """file, line and name identify the declaration. A zero line indicates missing source range information. projection marks generated structure projections. axioms are transitive dependencies reported by the pinned Lean collector. premises are leading binders whose types are propositions. parameters include the remaining binders, including types, decision procedures and structures. proofFields lists one level of proof-valued fields on directly named structure parameters. The list exposes obligations of constructing the record. Some fields may go unused. This scan does not recursively unfold definitions or settle the meaning of the inputs."""@en ;
+    obs:expected """In version 0.6 the 21 proof files yield 856 theorem entries in the checked environments. Excluding 501 entries without a source location and 30 projections leaves the 325 named theorems, including private lemmas. We compared the names and axiom sets against Lean's built-in reports for every explicit theorem. This particular filter matches this repository and toolchain. Check it again if the language, compiler or declaration style changes."""@en ;
+    obs:observation """131 named theorems report no global axiom dependencies. Of these, 68 have proposition-valued inputs. One further theorem has neither global axioms nor such inputs but accepts a record containing a proof field. It is AssumptionSupport.unique_iff_consistent_and_covered, with U / AssumptionSupport.Inventory.exhaustive. Across all 325 declarations, 34 have at least one reported proof field. No conclusion about the absence of assumptions follows from empty arrays."""@en ;
+    obs:control """When proving coverage_of_decidable_failure, rewriting the goal with an equivalence introduced a dependency on propositional extensionality in the recorded proof. Direct transitivity of equivalence eliminated it without changing the statement. The resulting proof still needs its decidability argument. This is a concrete case where the first proof used a dispensable principle."""@en ;
+    obs:scopeLimit "The 48 Blood tests, Lean proofs and two TLC success runs provide different evidence. No refinement proof connects the Blood implementation to the formal models."@en .
+
+obs:MetaTLC
+    obs:commands """In temporal with TLC installed, run
+tlc -workers 1 -config Metatheory.cfg Metatheory.tla
+tlc -workers 1 -config MetatheoryAll.cfg Metatheory.tla
+tlc -workers 1 -config MetatheoryFirstFails.cfg Metatheory.tla
+tlc -workers 1 -config MetatheoryDeletionFails.cfg Metatheory.tla
+tlc -workers 1 -config MetatheoryHiddenFails.cfg Metatheory.tla
+tlc -workers 1 -config MetatheoryOffClassFails.cfg Metatheory.tla
+tlc -workers 1 -config MetatheoryUnfairFails.cfg Metatheory.tla""" ;
+    obs:expected """With weak fairness, every order of unresolved queries identifies A ∧ (B ∨ C) after 4 to 8 questions. The target run generated 937 states, 256 distinct. Checking all 20 monotone tables generated 17,282 states, 5,120 distinct. Both runs have depth 9. The checks compare each inference with the candidate tables that still fit the replies and verify both minimal supports and essential assumptions at completion."""@en ;
+    obs:negativeControls """The last five commands must report counterexamples. First violates AllSupports by stopping at the first success. Deletion violates NoFalseCertificate by testing only the full set and single deletions. Hidden violates NoFalseCertificate when a previously supplied assumption is absent at replay. OffClass violates Sound when adding an assumption defeats success. Unfair violates Completes because progress can stall. These are expected failures, separate from a tool or configuration error."""@en .

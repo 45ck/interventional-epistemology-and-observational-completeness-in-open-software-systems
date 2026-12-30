@@ -1,0 +1,17 @@
+{
+  "names": [
+    "binding",
+    "checker",
+    "independent-proof",
+    "fixed-runtime",
+    "clock"
+  ],
+  "visible": 7,
+  "trials": [
+    { "enabled": 27, "accepted": true },
+    { "enabled": 29, "accepted": true },
+    { "enabled": 25, "accepted": false },
+    { "enabled": 30, "accepted": false },
+    { "enabled": 7, "accepted": false }
+  ]
+}

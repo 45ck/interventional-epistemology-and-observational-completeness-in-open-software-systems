@@ -1,0 +1,22 @@
+{
+  "names": [
+    "binding",
+    "checker",
+    "independent-proof"
+  ],
+  "claims": [
+    "bound",
+    "verified",
+    "trusted",
+    "endorsed"
+  ],
+  "goal": 2,
+  "rules": [
+    { "roots": 1, "premises": 0, "conclusion": 0 },
+    { "roots": 2, "premises": 0, "conclusion": 1 },
+    { "roots": 4, "premises": 0, "conclusion": 1 },
+    { "roots": 0, "premises": 3, "conclusion": 2 },
+    { "roots": 0, "premises": 4, "conclusion": 3 },
+    { "roots": 0, "premises": 8, "conclusion": 2 }
+  ]
+}

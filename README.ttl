@@ -6,7 +6,12 @@
 
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
-#   blood test --engine vm --timeout 300
+#   blood test --engine vm --timeout 360
+#   blood run --dev -- assume metatheory/deletions.json
+#   blood run --dev -- assume metatheory/exposed.json
+#   blood run --dev -- probe metatheory/oracle.json
+#   blood run --dev -- ground metatheory/cycle.json
+#   lean --run audit/Dependencies.lean proofs/Transfer.lean
 #   blood run --dev -- spectrum
 #   blood run --dev -- infer foundations/theorems.json
 #   blood run --dev -- interview foundations/cycle.json
@@ -29,22 +34,36 @@
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.5.0" ;
+    schema:version "0.6.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth asks how to discover the rules of inference and axioms used to reason about those objects. Each study states what information the experimenter was given."""@en ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss."""@en ;
     dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
         obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
         obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
         obs:Representations, obs:RepresentationExperiments, obs:RepresentationSources, obs:RepresentationValidation,
-        obs:Foundations, obs:FoundationExperiments, obs:FoundationSources, obs:FoundationValidation ;
+        obs:Foundations, obs:FoundationExperiments, obs:FoundationSources, obs:FoundationValidation,
+        obs:Metatheory, obs:MetaExperiments, obs:MetaSources, obs:MetaValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Foundations obs:FoundationExperiments obs:FoundationSources obs:FoundationValidation
+    obs:readingOrder (obs:Metatheory obs:MetaExperiments obs:MetaSources obs:MetaValidation
+                      obs:Foundations obs:FoundationExperiments obs:FoundationSources obs:FoundationValidation
                       obs:Representations obs:RepresentationExperiments obs:RepresentationSources obs:RepresentationValidation
                       obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
                       obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
                       obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# Which assumptions could a proof checker miss?
+
+obs:Metatheory obs:file "docs/metatheory.ttl" ;
+    rdfs:label "Discovery and justification of metatheoretical assumptions"@en ;
+    rdfs:comment """A theorem from the previous study has no global axiom dependencies in Lean, yet asks the caller to supply double-negation elimination. A reverse proof establishes exactly when the general result needs that principle. A second proof shows how even complete coverage of declared assumptions can miss one held fixed."""@en .
+obs:MetaExperiments obs:file "docs/metatheory-experiments.ttl" ;
+    rdfs:label "Audit Lean declarations, recover minimal supports and challenge a hidden dependency"@en .
+obs:MetaSources obs:file "docs/metatheory-sources.ttl" ;
+    rdfs:label "Reverse mathematics, axiom pinpointing, provability and trust in a checker"@en .
+obs:MetaValidation obs:file "docs/metatheory-validation.ttl" ;
+    rdfs:label "Check when the evidence warrants an identification claim"@en .
 
 # If we know every theorem, do we know the logic?
 

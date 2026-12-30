@@ -1,0 +1,12 @@
+{
+  "names": [],
+  "claims": [
+    "trusted",
+    "endorsed"
+  ],
+  "goal": 0,
+  "rules": [
+    { "roots": 0, "premises": 2, "conclusion": 0 },
+    { "roots": 0, "premises": 1, "conclusion": 1 }
+  ]
+}

@@ -1,0 +1,59 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:MetaSources
+    dcterms:title "Prior work on locating assumptions and justifying a checker"@en ;
+    dcterms:description """The references motivate different parts of the study. The Lean files state exactly which results were checked locally. The examples, programs and proofs in this repository make no claim of priority for the general mathematical methods."""@en ;
+    dcterms:references obs:MetaReverseMath, obs:MetaDuality, obs:MetaPinpointing, obs:MetaDiagnosis,
+        obs:MetaProvability, obs:MetaTruth, obs:MetaLeanAxioms, obs:MetaLeanSource, obs:MetaLeanChecker .
+
+obs:MetaReverseMath
+    dcterms:title "Reverse Mathematics" ;
+    dcterms:source <https://plato.stanford.edu/entries/reverse-mathematics/> ;
+    obs:relevance """To show that an axiom is needed, prove the theorem from it and then recover the axiom from the theorem over a specified base. The reversal in Transfer.lean is a constructive analysis of one principle. It does not classify that principle in a subsystem of second-order arithmetic."""@en .
+
+obs:MetaDuality
+    dcterms:title "Complexity of Identification and Dualization of Positive Boolean Functions" ;
+    dcterms:creator "C. Bioch", "T. Ibaraki" ;
+    dcterms:source <https://repub.eur.nl/pub/55247> ;
+    obs:relevance """The relationship between identifying monotone functions and finding their dual descriptions motivates recovering both minimal successful sets and maximal failures. The search here is exhaustive on a small declared domain."""@en .
+
+obs:MetaPinpointing
+    dcterms:title "Automata-Based Axiom Pinpointing" ;
+    dcterms:creator "Franz Baader", "Rafael Peñaloza" ;
+    dcterms:source <https://lat.inf.tu-dresden.de/research/papers/2008/BaPe-IJCAR08.pdf> ;
+    obs:relevance """Axiom pinpointing finds minimal portions of a knowledge base that entail a query. This study separates minimal supports for a specified consequence relation from the steps taken in one proof."""@en .
+
+obs:MetaDiagnosis
+    dcterms:title "A Theory of Diagnosis from First Principles" ;
+    dcterms:creator "Raymond Reiter" ;
+    dcterms:source <https://www.cs.ru.nl/~peterl/teaching/KeR/reiter.pdf> ;
+    obs:relevance """Diagnosis connects conflicts to hitting sets. The present problem asks which recorded coordinates can explain an apparent disagreement. An explanatory set may still contain a correlated proxy."""@en .
+
+obs:MetaProvability
+    dcterms:title "Provability Logic" ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-provability/> ;
+    obs:relevance """The derivability conditions and Löb's theorem explain why an internal assertion of provability must be distinguished from an external proof. Reflection.lean assumes the relevant fixed point for the abstract result and constructs it for the stage model."""@en .
+
+obs:MetaTruth
+    dcterms:title "Tarski’s Truth Definitions" ;
+    dcterms:source <https://plato.stanford.edu/entries/tarski-truth/> ;
+    obs:relevance """An object language and its metalanguage may have different expressive resources. The local liar argument takes the relevant self-reference as a hypothesis. Tarski's arithmetic undefinability theorem is a stronger, separate result."""@en .
+
+obs:MetaLeanAxioms
+    dcterms:title "Lean Language Reference, Axioms" ;
+    dcterms:source <https://lean-lang.org/doc/reference/latest/Axioms/> ;
+    obs:relevance """The reference explains axiom declarations and auditing the dependencies of a proof. A premise quantified inside a theorem is a different kind of requirement."""@en .
+
+obs:MetaLeanSource
+    dcterms:title "Lean 4.19.0 axiom collector" ;
+    dcterms:source <https://github.com/leanprover/lean4/blob/v4.19.0/src/Lean/Util/CollectAxioms.lean> ;
+    obs:relevance """The installed collector recursively visits declarations referenced from types and values in the checked environment. The inventory and the built-in axiom report share this mechanism. Their agreement checks the inventory extraction without providing an independent kernel."""@en .
+
+obs:MetaLeanChecker
+    dcterms:title "Lean4Lean" ;
+    dcterms:creator "Mario Carneiro" ;
+    dcterms:source <https://arxiv.org/abs/2403.14064> ;
+    obs:relevance """An alternative implementation of a Lean typechecker illustrates how the checker itself can be studied. This study uses the pinned Lean distribution. It does not claim verification by a second kernel."""@en .

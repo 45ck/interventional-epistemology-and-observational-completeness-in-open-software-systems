@@ -1,0 +1,12 @@
+{
+  "names": [
+    "binding",
+    "checker",
+    "independent-proof"
+  ],
+  "visible": 1,
+  "trials": [
+    { "enabled": 1, "accepted": true },
+    { "enabled": 3, "accepted": false }
+  ]
+}

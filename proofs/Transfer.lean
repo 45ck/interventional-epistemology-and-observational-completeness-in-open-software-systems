@@ -155,3 +155,56 @@ theorem product_iff (A : Semantics U F) (X : F → Prop) (c : F) :
     exact ⟨h v.1 (fun x k => (hx x k).1), h v.2 (fun x k => (hx x k).2)⟩
 
 end Transfer
+
+/- Reverse direction. How strong is turning universal preservation into
+   an actual matching countervaluation? Test it on just one formula.
+   none accepts it. A second, rejecting valuation exists exactly if P.
+   Both truth tests are decidable at each supplied valuation. -/
+namespace Transfer
+
+def probe (P : Prop) : Semantics (Option (PLift P)) Unit
+  | none, _ => True
+  | some _, _ => False
+
+def reject : Semantics Unit Unit := fun _ _ => False
+
+theorem probe_decidable (P : Prop) (a : Option (PLift P)) (c : Unit) :
+    Nonempty (Decidable (probe P a c)) := by
+  cases a
+  · exact ⟨isTrue True.intro⟩
+  · exact ⟨isFalse id⟩
+
+theorem probe_preserves (P : Prop) : Preserves (probe P) reject ↔ ¬ ¬ P := by
+  constructor
+  · intro h np
+    have src : Entails (probe P) (fun _ => False) () := by
+      intro a _
+      cases a with
+      | none => exact True.intro
+      | some w => exact (np w.down).elim
+    exact h _ _ src () (fun _ no => no.elim)
+  · intro nn X c src _ ok
+    exact nn (fun p => src (some ⟨p⟩) (fun x hx => ok x hx))
+
+theorem probe_matches (P : Prop) : ReflectsFailures (probe P) reject ↔ P := by
+  constructor
+  · intro h
+    obtain ⟨a, _, fails⟩ := h () () id
+    cases a with
+    | none => exact (fails True.intro).elim
+    | some w => exact w.down
+  · intro p _ _ _
+    exact ⟨some ⟨p⟩, fun _ h => h.elim, id⟩
+
+/-- The uniform transformation has exactly the strength of DNE over
+    constructive reasoning. It does not make each instance classical. -/
+theorem uniform_matching_iff_dne :
+    (∀ (U V F : Type) (A : Semantics U F) (B : Semantics V F),
+      Preserves A B → ReflectsFailures A B) ↔ (∀ P : Prop, ¬ ¬ P → P) := by
+  constructor
+  · intro all P nn
+    exact (probe_matches P).mp (all _ _ _ (probe P) reject ((probe_preserves P).mpr nn))
+  · intro dne _ _ _ A B
+    exact (transfer_iff_match dne A B).mp
+
+end Transfer
