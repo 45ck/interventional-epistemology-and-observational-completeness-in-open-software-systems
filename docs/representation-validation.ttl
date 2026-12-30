@@ -1,0 +1,59 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+obs:RepresentationValidation
+    dcterms:title "Validate the scope of the representation experiments"@en ;
+    obs:scopeLimit "These checks protect the recorded claims. Replay the programs and formal models to check the underlying computations."@en .
+
+obs:RepTrialShape a sh:NodeShape ;
+    sh:targetNode obs:RepTriangle, obs:RepSwitches, obs:RepBlind, obs:RepCounter,
+        obs:RepFull, obs:RepDelayed, obs:RepCapacity ;
+    sh:targetClass obs:RepresentationTrial ;
+    sh:class obs:RepresentationTrial ;
+    sh:property [ sh:path obs:file ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path obs:required ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 8191 ] ;
+    sh:property [ sh:path obs:states ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 6 ] ;
+    sh:property [ sh:path obs:effects ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 32 ] ;
+    sh:property [ sh:path obs:closed ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path obs:rank ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:maxInclusive 4 ] ;
+    sh:property [ sh:path obs:bases ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path obs:absent ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+    sh:property [ sh:path obs:grids ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path obs:status ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ("identified_within_bound" "refuted" "exploratory") ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:closed ; sh:hasValue false ],
+             [ sh:path obs:rank ; sh:hasValue -1 ], [ sh:path obs:bases ; sh:hasValue 0 ],
+             [ sh:path obs:absent ; sh:hasValue -1 ] ]
+        [ sh:property [ sh:path obs:closed ; sh:hasValue true ],
+             [ sh:path obs:rank ; sh:minInclusive 0 ], [ sh:path obs:bases ; sh:minInclusive 1 ],
+             [ sh:path obs:absent ; sh:minInclusive 0 ] ]
+    ) ;
+    sh:sparql [
+      sh:message "Known and absent effects together must account for every state map when the table is closed."@en ;
+      sh:select """PREFIX obs: <urn:epistemology:obs:>
+        SELECT $this WHERE {
+          $this obs:closed true ; obs:states ?n ; obs:effects ?k ; obs:absent ?m .
+          BIND(IF(?n=1,1,IF(?n=2,4,IF(?n=3,27,IF(?n=4,256,IF(?n=5,3125,46656))))) AS ?total)
+          FILTER (?m + ?k != ?total)
+        }"""
+    ] .
+
+obs:RepChallengeShape a sh:NodeShape ;
+    sh:targetNode obs:RepDelayed ;
+    sh:property [ sh:path obs:status ; sh:hasValue "refuted" ] .
+
+obs:RepCapShape a sh:NodeShape ;
+    sh:targetNode obs:RepCapacity ;
+    sh:property [ sh:path obs:closed ; sh:hasValue false ] .
+
+obs:RepCensusShape a sh:NodeShape ;
+    sh:targetNode obs:RepCensus ;
+    sh:property [ sh:path obs:machines ; sh:hasValue 5832 ; sh:maxCount 1 ],
+        [ sh:path obs:throughThree ; sh:hasValue 690 ; sh:maxCount 1 ; sh:lessThan obs:throughFour ],
+        [ sh:path obs:throughFour ; sh:hasValue 1054 ; sh:maxCount 1 ],
+        [ sh:path obs:pairChecks ; sh:hasValue 14472 ; sh:maxCount 1 ],
+        [ sh:path obs:openClosures ; sh:hasValue 0 ; sh:maxCount 1 ] .

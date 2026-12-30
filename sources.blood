@@ -1,0 +1,336 @@
+namespace observatory
+
+// Synthetic sources kept out of the learner. Each call resets the
+// apparatus. Only action letters and terminal readings cross the boundary.
+priv fn observe_trace(kind: str, word: Vec<u64>) -> u64 {
+    let s: u64 = 0
+    let only_zero = true
+    for i in 0..word.len() {
+        let a = word[i]
+        if a != 0 { only_zero = false }
+        if kind == "switches" || kind == "blind" {
+            if a == 0 {
+                s = (s/2)*2 + 1 - s%2
+            } else { s = (s+2)%4 }
+        } else if kind == "counter" {
+            if s < 2 { s = s+1 }
+        } else if kind == "full" {
+            if a == 0 { s = 1-s } else { s = 0 }
+        } else if kind == "capacity" {
+            if a == 0 { s = (s+1)%5 }
+            else if s < 2 { s = 1-s }
+        } else if a == 0 { s = (s+1)%3 }
+        else { s = (3-s)%3 }
+    }
+    if kind == "blind" { return s%2 }
+    if kind == "counter" { return 7 + s*11 }
+    if kind == "delayed" && only_zero && word.len() == 6 { return 0 }
+    if s == 0 { return 1 }
+    0
+}
+
+pub fn sample_system(kind: str) -> Transcript fails { std.Malformed } {
+    if kind != "triangle" && kind != "switches" && kind != "blind" &&
+        kind != "counter" && kind != "capacity" && kind != "delayed" && kind != "full" {
+        fail std.Malformed { at: 0 }
+    }
+    let k: u64 = if kind == "counter" { 1 } else { 2 }
+    let n: u64 = if kind == "capacity" { 5 } else if kind == "full" { 2 }
+        else if kind == "switches" || kind == "blind" { 4 } else { 3 }
+    let readings = Vec.new<u64>()
+    for p in 0..word_count(k,2*n-2) {
+        readings.push(observe_trace(kind,spell(k,p)))
+    }
+    let checks = Vec.new<TrialWord>()
+    for j in 0..3 {
+        let actions = Vec.new<u64>()
+        for i in 0..(2*n+j) { actions.push((i*j)%k) }
+        let y = observe_trace(kind,actions)
+        checks.push(TrialWord { actions: move actions, reading: y })
+    }
+    Transcript { alphabet: k, horizon: n, assume_bound: kind != "delayed",
+                 readings: move readings, checks: move checks }
+}
+
+// Exhaust every labelled deterministic system with three states,
+// two buttons, binary readings and a fixed reset. A label permutation
+// or an unreachable state may leave the observed behaviour unchanged.
+@derive(std.Json)
+pub struct Census {
+    machines: u64,
+    distinct_depth_three: u64,
+    distinct_depth_four: u64,
+    by_state_count: Vec<u64>,
+    open_closures: u64,
+    pair_checks: u64,
+    earlier: u64,
+    later: u64,
+    separator: Vec<u64>
+}
+
+priv fn plant(id: u64) -> Vec<u64> {
+    let row = Vec.new<u64>()
+    let code = id
+    for j in 0..6 {
+        row.push(code%3)
+        code = code/3
+    }
+    for j in 0..3 {
+        row.push(code%2)
+        code = code/2
+    }
+    row
+}
+
+priv fn collect_panel(row: Vec<u64>) -> Transcript {
+    let reached = Vec.new<u64>()
+    reached.push(0)
+    let readings = Vec.new<u64>()
+    // Breadth-first from the hidden transition table, without spell().
+    for i in 0..31 {
+        let q = reached[i]
+        readings.push(row[6+q])
+        reached.push(row[2*q])
+        reached.push(row[2*q+1])
+    }
+    Transcript { alphabet: 2, horizon: 3, assume_bound: true,
+                 readings: move readings, checks: Vec.new<TrialWord>() }
+}
+
+// Independent comparison by paired reachability. A mismatch anywhere
+// has a finite access path, so no arbitrary trace cutoff is needed.
+priv fn match_source(row: Vec<u64>, states: Vec<Predictive>) -> u64 {
+    let pairs = Vec.new<u64>()
+    pairs.push(0)
+    let cursor: u64 = 0
+    while cursor < pairs.len() {
+        let p = pairs[cursor]%3
+        let q = pairs[cursor]/3
+        assert row[6+p] == states[q].reading
+        for a in 0..2 {
+            let next = row[2*p+a] + 3*states[q].next[a]
+            if !pairs.contains(next) { pairs.push(next) }
+        }
+        cursor = cursor + 1
+    }
+    pairs.len()
+}
+
+priv fn encode_readings(values: Vec<u64>, count: u64) -> u64 {
+    let code: u64 = 0
+    for i in 0..count { code = code*2 + values[i] }
+    code
+}
+
+pub fn census() -> Census fails { std.Malformed } {
+    let first = Vec.filled<u64>(32768,5832)
+    let seen = Set.new<u64>()
+    let result = Census {
+        machines: 0, distinct_depth_three: 0, distinct_depth_four: 0,
+        by_state_count: Vec.filled<u64>(3,0), open_closures: 0,
+        pair_checks: 0, earlier: 0, later: 0, separator: Vec.new<u64>()
+    }
+    for id in 0..5832 {
+        let row = plant(id)
+        let d = collect_panel(row)
+        let code = encode_readings(d.readings,15)
+        let full = encode_readings(d.readings,31)
+        if first[code] == 5832 {
+            first[code] = id
+            result.distinct_depth_three = result.distinct_depth_three + 1
+        } else if result.separator.is_empty() {
+            let prev = collect_panel(plant(first[code]))
+            for p in 15..31 {
+                if prev.readings[p] != d.readings[p] && result.separator.is_empty() {
+                    result.earlier = first[code]
+                    result.later = id
+                    result.separator = spell(2,p)
+                }
+            }
+        }
+        if seen.insert(full) { result.distinct_depth_four = result.distinct_depth_four + 1 }
+        let model = represent(d)?
+        assert model.status == "identified_within_bound"
+        let count = model.states.len()
+        result.by_state_count[count-1] = result.by_state_count[count-1] + 1
+        result.pair_checks = result.pair_checks + match_source(row,model.states)
+        if !model.closed { result.open_closures = result.open_closures + 1 }
+        result.machines = result.machines + 1
+    }
+    result
+}
+
+// Replay a decoded sequence directly on the returned representation.
+priv fn replay_trace(r: Representation, s: u64, word: Vec<u64>) -> u64 {
+    let q = s
+    for i in 0..word.len() { q = r.states[q].next[word[i]] }
+    q
+}
+
+test "present readings and reset effects both lose information" {
+    let d = sample_system("triangle")?
+    let r = represent(d)?
+    assert r.status == "identified_within_bound" && r.required == 31
+    assert r.states.len() == 3 && r.separators.len() == 3
+    assert r.states[1].reading == r.states[2].reading
+    assert r.separators[2].suffix.len() == 1 && r.separators[2].suffix[0] == 0
+    assert r.closed && r.effects.len() == 6 && r.composition.len() == 36
+    assert r.effects[0].image[0] == r.effects[2].image[0]
+    assert r.effects[0].image[1] != r.effects[2].image[1]
+    assert r.rank == 2 && r.minimum_bases.len() == 9 && r.in_every_basis.is_empty()
+    assert r.factors.is_empty()
+    for i in 0..6 {
+        for s in 0..3 {
+            let p = replay_trace(r,s,r.effects[i].word)
+            assert p == r.effects[i].image[s]
+            for j in 0..6 {
+                let q = replay_trace(r,p,r.effects[j].word)
+                assert r.effects[r.composition[6*i+j]].image[s] == q
+            }
+        }
+    }
+    for i in 1..6 {
+        for j in 1..i {
+            let listed = false
+            for b in 0..r.minimum_bases.len() {
+                let ids = r.minimum_bases[b].ids.slice(0,2)
+                if ids[0] == j && ids[1] == i { listed = true }
+            }
+            // Independent criterion for S3, checked in the temporal model.
+            assert listed == (r.composition[i*6+j] != r.composition[j*6+i])
+        }
+    }
+}
+
+test "a proposed new operation is separated from every known effect" {
+    let r = represent(sample_system("triangle")?)?
+    assert r.absent_count == 21 && r.contrasts.len() == 6
+    for i in 0..r.contrasts.len() {
+        let start = replay_trace(r,0,r.contrasts[i].prepare)
+        let old = r.effects[r.contrasts[i].against].image[start]
+        let candidate = r.absent_map[start]
+        let x = replay_trace(r,old,r.contrasts[i].follow)
+        let y = replay_trace(r,candidate,r.contrasts[i].follow)
+        assert r.states[x].reading != r.states[y].reading
+    }
+    let f = represent(sample_system("full")?)?
+    assert f.states.len() == 2 && f.effects.len() == 4 && f.rank == 2
+    assert f.absent_count == 0 && f.absent_map.is_empty() && f.contrasts.is_empty()
+    assert f.minimum_bases.len() == 2 && f.in_every_basis.len() == 1
+}
+
+test "product coordinates include parity and depend on the observation" {
+    let r = represent(sample_system("switches")?)?
+    assert r.states.len() == 4 && r.effects.len() == 4
+    assert r.coordinates.len() == 3 && r.factors.len() == 3
+    assert r.coordinates[0].one_at_a_time
+    assert !r.coordinates[1].one_at_a_time && !r.coordinates[2].one_at_a_time
+    assert r.minimum_bases.len() == 3 && r.in_every_basis.is_empty()
+    for i in 0..3 {
+        assert r.factors[i].size == 2
+        let x = r.coordinates[i].left
+        let y = r.coordinates[i].right
+        let cells = Vec.new<u64>()
+        for j in 0..4 {
+            let pair = 2*r.factors[x].block[j]+r.factors[y].block[j]
+            assert !cells.contains(pair)
+            cells.push(pair)
+        }
+    }
+    assert r.factors[2].block[0] == 0 && r.factors[2].block[1] == 1
+    assert r.factors[2].block[2] == 1 && r.factors[2].block[3] == 0
+    let blind = represent(sample_system("blind")?)?
+    assert blind.states.len() == 2 && blind.effects.len() == 2
+    assert blind.factors.is_empty() && blind.checks.len() == 3
+}
+
+test "held out evidence can disprove an otherwise identical model" {
+    let d = sample_system("delayed")?
+    let control = sample_system("triangle")?
+    for i in 0..d.readings.len() { assert d.readings[i] == control.readings[i] }
+    let r = represent(d)?
+    assert r.status == "refuted" && r.problem_word.len() == 6
+    assert r.checks[0].predicted == 1 && r.checks[0].observed == 0
+    assert r.closed && r.effects.len() == 6
+    d.checks.clear()
+    let open = represent(d)?
+    assert open.status == "exploratory" && open.states.len() == 3
+    d.assume_bound = true
+    let conditional = represent(d)?
+    assert conditional.status == "identified_within_bound"
+}
+
+test "noninvertible counter, insufficient data and a contradicted horizon" {
+    let d = sample_system("counter")?
+    let r = represent(d)?
+    assert r.states.len() == 3 && r.effects.len() == 3 && r.rank == 1
+    assert r.minimum_bases.len() == 1 && r.in_every_basis[0] == 1
+    assert r.states[2].reading == 29 && r.states[2].next[0] == 2
+    d.checks.clear()
+    d.readings[4] = 777
+    let bad = represent(d)?
+    assert bad.status == "no_model_within_horizon" && bad.states.is_empty()
+    d.readings.clear()
+    d.readings.push(8)
+    let partial = represent(d)?
+    assert partial.status == "incomplete_panel" && partial.problem_word.len() == 1
+    assert !partial.closed && partial.rank == -1
+}
+
+test "empty basis, renamed readings and repeated action aliases" {
+    let d = Transcript { alphabet: 4, horizon: 1, assume_bound: true,
+                         readings: Vec.filled<u64>(5,81), checks: Vec.new<TrialWord>() }
+    let r = represent(d)?
+    assert r.closed && r.states.len() == 1 && r.rank == 0 && r.absent_count == 0
+    assert r.minimum_bases.len() == 1 && r.minimum_bases[0].ids.is_empty()
+    d.readings[3] = 82
+    assert represent(d)?.status == "no_model_within_horizon"
+    d.horizon = 2
+    d.readings.clear()
+    for p in 0..21 {
+        let w = spell(4,p)
+        let s: u64 = 0
+        for j in 0..w.len() {
+            if w[j] == 2 || w[j] == 3 { s = 1-s }
+        }
+        d.readings.push(97+100*s)
+    }
+    let other = represent(d)?
+    assert other.states.len() == 2 && other.effects.len() == 2 && other.rank == 1
+    assert other.states[0].next[2] == other.states[0].next[3]
+    for i in 0..d.readings.len() { d.readings[i] = 1000 - d.readings[i] }
+    let renamed = represent(d)?
+    for i in 0..other.composition.len() { assert other.composition[i] == renamed.composition[i] }
+}
+
+test "budgets and unknown letters never yield false completeness" {
+    let large = represent(sample_system("capacity")?)?
+    assert large.states.len() == 5 && large.effects.len() == 32
+    assert !large.closed && large.rank == -1 && large.absent_count == -1
+    assert large.minimum_bases.is_empty() && large.composition.is_empty()
+    let d = sample_system("triangle")?
+    d.checks[0].actions[0] = 2
+    let invalid = try represent(d)
+    assert invalid.is_err()
+    d.checks.clear()
+    d.readings.push(1)
+    let extra = try represent(d)
+    assert extra.is_err()
+    d.alphabet = 4
+    d.horizon = 6
+    let excessive = try represent(d)
+    assert excessive.is_err()
+}
+
+test "depth three leaves a rival pair separated at depth four" {
+    let a = collect_panel(plant(848))
+    let b = collect_panel(plant(857))
+    for i in 0..15 { assert a.readings[i] == b.readings[i] }
+    assert a.readings[16] != b.readings[16]
+    let first = represent(a)?
+    let second = represent(b)?
+    let path = spell(2,16)
+    let x = replay_trace(first,0,path)
+    let y = replay_trace(second,0,path)
+    assert first.states[x].reading != second.states[y].reading
+}

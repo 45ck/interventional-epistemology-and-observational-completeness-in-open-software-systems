@@ -1,0 +1,109 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:RepresentationExperiments .
+obs:RepresentationExperiments
+    dcterms:title "Recover a representation from an anonymous panel"@en ;
+    obs:instructions (obs:RepCommands obs:RepInput obs:RepOutput obs:RepCensus obs:RepReproduction) ;
+    obs:measurements (obs:RepTriangle obs:RepSwitches obs:RepBlind obs:RepCounter obs:RepFull obs:RepDelayed obs:RepCapacity) ;
+    obs:source "representation.blood", "sources.blood" ;
+    rdfs:seeAlso obs:Representations, obs:RepresentationSources, obs:RepresentationValidation, obs:Tools .
+
+obs:RepCommands
+    rdfs:label "From the project root"@en ;
+    obs:commands """blood check
+blood lint
+blood test --engine vm --timeout 120
+blood build --dev -o observatory
+./observatory represent representations/triangle.json
+./observatory represent representations/switches.json
+./observatory represent representations/blind.json
+./observatory represent representations/counter.json
+./observatory represent representations/full.json
+./observatory represent representations/delayed.json
+./observatory represent representations/capacity.json
+./observatory sample triangle
+./observatory census""" ;
+    obs:expected """Version 0.4 has 33 Blood tests. The sample command takes any of the seven file stems and produces the corresponding synthetic input as JSON. The represent command reads only the supplied JSON. It receives no simulator name, state transition rule, hidden coordinates or subsequent information from census. The learner works with custom files in the same format."""@en .
+
+obs:RepInput
+    rdfs:label "Supply a different experiment"@en ;
+    obs:example """{"alphabet":2,"horizon":2,"assume_bound":false,"readings":[1,0,1,1,1,0,1],"checks":[{"actions":[0,0,0],"reading":0}]}""" ;
+    obs:argument """alphabet is the number k of available letters, numbered 0 through k−1. horizon is a proposed state budget N. Collect a fresh final reading for every word of length at most L = N + max(0,N−2), starting at reset each time. Record outputs as unsigned integer tokens. Sort by length and then lexicographically. Index 0 is the empty word. Appending letter a to index p gives index kp+1+a. The example lists ε, 0, 1, 00, 01, 10, 11. A separate check tries 000. The output is exploratory because the state limit has no independent justification here."""@en ;
+    obs:bounds """Use 1 to 4 letters, 1 to 6 for N and at most 8191 required readings. Required length is 1+k+…+k^L. The bounds apply jointly. For one state, the program requests the immediate successors as a consistency check. Supply a prefix of the list to request the next word. Unordered, sparse or noisy panels need their own collection procedure. Do not pad missing observations."""@en ;
+    obs:scopeLimit """assume_bound records an external premise that the system has at most N states. A successful experiment cannot establish this premise. Additional checks are kept out of fitting. This is a deterministic finite research tool for local data."""@en .
+
+obs:RepOutput
+    obs:interpretation """incomplete_panel gives required and the first missing problem_word. no_model_within_horizon indicates the panel cannot be matched by an N-state deterministic predictor. With complete data, exploratory reports a fitted model without assuming N. identified_within_bound certifies the predictor conditional on the stated assumptions. refuted means a separate check contradicted the fitted predictor. In that case the retained algebra describes the rejected candidate only. Invalid letter IDs, excess rows and unsupported dimensions are errors."""@en ;
+    obs:argument """Each state has a shortest access word, a current reading and a successor per letter. A separator gives two state IDs and a suffix with different final readings. The effect at index 0 is identity. For m effects, composition[i*m+j] is the effect of doing i then j. minimum_bases contains effect IDs. in_every_basis intersects all minimum-size bases. Each factor gives the block of every state. Each coordinate pair references two factors. one_at_a_time tests whether every letter at every state changes at most one component."""@en ;
+    obs:decision """Inspect closed separately from status. Only a closed table supports rank, minimum bases and absent_count. If an unseen 33rd effect appears, the first 32 are retained, closed is false and both rank and absent_count are −1. No candidate basis or missing map is inferred. A closed table may have rank zero when the empty word suffices. For each contrast, reset and run prepare, then either the hypothetical absent_map or the effect named by against, then follow. The candidate itself might be physically unavailable."""@en ;
+    obs:cost """The panel grows exponentially with depth. A closed table of m effects stores m² composition entries. Rank search examines subsets of the m−1 nonidentity effects up to the first successful size, bounded by k. Coordinate search visits one partition per unlabelled grouping, at most 203 for six states. The source code enforces budgets before claiming exhaustive results."""@en .
+
+obs:RepTriangle a obs:RepresentationTrial ;
+    obs:file "representations/triangle.json" ; obs:required 31 ; obs:states 3 ; obs:effects 6 ;
+    obs:closed true ; obs:rank 2 ; obs:bases 9 ; obs:absent 21 ; obs:grids 0 ;
+    obs:status "identified_within_bound" ;
+    obs:result "Effect witnesses in order are ε, 0, 1, 00, 01 and 10. All six contrasts for the proposed constant map replay successfully. The first uses preparation 0 to distinguish the proposed map from identity."@en .
+
+obs:RepSwitches a obs:RepresentationTrial ;
+    obs:file "representations/switches.json" ; obs:required 127 ; obs:states 4 ; obs:effects 4 ;
+    obs:closed true ; obs:rank 2 ; obs:bases 3 ; obs:absent 252 ; obs:grids 3 ;
+    obs:status "identified_within_bound" ;
+    obs:result "The block vectors are 0011, 0101 and 0110 in access order ε, 0, 1, 01. The first two together are the only pair for which every single command changes at most one coordinate."@en .
+
+obs:RepBlind a obs:RepresentationTrial ;
+    obs:file "representations/blind.json" ; obs:required 127 ; obs:states 2 ; obs:effects 2 ;
+    obs:closed true ; obs:rank 1 ; obs:bases 1 ; obs:absent 2 ; obs:grids 0 ;
+    obs:status "identified_within_bound" ;
+    obs:result "The same underlying switches with just one component exposed collapse to two predictive states. The other button appears to do nothing."@en .
+
+obs:RepCounter a obs:RepresentationTrial ;
+    obs:file "representations/counter.json" ; obs:required 5 ; obs:states 3 ; obs:effects 3 ;
+    obs:closed true ; obs:rank 1 ; obs:bases 1 ; obs:absent 24 ; obs:grids 0 ;
+    obs:status "identified_within_bound" ;
+    obs:result "One action, three observation tokens 7, 18 and 29, and a saturating counter. The recovered monoid includes irreversible effects."@en .
+
+obs:RepFull a obs:RepresentationTrial ;
+    obs:file "representations/full.json" ; obs:required 7 ; obs:states 2 ; obs:effects 4 ;
+    obs:closed true ; obs:rank 2 ; obs:bases 2 ; obs:absent 0 ; obs:grids 0 ;
+    obs:status "identified_within_bound" ;
+    obs:result "A toggle and a return to zero generate every function on two predictive states. Any new button acting solely as a deterministic map of those states duplicates a known effect. Additional hidden state is still possible."@en .
+
+obs:RepDelayed a obs:RepresentationTrial ;
+    obs:file "representations/delayed.json" ; obs:required 31 ; obs:states 3 ; obs:effects 6 ;
+    obs:closed true ; obs:rank 2 ; obs:bases 9 ; obs:absent 21 ; obs:grids 0 ;
+    obs:status "refuted" ;
+    obs:result "All 31 training readings match the triangle. Six presses of button 0 produce 0 where the candidate predicted 1. The other two held-out checks pass. The closed table still belongs to the refuted candidate."@en .
+
+obs:RepCapacity a obs:RepresentationTrial ;
+    obs:file "representations/capacity.json" ; obs:required 511 ; obs:states 5 ; obs:effects 32 ;
+    obs:closed false ; obs:rank -1 ; obs:bases 0 ; obs:absent -1 ; obs:grids 0 ;
+    obs:status "identified_within_bound" ;
+    obs:result "A five-cycle and a swap produce more effects than the search budget allows. The number 32 is the retained prefix. The independent state and coordinate results are still available."@en .
+
+obs:RepCensus
+    dcterms:title "All two-button deterministic systems on three labelled states with binary readings"@en ;
+    obs:machines 5832 ; obs:throughThree 690 ; obs:throughFour 1054 ;
+    obs:stateHistogram (2376 1400 2056) ; obs:pairChecks 14472 ; obs:openClosures 0 ;
+    obs:argument """Choose one of three destinations for each of six state/action pairs and a binary reading for each state. With reset fixed at state zero this gives 3^6 × 2^3 presentations. Unreachable states and duplicate behaviours are included. For each, compare its source and learned machine starting with the pair of reset states. Visit every reachable pair under both letters and check the readings. Closure under successors makes this an all-length comparison for that pair of machines. The 14472 visits count pairs separately across the census."""@en ;
+    obs:result """All 5832 predictors match. Of these, 2376 have one predictive state, 1400 have two and 2056 have three. The 690 distinct observation panels through depth three split into 1054 through depth four. By the proved depth bound those 1054 represent distinct complete behaviours. The all-length comparison checks prediction. It does not independently validate each generator or coordinate result."""@en ;
+    obs:witness """The first pair detected has IDs 848 and 857. Decode each ID into six base-three digits, least significant first, then three binary digits from the quotient. The transition rows in order are [2,0,1,1,1,0] and [2,0,2,1,1,0]. Both output tables are [1,0,0]. The 15 words through depth three give identical readings. Word 0001 gives 0 and 1 respectively."""@en ;
+    obs:revision """The first budget of 16 effects left 432 open closures. The revised budget of 32 covers even the maximum of 27 functions on any three-state set. A fresh run gave zero open closures with identical predictive counts. The five-state control preserves the failure path."""@en .
+
+obs:RepReproduction
+    obs:commands """lean -DwarningAsError=true proofs/StateDiscovery.lean
+lean -DwarningAsError=true proofs/ActionAlgebra.lean
+lean -DwarningAsError=true proofs/Coordinates.lean
+riot --validate --count README.ttl docs/*.ttl
+shacl validate --shapes docs/representation-validation.ttl --data docs/representation-experiments.ttl
+cd temporal
+tlc -workers 1 -config Representation.cfg Representation.tla
+tlc -workers 1 -config RepresentationReadingFails.cfg Representation.tla
+tlc -workers 1 -config RepresentationResetFails.cfg Representation.tla
+tlc -workers 1 -config RepresentationDropFails.cfg Representation.tla
+tlc -workers 1 -config RepresentationUnfairFails.cfg Representation.tla""" ;
+    obs:expected """The three new Lean files contain 27, 21 and 11 theorem declarations, including eight private lemmas. Version 0.4 has 172 theorem declarations in all. The main TLC run generates 420 states, with 241 distinct and maximum search depth 14. It checks all 22 candidate subsets of size at most two, including the empty set and choices containing the identity. Nine pairs generate all effects. Weak fairness of expansion is required for eventual completion."""@en ;
+    obs:negativeControls "The final four commands must fail. Expect ReadingEnough, ResetEnough and AllEffects violations, then a stuttering trace violating Completes when fairness is removed. The first three exit with code 12 and the last with 13 in the recorded TLC build."@en ;
+    obs:scopeLimit """These checks concern deterministic finite experiments, ideal mathematical models and specific implementations. They do not formally verify the compiler, establish an external state bound or show that hypothetical interventions exist in a physical apparatus."""@en .

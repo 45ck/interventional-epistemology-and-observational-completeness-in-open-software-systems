@@ -1,0 +1,92 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:RepresentationSources .
+obs:RepresentationSources
+    dcterms:title "Prior work on learning representations, operations and primitives"@en ;
+    dcterms:description """The experiments combine established constructions from machine identification, algebra and representation learning. The implementation, finite census and Lean developments in this repository are independent work. No claim of priority for the underlying mathematical ideas is intended."""@en ;
+    dcterms:references obs:RepMoore, obs:RepHartmanis, obs:RepAngluin, obs:RepConcepts,
+        obs:RepCausal, obs:RepPredictive, obs:RepRank, obs:RepMonoid, obs:RepLatents .
+
+obs:RepMoore
+    dcterms:title "Gedanken-Experiments on Sequential Machines"@en ;
+    dcterms:creator "Edward F. Moore" ;
+    dcterms:issued "1956"^^xsd:gYear ;
+    dcterms:source <https://doi.org/10.1515/9781400882618-006> ;
+    obs:reportedResult "A finite interaction can fit distinguishable machines. Restricting the class of possible machines changes which identification tasks are feasible."@en ;
+    obs:designLesson "Keep a delayed change that contradicts an early fit and state the size bound separately from the observations."@en ;
+    rdfs:seeAlso obs:RepDepth, obs:RepLimits .
+
+obs:RepHartmanis
+    dcterms:title "Loop-free structure of sequential machines"@en ;
+    dcterms:creator "J. Hartmanis" ;
+    dcterms:issued "1962"^^xsd:gYear ;
+    dcterms:source <https://doi.org/10.1016/S0019-9958(62)90193-6> ;
+    obs:reportedResult "Partitions respecting transitions capture constraints on realising a machine using smaller components."@en ;
+    obs:designLesson "Test every partition for stability. Our experiment additionally requires full Cartesian occupancy and separate coordinate updates under a shared command. This is a restricted decomposition problem."@en ;
+    rdfs:seeAlso obs:RepProducts .
+
+obs:RepAngluin
+    dcterms:title "Learning Regular Sets from Queries and Counterexamples"@en ;
+    dcterms:creator "Dana Angluin" ;
+    dcterms:issued "1987"^^xsd:gYear ;
+    dcterms:source <https://people.eecs.berkeley.edu/~dawnsong/teaching/s10/papers/angluin87.pdf> ;
+    obs:reportedResult "The L* algorithm uses membership answers and access to equivalence queries with counterexamples to learn a regular language."@en ;
+    obs:designLesson "Use observation rows indexed by prefixes and suffixes. Our fixed-depth panel pays an exponential measurement cost and requires a state bound. It has no equivalence oracle."@en ;
+    rdfs:seeAlso obs:RepDepth .
+
+obs:RepConcepts
+    dcterms:title "Automatic Concept Formation in Pure Mathematics"@en ;
+    dcterms:creator "Simon Colton", "Alan Bundy", "Toby Walsh" ;
+    dcterms:issued "1999"^^xsd:gYear ;
+    dcterms:source <https://ijcai.org/proceedings/1999/112> ;
+    obs:reportedResult "HR generates concepts and conjectures in mathematical domains and uses proof and countermodel tools to evaluate them."@en ;
+    obs:designLesson "Separate the supplied operations for constructing concepts from the concepts discovered. Our search constructs equivalence classes and stable partitions within a supplied language."@en ;
+    rdfs:seeAlso obs:RepPremises .
+
+obs:RepCausal
+    dcterms:title "Computational Mechanics: Pattern and Prediction, Structure and Simplicity"@en ;
+    dcterms:creator "Cosma Rohilla Shalizi", "James P. Crutchfield" ;
+    dcterms:issued "2001"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/cond-mat/9907176> ;
+    obs:reportedResult "Histories grouped by their conditional distributions of futures give a minimal predictive description under the paper’s process assumptions."@en ;
+    obs:designLesson "Our exact controlled readings permit direct equality tests. Stochastic systems need distributional evidence and additional assumptions."@en ;
+    rdfs:seeAlso obs:RepStates .
+
+obs:RepPredictive
+    dcterms:title "Predictive Representations of State"@en ;
+    dcterms:creator "Michael L. Littman", "Richard S. Sutton", "Satinder Singh" ;
+    dcterms:issued "2001"^^xsd:gYear ;
+    dcterms:source <https://proceedings.neurips.cc/paper_files/paper/2001/file/1e4d36177d71bbb3558e43af9577d70e-Paper.pdf> ;
+    obs:reportedResult "Predictions conditioned on future actions can represent the state of a controlled process."@en ;
+    obs:designLesson "Supply a concrete future test for each pair of learned states. The present study uses deterministic observations and makes no claim about estimating noisy predictive probabilities."@en ;
+    rdfs:seeAlso obs:RepStates .
+
+obs:RepRank
+    dcterms:title "The minimal number of generators of a finite semigroup"@en ;
+    dcterms:creator "Robert D. Gray" ;
+    dcterms:date "2013"^^xsd:gYear ;
+    dcterms:source <https://arxiv.org/abs/1307.8280> ;
+    obs:reportedResult "The preprint studies the smallest generating sets for finite semigroups and gives rank results for particular structural families."@en ;
+    obs:designLesson "We count generators with the empty word available for free. A semigroup convention requiring a nonempty product can change the answer. Our small tables use exhaustive search."@en ;
+    rdfs:seeAlso obs:RepGenerators .
+
+obs:RepMonoid
+    dcterms:title "A Categorical Approach to Syntactic Monoids"@en ;
+    dcterms:creator "Jiří Adámek", "Stefan Milius", "Henning Urbat" ;
+    dcterms:issued "2018"^^xsd:gYear ;
+    dcterms:source <https://lmcs.episciences.org/4505> ;
+    obs:reportedResult "The syntactic quotient by context agrees with the transition monoid of a minimal automaton in the settings treated."@en ;
+    obs:designLesson "Distinguish operations in both left and right contexts. Lean verifies the connection directly for deterministic response functions with arbitrary output types."@en ;
+    rdfs:seeAlso obs:RepActions .
+
+obs:RepLatents
+    dcterms:title "Challenging Common Assumptions in the Unsupervised Learning of Disentangled Representations"@en ;
+    dcterms:creator "Francesco Locatello and colleagues" ;
+    dcterms:issued "2019"^^xsd:gYear ;
+    dcterms:source <https://proceedings.mlr.press/v97/locatello19a.html> ;
+    obs:reportedResult "Unsupervised factor recovery requires assumptions about the learner and data-generating process in the setting studied."@en ;
+    obs:designLesson "Show competing coordinates and say which additional constraint would select one. The switch example has its own deterministic proof and does not rely on a statistical impossibility theorem."@en ;
+    rdfs:seeAlso obs:RepAmbiguity .

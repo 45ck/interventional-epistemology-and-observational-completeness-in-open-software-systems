@@ -7,6 +7,9 @@
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
 #   blood test --engine vm --timeout 120
+#   blood run --dev -- represent representations/triangle.json
+#   blood run --dev -- represent representations/switches.json
+#   blood run --dev -- census
 #   blood run --dev -- simulate cubic
 #   blood run --dev -- simulate delayed
 #   blood run --dev -- law observations/quartic.json
@@ -20,18 +23,32 @@
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.3.0" ;
+    schema:version "0.4.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations, chooses further experiments and constructs competing laws that agree on everything measured so far. Each result states what information the experimenter was given."""@en ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth starts with sequences of anonymous actions and their readings. It derives states, operations, generating sets and alternative coordinate systems. Each study states what information the experimenter was given."""@en ;
     dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
         obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
-        obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation ;
+        obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
+        obs:Representations, obs:RepresentationExperiments, obs:RepresentationSources, obs:RepresentationValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
+    obs:readingOrder (obs:Representations obs:RepresentationExperiments obs:RepresentationSources obs:RepresentationValidation
+                      obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
                       obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
                       obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# What can an experiment tell us about the language used to describe it?
+
+obs:Representations obs:file "docs/representations.ttl" ;
+    rdfs:label "Discovering mathematical representations and the limits of primitive coverage"@en ;
+    rdfs:comment """Two buttons and a single light suffice to recover a six-operation algebra in one experiment. Nine distinct pairs generate it. In a second experiment, three ways to assign two binary coordinates predict the same readings. Lean proves when the predictive representation is complete and why the experiment cannot uniquely identify hidden components."""@en .
+obs:RepresentationExperiments obs:file "docs/representation-experiments.ttl" ;
+    rdfs:label "Run seven experiments and check every labelled two-button, three-state system with a binary output"@en .
+obs:RepresentationSources obs:file "docs/representation-sources.ttl" ;
+    rdfs:label "Prior research on representation, mathematical concepts, finite machines and identifiability"@en .
+obs:RepresentationValidation obs:file "docs/representation-validation.ttl" ;
+    rdfs:label "Check the recorded boundaries between prediction, closure, refutation and missing maps"@en .
 
 # Can a learner recover an equation it did not start with?
 

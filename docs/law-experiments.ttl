@@ -23,7 +23,7 @@ blood build --dev -o observatory
 ./observatory law observations/quartic.json
 ./observatory law observations/delayed.json
 ./observatory series observations/boyle.json""" ;
-    obs:expected """The suite has 25 tests, including four for motion and three for regression. Each simulate command returns first and continued. Both contain rounds, stop_rule, dataset and audit. Each supplied motion file equals the corresponding first.dataset. Passing either dataset to law reproduces the corresponding audit. Each response is JSON."""@en .
+    obs:expected """Version 0.3 had 25 tests, including four for motion and three for regression. Each simulate command returns first and continued. Both contain rounds, stop_rule, dataset and audit. Each supplied motion file equals the corresponding first.dataset. Passing either dataset to law reproduces the corresponding audit. Each response is JSON."""@en .
 
 obs:MotionFormat
     rdfs:label "Fit new position readings or request the next preparation"@en ;
@@ -95,5 +95,5 @@ tlc -workers 1 -config LawDiscovery.cfg LawDiscovery.tla
 tlc -workers 1 -config LawExtended.cfg LawDiscovery.tla
 tlc -workers 1 -config LawHiddenFails.cfg LawDiscovery.tla
 tlc -workers 1 -config LawAxesFails.cfg LawDiscovery.tla""" ;
-    obs:expected """Lean checks 37 named theorems in Laws and 8 in LawLimits, bringing the repository total to 113. The final two TLC commands are deliberate negative controls. Each must exit with a HeldOutFit violation. The first hides the quartic correction. The second collects axis readings only and misses the mixed term at (1,1)."""@en ;
+    obs:expected """Lean checks 37 named theorems in Laws and 8 in LawLimits, bringing the version 0.3 total to 113. The final two TLC commands are deliberate negative controls. Each must exit with a HeldOutFit violation. The first hides the quartic correction. The second collects axis readings only and misses the mixed term at (1,1)."""@en ;
     obs:temporal """TLC considers all orders respecting coordinatewise predecessors. Weak fairness applies to collection. For degree three and four the checks cover 42 and 132 distinct states respectively, including eventual completion, expected coefficients and agreement on the remaining 26 and 21 points of {0,…,5}². These are finite schedule checks with fixed orders. They do not verify the simulator's stopping policy, the regression or a compiler."""@en .

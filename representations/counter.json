@@ -1,0 +1,50 @@
+{
+  "alphabet": 1,
+  "horizon": 3,
+  "assume_bound": true,
+  "readings": [
+    7,
+    18,
+    29,
+    29,
+    29
+  ],
+  "checks": [
+    {
+      "actions": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reading": 29
+    },
+    {
+      "actions": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reading": 29
+    },
+    {
+      "actions": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reading": 29
+    }
+  ]
+}

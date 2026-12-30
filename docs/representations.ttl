@@ -1,0 +1,79 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Study dcterms:hasPart obs:Representations .
+obs:Representations
+    dcterms:title "Deriving states, operations and coordinates from experimental distinctions"@en ;
+    dcterms:description """Which mathematical objects must an experimenter introduce to predict every available experiment? Start with a reset button, action tokens and a way to compare readings. One experiment recovers the six symmetries of a triangle without supplying a triangle. Another admits three different pairs of binary coordinates. The predictive distinctions can be forced by the evidence even when the choice of primitives remains ambiguous."""@en ;
+    obs:readingOrder (obs:RepPremises obs:RepStates obs:RepDepth obs:RepActions obs:RepGenerators obs:RepProducts obs:RepAmbiguity obs:RepExtensions obs:RepLimits obs:RepApplication) ;
+    dcterms:references obs:RepresentationExperiments, obs:RepresentationSources ;
+    obs:source "representation.blood", "sources.blood", "proofs/StateDiscovery.lean", "proofs/ActionAlgebra.lean", "proofs/Coordinates.lean", "temporal/Representation.tla" .
+
+obs:RepPremises
+    rdfs:label "What does the learner still have to assume?"@en ;
+    obs:argument """Let A be a supplied alphabet of interventions. A word is a sequence of actions, including the empty sequence ε. Write uv for doing u followed by v. Reset and measure the final response F(w) after each word. The program needs only equality of action tokens and equality of output tokens. Changing the numerical names of the readings preserves its comparisons. It receives no transition table, state identifiers, coordinates, group law or physical interpretation."""@en ;
+    obs:assumptions """The apparatus resets reliably. The same sequence has the same result each time. Any listed action can follow any reachable history. Sequence order, equality, repeatability, composition, the available alphabet and the choice of observable are given. The learner is already operating in a mathematics of finite sequences, functions, equivalence and counting. Calling that starting point assumption-free would hide essential information."""@en ;
+    obs:decision """Separate four questions. Which histories must be distinguished? Which actions have different effects? Which operations suffice to express the rest? Which coordinates let us update parts of a state separately? Each has a different criterion for something being missing."""@en .
+
+obs:RepStates
+    rdfs:label "A state is what the history lets us predict"@en ;
+    obs:definition """Assign history u the function t ↦ F(ut). Identify u and v precisely when F(ut) = F(vt) for every continuation t. Equality survives appending the same action a because at is itself a continuation. The transition takes the class of u to the class of ua. The output is the value at ε."""@en ;
+    obs:claim """This representation predicts the reading after every finite word. Every other exact predictive encoding of reachable histories has a unique map onto these states preserving the encoding of each history. If two histories are separated by some future test, any exact encoding must keep them apart. This gives a minimal predictive representation up to renaming."""@en ;
+    obs:example """In the triangle data, 0 and 00 both end with the lamp off. Appending 0 gives readings 0 and 1. That single observation forces a distinction the present lamp cannot express. Other hidden differences that never change any future reading remain merged."""@en ;
+    obs:checkedBy "ActionAlgebra.state_eq_iff", "ActionAlgebra.recovers_reading", "ActionAlgebra.minimal_predictor", "ActionAlgebra.machine_minimal" .
+
+obs:RepDepth
+    rdfs:label "When can a finite panel replace all continuations?"@en ;
+    obs:hypothesis "Assume the readings come from a deterministic machine with at most N states, N ≥ 1, including the reset state. A valid bound on reachable states suffices after restricting the machine to those states."@en ;
+    obs:argument """Each reachable state has an access word of length at most N−1, because a shortest path cannot revisit a state. Group states by their readings after suffixes of length at most d. At d = 0 the partition is already stable if all readings are the same. Otherwise it has at least two classes. Each further refinement either splits a class or reaches a fixed point. Once two successive partitions agree, appending another action cannot create a distinction. There are at most N classes, so d = max(0,N−2) suffices."""@en ;
+    obs:construction """Use every access prefix of length at most N−1 and one more action to obtain its successors. Compare their rows of suffix readings through d. Replace each successor by any matching short representative. All concatenated queries have length at most N+d. The first matching representative is a convenient naming convention. Induction over future actions gives exact prediction for arbitrary word lengths."""@en ;
+    obs:claim """Two machines with bounds N and M that agree through length N+M−2 agree forever. Apply the suffix result to the disjoint union of the two state spaces. For N = 3 and two letters, 31 reset experiments through length four suffice. The census finds a pair that agrees through length three and differs at 0001. This establishes a worst-case depth requirement for that class. It leaves open the minimum number of adaptive queries."""@en ;
+    obs:checkedBy "StateDiscovery.access_bound", "StateDiscovery.suffix_bound_improved", "StateDiscovery.table_closed", "StateDiscovery.replay_correct_improved", "StateDiscovery.identification_improved", "StateDiscovery.access_tight", "StateDiscovery.suffix_tight" .
+
+obs:RepActions
+    rdfs:label "Recover operations by testing them in context"@en ;
+    obs:definition """The effect of word u maps each predictive state reached by p to the one reached by pu. Words u and v represent the same operation exactly when F(put) = F(pvt) for all preparations p and continuations t. Equality just at reset can lose information. In the triangle experiment, ε and 1 agree on all future tests from reset. Prepare with 0 and follow with 0. Then 00 and 010 give different readings."""@en ;
+    obs:argument """Start with the identity transformation. Append every letter to each discovered transformation, merging only identical images of all predictive states. A complete certificate contains the identity, includes every one-letter extension of every entry and has an actual word witnessing each entry. Induction on word length rules out omissions. The witnesses rule out extra entries. Composition of the resulting transformations is associative with an identity, so the learner has constructed a monoid."""@en ;
+    obs:claim "A closed, witnessed table covers exactly the distinguishable operations expressible by finite sequences from A. With n states, at most n^n transformations exist. An open table from a budget-limited search cannot support this claim."@en ;
+    obs:checkedBy "ActionAlgebra.act_eq_iff", "ActionAlgebra.act_append", "ActionAlgebra.certificate_iff_exact", "ActionAlgebra.missing_iff_unexpressible" .
+
+obs:RepGenerators
+    rdfs:label "Which operations should be called primitive?"@en ;
+    obs:definition """Allow any recovered transformation to become a named operation, including a compound one. Count how few such names suffice when composition and the empty word are free. Search all subsets of nonidentity effects in increasing size. Close each under appending its members. Keep every successful subset at the first successful size. The supplied letters generate the table, so their number bounds the search depth."""@en ;
+    obs:result """In the triangle experiment, each of the six effects permutes three states. All six permutations occur. The algebra is the symmetric group S₃ with the experimental order of composition. Its three swaps and two nonidentity rotations yield three distinct pairs of swaps and six mixed pairs that generate the whole group. A single element only generates powers of itself, which commute. The whole group has noncommuting elements. Thus the minimum is two, with nine different pairs and an empty intersection."""@en ;
+    obs:scopeLimit """No individual transformation is essential to every smallest basis here. A different cost for compound operations changes the question. A minimum generating set does not identify which physical actuators are installed. The numerical rank and nine-pair result are checked by Blood and a separate finite TLA+ model."""@en .
+
+obs:RepProducts
+    rdfs:label "Invent coordinates by factoring the transition system"@en ;
+    obs:argument """A label f can be updated from its own value and action a if and only if f(s) = f(t) implies f(step(s,a)) = f(step(t,a)). This gives a test for candidate coordinates without a supplied formula for f. Enumerate partitions by assigning each next state to an existing block or to the next unused block. The first occurrence of each block fixes its name. Keeping only stable partitions removes coordinates that require information from outside their value."""@en ;
+    obs:claim """For two such coordinates, require each state to have a different pair of labels and every possible pair to occur. For finite sets, injectivity plus equality of the number of cells and states checks both. A decoder then exists in both directions and each coordinate has its own update rule for every action. The two rules share the same action. The observation itself may depend on both coordinates."""@en ;
+    obs:scopeLimit "The implementation reports nontrivial stable partitions and every unordered pair that forms a full Cartesian product. A lossy projection, an embedding with empty cells or a decomposition allowing communication between factors solves a different problem."@en ;
+    obs:checkedBy "Coordinates.coordinate_iff", "Coordinates.unique_update", "Coordinates.tracks_words", "Coordinates.product_iff" .
+
+obs:RepAmbiguity
+    rdfs:label "Even infinitely many experiments can leave the coordinate choice open"@en ;
+    obs:result """The four-state switch experiment reveals three binary partitions. Once a source description (x,y) is chosen, the three can be named x, y and parity x XOR y. Any two recover the whole state. After fixing the label of reset, Lean exhausts the eight possible assignments to the three other states and verifies exactly these three nonconstant stable binary partitions."""@en ;
+    obs:argument """Consider two devices starting at (0,0) with a lamp on exactly at (0,0). Button 0 toggles the first bit on both devices. Button 1 toggles only the second bit in one and both bits in the other. Their internal values differ after button 1. The recoding (x,y) ↦ (x XOR y,y) commutes with the two transition rules and preserves the lamp. Induction shows that every possible button sequence produces identical readings."""@en ;
+    obs:decision """Requiring each button to change at most one coordinate selects a single pair of partitions. The example shows why that extra requirement is a preference or an independent physical premise. To test a claim about the actual wiring, obtain a separate observation of a component or an intervention on the wiring."""@en ;
+    obs:checkedBy "Coordinates.normal_form", "Coordinates.binary_factors", "Coordinates.three_grids", "Coordinates.locality_depends_on_buttons", "Coordinates.change_of_coordinates", "Coordinates.equivalent_readings", "Coordinates.hidden_bit_differs" .
+
+obs:RepExtensions
+    rdfs:label "Turn a gap into a proposed experiment"@en ;
+    obs:argument """On n discovered states, subtract the number of distinct known effects m from n^n. If positive, enumerate state maps until one is absent. For each known effect pick a state on which the proposed map differs. Prepare that state with its access word. Apply either the proposed map or the known word. A separating suffix for the two destination states supplies the observable contrast."""@en ;
+    obs:example """In the triangle example 21 of the 27 maps are absent. The first maps all states to the initial state. The program proposes six contrasts against the known effects. The experimenter's external reset is a preparation step outside A. Allowing it inside a word as a new button would change the set of expressible effects."""@en ;
+    obs:scopeLimit """These are possible maps of the existing predictive states. Their feasibility needs evidence. Even if all n^n maps are available, new physical states, a different measurement, new kinds of inputs or additional outputs can still change the representation."""@en ;
+    obs:checkedBy "ActionAlgebra.old_readings", "ActionAlgebra.fresh_letter", "ActionAlgebra.omitted_primitive" .
+
+obs:RepLimits
+    rdfs:label "Why there is no unrestricted certificate of primitive completeness"@en ;
+    obs:claim """For a nonempty alphabet and at least two readings, any finite consistent dataset permits a completion in which all sufficiently long words act identically and, for every k, another completion with at least k pairwise distinguishable word effects. They agree on the entire recorded experiment. Even knowing F on all old words cannot constrain the effect assigned to a new letter without additional assumptions."""@en ;
+    obs:argument """Let D be the longest tested length. Copy the measured behaviour through D. One continuation returns a fixed reading forever. Another briefly changes that reading at length D+1+k only. The next k powers of one letter after D look the same immediately, but suitable continuations can move one of them to the pulse and leave another outside it. For a new letter, assign two different transformations on existing states. Every old experiment still agrees. A preparatory word and a suffix expose the difference only after using the new letter."""@en ;
+    obs:checkedBy "ActionAlgebra.finite_transcript_rivals", "ActionAlgebra.fresh_letter" ;
+    obs:decision """A swarm can divide up the search. Agents restricted to the same evidence face the same indistinguishable cases. State the input and measurement boundary, give a certificate inside it, preserve the rivals and identify which new observation would change the conclusion."""@en .
+
+obs:RepApplication
+    rdfs:label "Application to a full-stack interface"@en ;
+    obs:argument """Imagine a sandbox checkout that shows a pending screen both before and after its worker has accepted a job. A subsequent cancel followed by refresh might distinguish those histories. Treat that suffix as a regression test and retain separate predictive states. If receipts and worker effects never appear in any available reading, the learner can still merge histories that require different financial or operational decisions. Add an independent readout of those effects and repeat the experiment."""@en ;
+    obs:scopeLimit "This is an illustrative transfer. The executable consumes recorded symbols. It does not act on a service, infer human intent or validate production resets."@en .
