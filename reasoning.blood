@@ -1,0 +1,329 @@
+namespace observatory
+
+// A task gives permissible responses, not names for the mental operations
+// that might produce them. allowed[x*queries+q] is a mask of action IDs.
+@derive(std.Json)
+pub struct ReasonTask {
+    events: u64,
+    queries: u64,
+    actions: u64,
+    allowed: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct Protocol {
+    states: u64,
+    questions: u64,
+    outputs: u64,
+    encode: Vec<u64>,
+    read: Vec<u64>,
+    decide: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct EarlyProtocol {
+    states: u64,
+    save: Vec<u64>,
+    decide: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct Capacity {
+    status: str,
+    infeasible_cells: Vec<u64>,
+    event_conflicts: Vec<u64>,
+    query_conflicts: Vec<u64>,
+    examined: u64,
+    feasible: u64,
+    early: Vec<EarlyProtocol>,
+    frontier: Vec<Protocol>
+}
+
+priv struct Coding {
+    size: u64,
+    labels: Vec<u64>
+}
+
+// Restricted growth strings enumerate each equivalence relation exactly
+// once. The first position is zero. A later position can reuse any old
+// label or introduce exactly the next unused label.
+priv fn partitions(n: u64) -> Vec<Coding> {
+    let rows = Vec.new<Coding>()
+    let x = Vec.filled<u64>(n,0)
+    let limit = Vec.filled<u64>(n,0)
+    while true {
+        let k: u64 = 0
+        for i in 0..n {
+            limit[i] = k
+            if x[i] == k { k = k+1 }
+        }
+        rows.push(Coding { size: k, labels: x.slice(0,n) })
+        let pos = n
+        while pos > 0 && x[pos-1] == limit[pos-1] {
+            pos = pos-1
+            x[pos] = 0
+        }
+        if pos == 0 { break }
+        x[pos-1] = x[pos-1]+1
+    }
+    rows
+}
+
+// Minimal groups that cannot all be confused, even if the other input
+// is perfectly distinguished. A group can conflict with no bad pair.
+priv fn forbidden_groups(t: ReasonTask, transpose: bool) -> Vec<u64> {
+    let n = if transpose { t.queries } else { t.events }
+    let m = if transpose { t.events } else { t.queries }
+    let bad = Vec.new<u64>()
+    for g in 1..unit_bit(n) {
+        if !contains_basis(g,bad) {
+            for q in 0..m {
+                let common = unit_bit(t.actions)-1
+                for x in 0..n {
+                    if member_at(g,x) {
+                        let offset = if transpose { q*t.queries+x } else { x*t.queries+q }
+                        common = common & t.allowed[offset]
+                    }
+                }
+                if common == 0 { bad.push(g); break }
+            }
+        }
+    }
+    bad
+}
+
+priv fn weight(mask: u64) -> u64 {
+    let k: u64 = 0
+    let bits = mask
+    while bits != 0 { k = k+1; bits = bits & (bits-1) }
+    k
+}
+
+// Choose the smallest palette meeting every nonempty rectangle. It is
+// enough to store one witness per cost. Any larger palette is dominated.
+priv fn palette(cells: Vec<u64>, actions: u64) -> u64 {
+    let best = unit_bit(actions)-1
+    let count = actions
+    for mask in 1..unit_bit(actions) {
+        let size = weight(mask)
+        if size < count {
+            let works = for i in 0..cells.len() {
+                if (cells[i] & mask) == 0 { break false }
+            } else { true }
+            if works { best = mask; count = size }
+        }
+    }
+    best
+}
+
+// Expose the very same question to the encoder as well as the decoder.
+// For each column the range of an exact decoder must hit every cell.
+// Different questions can reuse the same state numbers for different answers.
+priv fn early_protocol(t: ReasonTask) -> EarlyProtocol {
+    let save = Vec.filled<u64>(t.allowed.len(),0)
+    let decide = Vec.filled<u64>(t.queries*t.actions,0)
+    let states: u64 = 0
+    for q in 0..t.queries {
+        let column = Vec.new<u64>()
+        for i in 0..t.events { column.push(t.allowed[i*t.queries+q]) }
+        let chosen = palette(column,t.actions)
+        let k: u64 = 0
+        for a in 0..t.actions {
+            if member_at(chosen,a) {
+                decide[k*t.queries+q] = a
+                k = k+1
+            }
+        }
+        if k > states { states = k }
+        for i in 0..t.events {
+            let id = i*t.queries+q
+            let m: u64 = 0
+            while m < k && !member_at(column[i],decide[m*t.queries+q]) { m = m+1 }
+            assert m < k
+            save[id] = m
+        }
+    }
+    EarlyProtocol { states: states, save: move save, decide: decide.slice(0,states*t.queries) }
+}
+
+// Use a flat index so that cost enumeration has deterministic order.
+priv fn slot(t: ReasonTask, r: u64, q: u64, a: u64) -> u64 {
+    ((r-1)*t.queries+q-1)*t.actions+a-1
+}
+
+priv fn dominated(t: ReasonTask, exists: Vec<bool>, r: u64, q: u64, a: u64) -> bool {
+    for i in 1..(r+1) {
+        for j in 1..(q+1) {
+            for k in 1..(a+1) {
+                if (i < r || j < q || k < a) && exists[slot(t,i,j,k)] { return true }
+            }
+        }
+    }
+    false
+}
+
+priv fn replay_protocol(t: ReasonTask, p: Protocol) -> bool {
+    if p.encode.len() != t.events || p.read.len() != t.queries ||
+       p.decide.len() != p.states*p.questions { return false }
+    let used: u64 = 0
+    for x in 0..t.events {
+        if p.encode[x] >= p.states { return false }
+        for q in 0..t.queries {
+            if p.read[q] >= p.questions { return false }
+            let output = p.decide[p.encode[x]*p.questions+p.read[q]]
+            if output >= t.actions || !member_at(t.allowed[x*t.queries+q],output) { return false }
+            used = used | unit_bit(output)
+        }
+    }
+    weight(used) == p.outputs
+}
+
+pub fn reason(t: ReasonTask) -> Capacity fails { std.Malformed } {
+    if t.events == 0 || t.events > 8 || t.queries == 0 || t.queries > 4 ||
+        t.actions == 0 || t.actions > 4 || t.allowed.len() != t.events*t.queries {
+        fail std.Malformed { at: t.allowed.len() }
+    }
+    let full = unit_bit(t.actions)-1
+    let answer = Capacity { status: "infeasible", infeasible_cells: Vec.new<u64>(),
+        event_conflicts: Vec.new<u64>(), query_conflicts: Vec.new<u64>(),
+        examined: 0, feasible: 0, early: Vec.new<EarlyProtocol>(), frontier: Vec.new<Protocol>() }
+    for i in 0..t.allowed.len() {
+        if t.allowed[i] > full { fail std.Malformed { at: i } }
+        if t.allowed[i] == 0 { answer.infeasible_cells.push(i) }
+    }
+    if !answer.infeasible_cells.is_empty() { return answer }
+    answer.early.push(early_protocol(t))
+    answer.event_conflicts = forbidden_groups(t,false)
+    answer.query_conflicts = forbidden_groups(t,true)
+    let xs = partitions(t.events)
+    let ys = partitions(t.queries)
+    let exists = Vec.filled<bool>(t.events*t.queries*t.actions,false)
+    let examples = Vec.new<Protocol>()
+    for i in 0..xs.len() {
+        for j in 0..ys.len() {
+            answer.examined = answer.examined+1
+            let r = xs[i].size
+            let c = ys[j].size
+            let cells = Vec.filled<u64>(r*c,full)
+            let ok = for z in 0..t.allowed.len() {
+                let at = xs[i].labels[z/t.queries]*c+ys[j].labels[z%t.queries]
+                cells[at] = cells[at] & t.allowed[z]
+                if cells[at] == 0 { break false }
+            } else { true }
+            if ok {
+                answer.feasible = answer.feasible+1
+                let mask = palette(cells,t.actions)
+                let a = weight(mask)
+                let id = slot(t,r,c,a)
+                if !exists[id] {
+                    exists[id] = true
+                    let actions = Vec.new<u64>()
+                    for k in 0..cells.len() {
+                        let output: u64 = 0
+                        while !member_at(cells[k] & mask,output) { output = output+1 }
+                        actions.push(output)
+                    }
+                    examples.push(Protocol { states: r, questions: c, outputs: a,
+                        encode: xs[i].labels.slice(0,t.events), read: ys[j].labels.slice(0,t.queries),
+                        decide: move actions })
+                }
+            }
+        }
+    }
+    for i in 0..examples.len() {
+        let r = examples[i].states
+        let c = examples[i].questions
+        let a = examples[i].outputs
+        if !dominated(t,exists,r,c,a) {
+            assert replay_protocol(t,examples[i])
+            assert answer.early[0].states <= r
+            answer.frontier.push(Protocol { states: r, questions: c, outputs: a,
+                encode: examples[i].encode.slice(0,t.events), read: examples[i].read.slice(0,t.queries),
+                decide: examples[i].decide.slice(0,r*c) })
+        }
+    }
+    assert !answer.frontier.is_empty()
+    answer.status = "exact_for_table"
+    answer
+}
+
+test "the 343 three-event tasks agree with direct answer assignments" {
+    let counts = Vec.filled<u64>(4,0)
+    for a in 1..8 {
+        for b in 1..8 {
+            for c in 1..8 {
+                let table = Vec.new<u64>()
+                table.push(a)
+                table.push(b)
+                table.push(c)
+                let t = ReasonTask { events: 3, queries: 1, actions: 3, allowed: move table }
+                let found = reason(t)?
+                let optimum: u64 = 4
+                for index in 0..27 {
+                    let x = index/9
+                    let y = (index/3)%3
+                    let z = index%3
+                    if member_at(a,x) && member_at(b,y) && member_at(c,z) {
+                        let size = weight(unit_bit(x) | unit_bit(y) | unit_bit(z))
+                        if size < optimum { optimum = size }
+                    }
+                }
+                assert found.frontier.len() == 1 && found.examined == 5
+                assert found.frontier[0].states == optimum && found.frontier[0].outputs == optimum
+                assert replay_protocol(t,found.frontier[0])
+                counts[optimum] = counts[optimum]+1
+            }
+        }
+    }
+    assert counts[1] == 169 && counts[2] == 168 && counts[3] == 6
+}
+
+test "all pairs compatible, whole group incompatible" {
+    let t = std.json.decode<ReasonTask>(r#"{"events":3,"queries":1,"actions":3,"allowed":[3,6,5]}"#)?
+    let result = reason(t)?
+    assert result.event_conflicts.len() == 1 && result.event_conflicts[0] == 7
+    assert result.feasible == 4 && result.frontier[0].states == 2
+    let bad = result.frontier[0].decide[0]
+    assert bad < 3
+    t.allowed[0] = 7-unit_bit(bad)
+    assert !replay_protocol(t,result.frontier[0])
+}
+
+test "the two channels compete and neither cost vector dominates" {
+    let t = std.json.decode<ReasonTask>(r#"{"events":2,"queries":2,"actions":2,"allowed":[1,3,3,2]}"#)?
+    let result = reason(t)?
+    assert result.frontier.len() == 2 && result.event_conflicts.is_empty() && result.query_conflicts.is_empty()
+    assert result.frontier[0].states == 1 && result.frontier[0].questions == 2
+    assert result.frontier[1].states == 2 && result.frontier[1].questions == 1
+    assert result.feasible == 3
+    t.allowed[1] = 0
+    let blocked = reason(t)?
+    assert blocked.status == "infeasible" && blocked.frontier.is_empty() && blocked.infeasible_cells[0] == 1
+    t.allowed[1] = 4
+    let out = try reason(t)
+    assert out.is_err()
+    t.allowed.clear()
+    let partial_table = try reason(t)
+    assert partial_table.is_err()
+    t.events = 0
+    let vacuous = try reason(t)
+    assert vacuous.is_err()
+}
+
+test "four actions and the output palette can matter separately" {
+    let t = std.json.decode<ReasonTask>(r#"{"events":2,"queries":2,"actions":4,"allowed":[3,10,12,12]}"#)?
+    let r = reason(t)?
+    assert r.frontier.len() == 1 && r.frontier[0].states == 2
+    assert r.frontier[0].questions == 1 && r.frontier[0].outputs == 2
+    assert partitions(5).len() == 52
+}
+
+test "same decision table, only the time at which the question arrives changes" {
+    let t = std.json.decode<ReasonTask>(r#"{"events":4,"queries":2,"actions":2,"allowed":[1,1,1,2,2,1,2,2]}"#)?
+    let r = reason(t)?
+    assert r.frontier.len() == 1 && r.frontier[0].states == 4 && r.early[0].states == 2
+    for i in 0..t.allowed.len() {
+        let m = r.early[0].save[i]
+        assert m < 2 && member_at(t.allowed[i],r.early[0].decide[m*t.queries+i%t.queries])
+    }
+}

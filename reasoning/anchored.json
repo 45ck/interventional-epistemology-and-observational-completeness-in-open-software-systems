@@ -1,0 +1,14 @@
+{
+  "nodes": 6,
+  "target": 3,
+  "edges": [
+    { "left": 0, "right": 1, "same": true },
+    { "left": 1, "right": 2, "same": false },
+    { "left": 2, "right": 3, "same": true },
+    { "left": 3, "right": 0, "same": false },
+    { "left": 4, "right": 5, "same": true }
+  ],
+  "pins": [
+    { "at": 0, "value": true }
+  ]
+}

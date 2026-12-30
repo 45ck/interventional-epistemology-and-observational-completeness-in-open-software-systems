@@ -7,6 +7,12 @@
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
 #   blood test --engine vm --timeout 360
+#   blood run --dev -- reason reasoning/lookup.json
+#   blood run --dev -- reason reasoning/triple.json
+#   blood run --dev -- orient reasoning/unanchored.json
+#   blood run --dev -- orient reasoning/anchored.json
+#   blood run --dev -- express reasoning/single.json
+#   blood run --dev -- bases
 #   blood run --dev -- assume metatheory/deletions.json
 #   blood run --dev -- assume metatheory/exposed.json
 #   blood run --dev -- probe metatheory/oracle.json
@@ -34,24 +40,38 @@
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.6.0" ;
+    schema:version "0.7.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss."""@en ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss. The seventh derives what a reasoner must distinguish to succeed and what an observer must know to judge success."""@en ;
     dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
         obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
         obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
         obs:Representations, obs:RepresentationExperiments, obs:RepresentationSources, obs:RepresentationValidation,
         obs:Foundations, obs:FoundationExperiments, obs:FoundationSources, obs:FoundationValidation,
-        obs:Metatheory, obs:MetaExperiments, obs:MetaSources, obs:MetaValidation ;
+        obs:Metatheory, obs:MetaExperiments, obs:MetaSources, obs:MetaValidation,
+        obs:Reasoning, obs:ReasonExperiments, obs:ReasonSources, obs:ReasonValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Metatheory obs:MetaExperiments obs:MetaSources obs:MetaValidation
+    obs:readingOrder (obs:Reasoning obs:ReasonExperiments obs:ReasonSources obs:ReasonValidation
+                      obs:Metatheory obs:MetaExperiments obs:MetaSources obs:MetaValidation
                       obs:Foundations obs:FoundationExperiments obs:FoundationSources obs:FoundationValidation
                       obs:Representations obs:RepresentationExperiments obs:RepresentationSources obs:RepresentationValidation
                       obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
                       obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
                       obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# Can investigators certify that they have named every condition?
+
+obs:Reasoning obs:file "docs/reasoning.ttl" ;
+    rdfs:label "What must a reasoner be able to do?"@en ;
+    dcterms:description """Take a record of three bits. Ask for one of them. If the question arrives after compression, any exact solver needs eight possible records. If it arrives first, two suffice. The task, the evidence available to the observer and the assumptions used in the proof each have different limits."""@en .
+obs:ReasonExperiments obs:file "docs/reasoning-experiments.ttl" ;
+    rdfs:label "Reproduce the search, change the evidence and check the counterexamples"@en .
+obs:ReasonSources obs:file "docs/reasoning-sources.ttl" ;
+    rdfs:label "Necessary conditions, communication, reference and functional completeness"@en .
+obs:ReasonValidation obs:file "docs/reasoning-validation.ttl" ;
+    rdfs:label "Check the recorded scope, resource counts and status of each result"@en .
 
 # Which assumptions could a proof checker miss?
 

@@ -1,0 +1,6 @@
+{
+  "events": 2,
+  "queries": 2,
+  "actions": 2,
+  "allowed": [ 1, 3, 3, 2 ]
+}

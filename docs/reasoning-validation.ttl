@@ -1,0 +1,82 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+obs:ReasonValidation
+    rdfs:label "Check the recorded outcomes of the reasoning experiments"@en ;
+    obs:method "Run shacl validate --shapes docs/reasoning-validation.ttl --data docs/reasoning-experiments.ttl with Apache Jena. These constraints check the graph. Replay the programs to check its numerical claims."@en .
+
+obs:ReasonExampleShape a sh:NodeShape ;
+    sh:targetClass obs:ReasonTrial, obs:ReferenceTrial, obs:RepertoireTrial ;
+    sh:property [ sh:path obs:file ; sh:datatype xsd:string ; sh:pattern "^reasoning/[a-z]+[.]json$" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:expected ; sh:datatype rdf:langString ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+obs:ReasonTableShape a sh:NodeShape ;
+    sh:targetClass obs:ReasonTrial ;
+    sh:targetNode obs:ReasonLookup, obs:ReasonTriple, obs:ReasonTradeoff, obs:ReasonConstant,
+        obs:ReasonIdentity, obs:ReasonDeduction, obs:ReasonImpossible ;
+    sh:class obs:ReasonTrial ;
+    sh:property [ sh:path obs:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:examined ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 62100 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:feasible ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:lessThanOrEquals obs:examined ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:frontierSize ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:lessThanOrEquals obs:feasible ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:lateStates ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 8 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:earlyStates ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 4 ; sh:lessThanOrEquals obs:lateStates ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:status ; sh:hasValue "exact_for_table" ],
+                      [ sh:path obs:frontierSize ; sh:minInclusive 1 ],
+                      [ sh:path obs:earlyStates ; sh:minInclusive 1 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "infeasible" ],
+                      [ sh:path obs:examined ; sh:hasValue 0 ],
+                      [ sh:path obs:lateStates ; sh:hasValue 0 ] ]
+    ) .
+
+obs:ReasonReferenceShape a sh:NodeShape ;
+    sh:targetClass obs:ReferenceTrial ;
+    sh:targetNode obs:ReasonUnanchored, obs:ReasonAnchored, obs:ReasonRemote, obs:ReasonCycle, obs:ReasonPins ;
+    sh:class obs:ReferenceTrial ;
+    sh:property [ sh:path obs:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:solutions ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 4294967296 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:witnessCount ; sh:datatype xsd:integer ; sh:lessThanOrEquals obs:solutions ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:placements ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:status ; sh:hasValue "target_fixed" ],
+                      [ sh:path obs:witnessCount ; sh:hasValue 1 ],
+                      [ sh:path obs:placements ; sh:minInclusive 1 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "target_ambiguous" ],
+                      [ sh:path obs:witnessCount ; sh:hasValue 2 ],
+                      [ sh:path obs:placements ; sh:minInclusive 1 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "inconsistent" ],
+                      [ sh:path obs:witnessCount ; sh:hasValue 0 ],
+                      [ sh:path obs:placements ; sh:hasValue 0 ],
+                      [ sh:path obs:solutions ; sh:hasValue 0 ] ]
+    ) .
+
+obs:ReasonGatesShape a sh:NodeShape ;
+    sh:targetClass obs:RepertoireTrial ;
+    sh:targetNode obs:ReasonWires, obs:ReasonCompare, obs:ReasonConjoin, obs:ReasonDual, obs:ReasonSingle ;
+    sh:class obs:RepertoireTrial ;
+    sh:property [ sh:path obs:complete ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:closureMask ; sh:datatype xsd:integer ; sh:minInclusive 5120 ; sh:maxInclusive 65535 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:additions ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 14 ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:complete ; sh:hasValue true ],
+                      [ sh:path obs:closureMask ; sh:hasValue 65535 ],
+                      [ sh:path obs:additions ; sh:hasValue 14 ] ]
+        [ sh:property [ sh:path obs:complete ; sh:hasValue false ],
+                      [ sh:path obs:closureMask ; sh:maxInclusive 65534 ],
+                      [ sh:path obs:additions ; sh:maxInclusive 13 ] ]
+    ) .
+
+obs:ReasonCensusShape a sh:NodeShape ;
+    sh:targetNode obs:ReasonBases ;
+    sh:class obs:RepertoireCensus ;
+    sh:property [ sh:path obs:repertoires ; sh:hasValue 65536 ; sh:maxCount 1 ],
+                [ sh:path obs:successes ; sh:hasValue 64800 ; sh:maxCount 1 ],
+                [ sh:path obs:failures ; sh:hasValue 736 ; sh:maxCount 1 ],
+                [ sh:path obs:closedCount ; sh:hasValue 26 ; sh:maxCount 1 ],
+                [ sh:path obs:minimalCount ; sh:hasValue 32 ; sh:maxCount 1 ],
+                [ sh:path obs:indispensableMask ; sh:hasValue 0 ; sh:maxCount 1 ] .

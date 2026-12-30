@@ -1,0 +1,55 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:ReasonSources
+    dcterms:title "Prior work on deriving conditions for success"@en ;
+    dcterms:description """These sources motivate the questions and mathematical methods. The formal statements, assumptions and limits are in the linked study. Numerical results come from this repository's experiments. No priority claim is made."""@en ;
+    dcterms:references obs:ReasonNecessity, obs:ReasonNorms, obs:ReasonIndex, obs:ReasonExtended, obs:ReasonGrounding, obs:ReasonSigned, obs:ReasonFunctional .
+
+obs:ReasonNecessity
+    dcterms:title "Transcendental Arguments"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/transcendental-arguments/> ;
+    dcterms:relation obs:ReasonStartingPoint ;
+    dcterms:description """The strategy starts with an acknowledged capacity or experience and asks what would have to be true for it to be possible. Here the starting claim is deliberately conditional on solving a specified task. A proposed necessity must survive alternative implementations."""@en .
+
+obs:ReasonNorms
+    dcterms:title "The Normative Status of Logic"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-normative/> ;
+    dcterms:relation obs:ReasonStartingPoint ;
+    dcterms:description """The debate over how logic guides reasoning motivates a separation between descriptions of what agents do and the standards against which an answer is evaluated. The study takes those standards as explicit input."""@en .
+
+obs:ReasonIndex
+    dcterms:title "Communication Complexity (for Algorithm Designers)"@en ;
+    dcterms:creator "Tim Roughgarden" ;
+    dcterms:source <https://arxiv.org/abs/1509.06257>, <https://theory.stanford.edu/~tim/w15/l/l2.pdf> ;
+    dcterms:relation obs:ReasonClock, obs:ReasonRectangles ;
+    dcterms:description """One-way INDEX separates the party with a string from the party with a query. Treat the saved state as their message. The Lean proof counts distinct messages for deterministic exact answers. The finite search also allows multiple acceptable answers and compression of questions."""@en .
+
+obs:ReasonExtended
+    dcterms:title "The Extended Mind"@en ;
+    dcterms:creator "Andy Clark", "David Chalmers" ;
+    dcterms:source <https://www.consc.net/papers/extended.html> ;
+    dcterms:relation obs:ReasonMemory ;
+    dcterms:description """The example of an external record motivates varying where stored information lives. Our construction preserves the answers while moving the record. It does not settle which objects count as part of a mind."""@en .
+
+obs:ReasonGrounding
+    dcterms:title "The Symbol Grounding Problem"@en ;
+    dcterms:creator "Stevan Harnad" ;
+    dcterms:source <https://arxiv.org/abs/cs/9906002> ;
+    dcterms:relation obs:ReasonTrust, obs:ReasonNames ;
+    dcterms:description """The problem of connecting formal symbols to what they refer to motivates the reversal experiment. That experiment addresses one Boolean ambiguity. An anchor supplies a particular interpretation and leaves its own justification open."""@en .
+
+obs:ReasonSigned
+    dcterms:title "Signed Graphs and Geometry"@en ;
+    dcterms:creator "Thomas Zaslavsky" ;
+    dcterms:source <https://people.math.binghamton.edu/zaslav/Tpapers/sggm.pdf> ;
+    dcterms:relation obs:ReasonTrust ;
+    dcterms:description """Signed paths and cycle balance provide the graph language for equality and inequality constraints. The study asks when a particular verdict follows from these comparisons plus directly supplied node values."""@en .
+
+obs:ReasonFunctional
+    dcterms:title "Functional completeness and the Sheffer stroke"@en ;
+    dcterms:source <https://www.jstor.org/stable/1988701>, <https://plato.stanford.edu/entries/logic-propositional/> ;
+    dcterms:relation obs:ReasonGates ;
+    dcterms:description """Sheffer's work on a single operation and the general theory of truth functions motivate asking which choices of primitive operations suffice. Our census ranges over subsets of the sixteen binary functions with input projections and reuse. The positive-arity proviso matters when no constants are supplied as leaves."""@en .

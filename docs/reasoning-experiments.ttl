@@ -1,0 +1,121 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:ReasonExperiments
+    dcterms:title "Reproduce the tests of necessary conditions"@en ;
+    dcterms:relation obs:Reasoning, obs:ReasonValidation ;
+    obs:method """Run from the project root with Blood 0.0.26. Append each command and its file to 'blood run --dev --'. For example, run 'blood run --dev -- reason reasoning/lookup.json'. The command 'blood run --dev -- bases' takes no file. Each run emits JSON. Indices and mask positions start at zero. Use 'blood test --engine vm --timeout 360' for the project tests."""@en ;
+    obs:readingOrder (obs:ReasonTable obs:ReasonGraphs obs:ReasonRepertoires obs:ReasonCrossCheck obs:ReasonProofAudit obs:ReasonSchedule) .
+
+obs:ReasonTable
+    obs:command "reason" ;
+    obs:input """Supply events (1 to 8), queries (1 to 4), actions (1 to 4) and an allowed array. At position x * queries + q, set bit a to permit answer a. The length must equal events * queries. Out-of-range bits and incomplete tables are invalid. A full mask explicitly permits every answer. A zero mask makes the whole task infeasible. The solver returns all such positions before attempting a search."""@en ;
+    obs:output """The frontier gives one witness per undominated triple (states, questions, outputs). Read decide[encode[x] * questions + read[q]]. For early[0], read decide[save[x * queries + q] * queries + q]. Compare each answer with the corresponding bit of the input. examined counts partition pairs and feasible counts pairs admitting a decoder. event_conflicts and query_conflicts list minimal incompatible subsets as masks with the other axis kept fully distinct. The two lists can both be empty even when merging both axes at once fails."""@en ;
+    obs:scope """In this graph lateStates and earlyStates count the minimum saved states across valid protocols at the two timings. Zero is a sentinel only on infeasible tasks. frontierSize counts cost triples. The expected field lists the triples in late order."""@en .
+
+obs:ReasonLookup a obs:ReasonTrial ;
+    obs:file "reasoning/lookup.json" ; obs:status "exact_for_table" ;
+    obs:examined 20700 ; obs:feasible 1 ; obs:frontierSize 1 ; obs:lateStates 8 ; obs:earlyStates 2 ;
+    obs:expected """(8,3,2). The eight inputs are the three-bit strings in integer order. Column zero asks for the least significant bit. Every pair of events conflicts on at least one question. Only one of 4140 times 5 partition pairs survives. The early protocol saves the queried bit on this same table."""@en .
+
+obs:ReasonTriple a obs:ReasonTrial ;
+    obs:file "reasoning/triple.json" ; obs:status "exact_for_table" ;
+    obs:examined 5 ; obs:feasible 4 ; obs:frontierSize 1 ; obs:lateStates 2 ; obs:earlyStates 2 ;
+    obs:expected """(2,1,2). Allowed masks 3,6,5 have a single minimal conflict, mask 7. Save [0,0,1] and answer [1,0] by saved state. This example needs a three-way check."""@en .
+
+obs:ReasonTradeoff a obs:ReasonTrial ;
+    obs:file "reasoning/tradeoff.json" ; obs:status "exact_for_table" ;
+    obs:examined 4 ; obs:feasible 3 ; obs:frontierSize 2 ; obs:lateStates 1 ; obs:earlyStates 1 ;
+    obs:expected """(1,2,2) or (2,1,2). Neither axis alone needs a split. The diagonal of masks 1,3,3,2 forces opposite answers. The vector of separate minima (1,1,2) is unattainable."""@en .
+
+obs:ReasonConstant a obs:ReasonTrial ;
+    obs:file "reasoning/constant.json" ; obs:status "exact_for_table" ;
+    obs:examined 30 ; obs:feasible 30 ; obs:frontierSize 1 ; obs:lateStates 1 ; obs:earlyStates 1 ;
+    obs:expected "(1,1,1). Always answering zero works despite variation in the permitted sets."@en .
+
+obs:ReasonIdentity a obs:ReasonTrial ;
+    obs:file "reasoning/early.json" ; obs:status "exact_for_table" ;
+    obs:examined 2 ; obs:feasible 1 ; obs:frontierSize 1 ; obs:lateStates 2 ; obs:earlyStates 2 ;
+    obs:expected "(2,1,2). One question asks for the input bit. Timing has no effect. Use lookup.json for the controlled timing comparison."@en .
+
+obs:ReasonDeduction a obs:ReasonTrial ;
+    obs:file "reasoning/deduction.json" ; obs:status "exact_for_table" ;
+    obs:examined 75 ; obs:feasible 1 ; obs:frontierSize 1 ; obs:lateStates 4 ; obs:earlyStates 2 ;
+    obs:expected "(4,3,2). For valuations of p and q in binary order, the three columns request conjunction, disjunction and material implication from p to q. Only masks enter the search."@en .
+
+obs:ReasonImpossible a obs:ReasonTrial ;
+    obs:file "reasoning/impossible.json" ; obs:status "infeasible" ;
+    obs:examined 0 ; obs:feasible 0 ; obs:frontierSize 0 ; obs:lateStates 0 ; obs:earlyStates 0 ;
+    obs:expected "Cell 1 permits no answer. Both result arrays are empty. Additional states cannot help."@en .
+
+obs:ReasonGraphs
+    obs:command "orient" ;
+    obs:input """Supply nodes (1 to 32), a target index, edges with left, right and Boolean same, and pins with at and Boolean value. Each array has at most 1024 entries. An edge states equality when same is true and inequality otherwise. A pin is a trusted value supplied from outside the comparison record."""@en ;
+    obs:output """For consistent data inspect the roots, parent links, parity to each root and fixed values. A witness is a bit mask of node values. Ambiguous targets have two witnesses agreeing with the record and disagreeing at the target. A fixed target has one witness even if other nodes remain ambiguous. extra_anchors proposes locations for fixing every node. minimum_choices counts minimum location sets. Contradictions return a conflicting edge or pins. The traversed forest may be partial in that case."""@en .
+
+obs:ReasonUnanchored a obs:ReferenceTrial ;
+    obs:file "reasoning/unanchored.json" ; obs:status "target_ambiguous" ;
+    obs:solutions 4 ; obs:witnessCount 2 ; obs:placements 8 ;
+    obs:expected "Reverse nodes 0 to 3 together. Witnesses 12 and 3 agree on all five comparisons and disagree on node 3. To fix all nodes, choose one of the four and one of nodes 4 and 5."@en .
+
+obs:ReasonAnchored a obs:ReferenceTrial ;
+    obs:file "reasoning/anchored.json" ; obs:status "target_fixed" ;
+    obs:solutions 2 ; obs:witnessCount 1 ; obs:placements 2 ;
+    obs:expected "Pin node 0 true. Node 3 is false in both solutions. Nodes 4 and 5 remain free to change together."@en .
+
+obs:ReasonRemote a obs:ReferenceTrial ;
+    obs:file "reasoning/remote.json" ; obs:status "target_ambiguous" ;
+    obs:solutions 2 ; obs:witnessCount 2 ; obs:placements 4 ;
+    obs:expected "Pin node 4 true instead. Witnesses 60 and 51 still disagree at node 3."@en .
+
+obs:ReasonCycle a obs:ReferenceTrial ;
+    obs:file "reasoning/inconsistent.json" ; obs:status "inconsistent" ;
+    obs:solutions 0 ; obs:witnessCount 0 ; obs:placements 0 ;
+    obs:expected "Two equalities and a closing inequality cannot hold together."@en .
+
+obs:ReasonPins a obs:ReferenceTrial ;
+    obs:file "reasoning/contrary.json" ; obs:status "inconsistent" ;
+    obs:solutions 0 ; obs:witnessCount 0 ; obs:placements 0 ;
+    obs:expected "The path requires opposite values for nodes 0 and 2. The two pins supply the same value."@en .
+
+obs:ReasonRepertoires
+    obs:command "express" ;
+    obs:input """The gates array contains distinct codes from 0 to 15. Bit 2*x + y of a code gives its output at x,y. A set of codes uses a second mask with bit g for code g. Inputs x and y have codes 12 and 10. A gate may ignore either or both inputs. Inputs and intermediate results are reusable. There are no free nullary constants."""@en ;
+    obs:output """The closure mask includes projections. Each step applies gate to previously available left and right truth tables and adds result. Evaluate its four rows to replay. The missing array lists the codes outside the closure. There can be at most fourteen additions."""@en .
+
+obs:ReasonWires a obs:RepertoireTrial ;
+    obs:file "reasoning/wires.json" ; obs:complete false ; obs:closureMask 5120 ; obs:additions 0 ;
+    obs:expected "Only the two projections are available."@en .
+obs:ReasonCompare a obs:RepertoireTrial ;
+    obs:file "reasoning/compare.json" ; obs:complete false ; obs:closureMask 38505 ; obs:additions 6 ;
+    obs:expected "XOR and equivalence generate all eight affine binary functions."@en .
+obs:ReasonConjoin a obs:RepertoireTrial ;
+    obs:file "reasoning/conjoin.json" ; obs:complete false ; obs:closureMask 21760 ; obs:additions 2 ;
+    obs:expected "Conjunction and disjunction add only their own tables."@en .
+obs:ReasonDual a obs:RepertoireTrial ;
+    obs:file "reasoning/dual.json" ; obs:complete true ; obs:closureMask 65535 ; obs:additions 14 ;
+    obs:expected "Negating the first argument and using conjunction suffices."@en .
+obs:ReasonSingle a obs:RepertoireTrial ;
+    obs:file "reasoning/single.json" ; obs:complete true ; obs:closureMask 65535 ; obs:additions 14 ;
+    obs:expected "NAND alone suffices."@en .
+
+obs:ReasonBases a obs:RepertoireCensus ;
+    obs:command "bases" ; obs:repertoires 65536 ; obs:successes 64800 ; obs:failures 736 ;
+    obs:closedCount 26 ; obs:minimalCount 32 ; obs:indispensableMask 0 ;
+    obs:expected """Two singletons (NOR code 1 and NAND code 7), 24 pairs and six triples are inclusion-minimal complete repertoires. The corresponding singleton masks are 2 and 128. The four maximal failures within this binary universe have masks 21845 (preserve zero), 38505 (affine), 54529 (monotone) and 65280 (preserve one). The returned arrays expose every minimal success, closed set and maximal failure."""@en .
+
+obs:ReasonCrossCheck
+    rdfs:label "Independent finite checks"@en ;
+    obs:method """The Blood tests compare the partition method against direct evaluation of all 27 answer functions for each of 343 nonempty three-case, three-answer tables with one question. In order of increasing minimum state count, 169 tables need one, 168 need two and six need three. The graph tests compare the solver with all assignments for 729 partial records on a triangle. Other controls include corrupted decoders, incomplete inputs, a contradictory self-edge and a repeated gate code."""@en ;
+    obs:observed """With Blood 0.0.26, the full project passed 58 VM tests. The build and check succeeded and lint reported zero findings. A separate replay decoded both timing witnesses for every feasible example and checked their answers against the input masks. The search criteria, finite examples and executable implementation have different evidence. No formal refinement proof connects the compiled binary to Lean."""@en .
+
+obs:ReasonProofAudit
+    obs:method """Use Lean 4.19.0. For each of proofs/ReasoningCapacity.lean, proofs/ReasoningConditions.lean, proofs/ReasoningObserver.lean and proofs/BooleanBasis.lean run 'lean -DwarningAsError=true' followed by the path. Run 'lean --run audit/Dependencies.lean proofs/Reasoning*.lean proofs/BooleanBasis.lean' in a shell with filename expansion. For a second check append #print axioms followed by the fully qualified theorem name to a temporary copy and compare its dependencies. Inspect types and definitions for premises the global list cannot show."""@en ;
+    obs:observed """The four new files contributed 73 named theorems including private lemmas. Across the 25 proof files the inventory counted 398, of which 176 had no global axioms reported. Among those 176, 84 have explicit proposition-valued premises. Lean reports no global axioms for inventory_iff, finite_inventory_iff, coverage_iff or no_self_coverage. The finite theorem still takes a proof that the list includes every situation. An empty global dependency list cannot certify assumption-free reasoning."""@en .
+
+obs:ReasonSchedule
+    obs:method """Copy temporal/Reasoning.tla and its six configurations into a scratch directory. With TLC 2026.12.16.022133 run 'tlc -workers 1 -config Reasoning.cfg Reasoning.tla' and then substitute each configuration below. The model schedules partition inspections in arbitrary order with weak fairness. It independently lists direct answer functions. At completion compare every accepted partition, the decoder, lower bound and all optima with that list. This models one question, three cases and three answers."""@en ;
+    obs:observed """Reasoning.cfg explored 32 distinct states (82 generated). The target has eight valid answer functions, six optimal functions and three optimal partitions. ReasoningAll.cfg explored 10976 distinct states (28126 generated) across 343 tables. Both passed at depth six. These are finite model checks."""@en ;
+    obs:negativeControl """ReasoningPairwiseFails.cfg violates PairwiseEnough. ReasoningHiddenFails.cfg hides the final case and violates DecoderSound. ReasoningFirstFails.cfg accepts the first success and violates NoCheaper. Each produced an invariant counterexample with exit 12. ReasoningUnfairFails.cfg allows indefinite stuttering before completion and violated Completes with exit 13. Count a control only when the named property fails."""@en .

@@ -1,0 +1,10 @@
+{
+  "nodes": 3,
+  "target": 1,
+  "edges": [
+    { "left": 0, "right": 1, "same": true },
+    { "left": 1, "right": 2, "same": true },
+    { "left": 2, "right": 0, "same": false }
+  ],
+  "pins": []
+}

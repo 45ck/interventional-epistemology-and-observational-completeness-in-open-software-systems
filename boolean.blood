@@ -1,0 +1,200 @@
+namespace observatory
+
+// Truth table g has bit 2*x+y for input (x,y). Input wires x,y therefore
+// have codes 12 and 10. Arity is positive. There are no free constants.
+@derive(std.Json)
+pub struct Repertoire {
+    gates: Vec<u64>
+}
+
+@derive(Copy, std.Json)
+pub struct Composition {
+    gate: u64,
+    left: u64,
+    right: u64,
+    result: u64
+}
+
+@derive(std.Json)
+pub struct Expressivity {
+    closure: u64,
+    complete: bool,
+    steps: Vec<Composition>,
+    missing: Vec<u64>
+}
+
+priv fn compose_truth(gate: u64, x: u64, y: u64) -> u64 {
+    let result: u64 = 0
+    for j in 0..4 {
+        let index = 2*((x >> j) & 1)+((y >> j) & 1)
+        if member_at(gate,index) { result = result | unit_bit(j) }
+    }
+    result
+}
+
+// Forward synthesis using only the supplied operations. Each step names
+// its operands by their already available truth codes. Replay separately.
+priv fn synthesize_truth(seed: u64) -> Expressivity {
+    let reached = unit_bit(12) | unit_bit(10)
+    let steps = Vec.new<Composition>()
+    while reached != 65535 {
+        let before = reached
+        for g in 0..16 {
+            if member_at(seed,g) {
+                for x in 0..16 {
+                    if member_at(reached,x) {
+                        for y in 0..16 {
+                            if member_at(reached,y) {
+                                let t = compose_truth(g,x,y)
+                                if !member_at(reached,t) {
+                                    steps.push(Composition { gate: g, left: x, right: y, result: t })
+                                    reached = reached | unit_bit(t)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if reached == before { break }
+    }
+    let replay = unit_bit(12) | unit_bit(10)
+    for j in 0..steps.len() {
+        let s = steps[j]
+        assert member_at(seed,s.gate) && member_at(replay,s.left) && member_at(replay,s.right)
+        assert compose_truth(s.gate,s.left,s.right) == s.result && !member_at(replay,s.result)
+        replay = replay | unit_bit(s.result)
+    }
+    assert reached == replay
+    let missing = Vec.new<u64>()
+    for i in 0..16 {
+        if !member_at(reached,i) { missing.push(i) }
+    }
+    Expressivity { closure: reached, complete: reached == 65535,
+        steps: move steps, missing: move missing }
+}
+
+pub fn express(d: Repertoire) -> Expressivity fails { std.Malformed } {
+    let seed: u64 = 0
+    for i in 0..d.gates.len() {
+        let g = d.gates[i]
+        if g > 15 || member_at(seed,g) { fail std.Malformed { at: i } }
+        seed = seed | unit_bit(g)
+    }
+    synthesize_truth(seed)
+}
+
+@derive(std.Json)
+pub struct BasisSurvey {
+    closed_sets: Vec<u64>,
+    repertoires: u64,
+    complete: u64,
+    minimal: Vec<u64>,
+    indispensable: u64,
+    maximal_incomplete: Vec<u64>,
+    by_size: Vec<u64>
+}
+
+// A second computation works backwards. Any set of binary functions that
+// contains both inputs and is closed under substitution contains every
+// term built from any of its members. Intersect all such supersets.
+priv fn closed_under_substitution(mask: u64, table: Vec<u64>) -> bool {
+    for g in 0..16 {
+        if member_at(mask,g) {
+            for x in 0..16 {
+                if member_at(mask,x) {
+                    for y in 0..16 {
+                        if member_at(mask,y) && !member_at(mask,table[256*g+16*x+y]) { return false }
+                    }
+                }
+            }
+        }
+    }
+    true
+}
+
+pub fn basis_survey() -> BasisSurvey {
+    let table = Vec.new<u64>()
+    for g in 0..16 {
+        for x in 0..16 {
+            for y in 0..16 { table.push(compose_truth(g,x,y)) }
+        }
+    }
+    let sets = Vec.new<u64>()
+    let projection = unit_bit(12) | unit_bit(10)
+    for mask in 0..65536 {
+        if below(projection,mask) && closed_under_substitution(mask,table) { sets.push(mask) }
+    }
+    let minimal = Vec.new<u64>()
+    let maximal = Vec.new<u64>()
+    let counts = Vec.filled<u64>(17,0)
+    let total: u64 = 0
+    let common: u64 = 65535
+    for seed in 0..65536 {
+        let closure: u64 = 65535
+        for i in 0..sets.len() {
+            if below(seed,sets[i]) { closure = closure & sets[i] }
+        }
+        if closure == 65535 {
+            total = total+1
+            if !contains_basis(seed,minimal) {
+                let witness = synthesize_truth(seed)
+                assert witness.complete
+                minimal.push(seed)
+                let k = weight(seed)
+                counts[k] = counts[k]+1
+                common = common & seed
+            }
+        }
+    }
+    for i in 0..sets.len() {
+        let s = sets[i]
+        if s != 65535 {
+            let largest = for j in 0..sets.len() {
+                if sets[j] != 65535 && s != sets[j] && below(s,sets[j]) { break false }
+            } else { true }
+            if largest {
+                let witness = synthesize_truth(s)
+                assert witness.closure == s
+                maximal.push(s)
+            }
+        }
+    }
+    // An exhaustive certificate: each repertoire either contains a
+    // constructive basis or lies inside a verified proper closed set.
+    for s in 0..65536 {
+        let limited = for j in 0..maximal.len() {
+            if below(s,maximal[j]) { break true }
+        } else { false }
+        assert contains_basis(s,minimal) != limited
+    }
+    BasisSurvey { closed_sets: move sets, repertoires: 65536, complete: total, minimal: move minimal,
+        indispensable: common, maximal_incomplete: move maximal, by_size: move counts }
+}
+
+test "discover single binary bases and explicit failures" {
+    for i in 0..16 {
+        let r = synthesize_truth(unit_bit(i))
+        assert r.complete == (i == 1 || i == 7)
+        assert r.steps.len()+r.missing.len() == 14
+    }
+    let empty = synthesize_truth(0)
+    assert empty.steps.is_empty() && empty.missing.len() == 14
+    let both = synthesize_truth(unit_bit(8) | unit_bit(3))
+    assert both.complete && both.steps.len() == 14
+    let monotone = synthesize_truth(unit_bit(8) | unit_bit(14))
+    assert !monotone.complete && monotone.missing.contains(7)
+}
+
+test "no constant is implicit and invalid repertoires are rejected" {
+    let d = Repertoire { gates: Vec.new<u64>() }
+    d.gates.push(8)
+    let only_and = express(d)?
+    assert only_and.missing.contains(0) && only_and.missing.contains(15)
+    d.gates.push(8)
+    let dup = try express(d)
+    assert dup.is_err()
+    d.gates[1] = 16
+    let bad = try express(d)
+    assert bad.is_err()
+}

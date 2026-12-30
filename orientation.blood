@@ -1,0 +1,190 @@
+namespace observatory
+
+// Each edge gives the relative sign of two claims. A pin supplies the
+// absolute value of a claim from a different, stipulated source.
+@derive(Copy, std.Json)
+pub struct Relation {
+    left: u64,
+    right: u64,
+    same: bool
+}
+
+@derive(Copy, std.Json)
+pub struct Pin {
+    at: u64,
+    value: bool
+}
+
+@derive(std.Json)
+pub struct ComparisonGraph {
+    nodes: u64,
+    target: u64,
+    edges: Vec<Relation>,
+    pins: Vec<Pin>
+}
+
+@derive(std.Json)
+pub struct Orientation {
+    status: str,
+    roots: Vec<u64>,
+    parent: Vec<u64>,
+    parity: Vec<bool>,
+    solutions: u64,
+    fixed: Vec<Pin>,
+    extra_anchors: Vec<u64>,
+    minimum_choices: u64,
+    witnesses: Vec<u64>,
+    conflicting_edge: Vec<u64>,
+    conflicting_pins: Vec<u64>
+}
+
+priv fn accepts_signs(g: ComparisonGraph, row: u64) -> bool {
+    for i in 0..g.edges.len() {
+        let e = g.edges[i]
+        if (member_at(row,e.left) == member_at(row,e.right)) != e.same { return false }
+    }
+    for i in 0..g.pins.len() {
+        if member_at(row,g.pins[i].at) != g.pins[i].value { return false }
+    }
+    true
+}
+
+pub fn orient(g: ComparisonGraph) -> Orientation fails { std.Malformed } {
+    let n = g.nodes
+    if n == 0 || n > 32 || g.target >= n || g.edges.len() > 1024 || g.pins.len() > 1024 {
+        fail std.Malformed { at: n }
+    }
+    for i in 0..g.edges.len() {
+        if g.edges[i].left >= n || g.edges[i].right >= n { fail std.Malformed { at: i } }
+    }
+    for i in 0..g.pins.len() {
+        if g.pins[i].at >= n { fail std.Malformed { at: i } }
+    }
+    let r = Orientation { status: "inconsistent", roots: Vec.filled<u64>(n,n),
+        parent: Vec.filled<u64>(n,n), parity: Vec.filled<bool>(n,false),
+        solutions: 0, fixed: Vec.new<Pin>(), extra_anchors: Vec.new<u64>(),
+        minimum_choices: 0, witnesses: Vec.new<u64>(), conflicting_edge: Vec.new<u64>(),
+        conflicting_pins: Vec.new<u64>() }
+    let sizes = Vec.filled<u64>(n,0)
+    for root in 0..n {
+        if r.roots[root] == n {
+            r.roots[root] = root
+            r.parent[root] = root
+            let queue = Vec.new<u64>()
+            queue.push(root)
+            let k: u64 = 0
+            while k < queue.len() {
+                let u = queue[k]
+                k = k+1
+                for j in 0..g.edges.len() {
+                    let e = g.edges[j]
+                    if e.left == u || e.right == u {
+                        let v = if e.left == u { e.right } else { e.left }
+                        let odd = if e.same { r.parity[u] } else { !r.parity[u] }
+                        if r.roots[v] == n {
+                            r.roots[v] = root
+                            r.parent[v] = u
+                            r.parity[v] = odd
+                            queue.push(v)
+                        } else if r.parity[v] != odd {
+                            r.conflicting_edge.push(j)
+                            return r
+                        }
+                    }
+                }
+            }
+            sizes[root] = queue.len()
+        }
+    }
+    let source = Vec.filled<u64>(n,g.pins.len())
+    let sign = Vec.filled<bool>(n,false)
+    for i in 0..g.pins.len() {
+        let p = g.pins[i]
+        let root = r.roots[p.at]
+        let bit = p.value != r.parity[p.at]
+        if source[root] != g.pins.len() && sign[root] != bit {
+            r.conflicting_pins.push(source[root])
+            r.conflicting_pins.push(i)
+            return r
+        }
+        sign[root] = bit
+        source[root] = i
+    }
+    r.minimum_choices = 1
+    let first: u64 = 0
+    let other: u64 = 0
+    let unresolved = source[r.roots[g.target]] == g.pins.len()
+    for i in 0..n {
+        let root = r.roots[i]
+        let value = sign[root] != r.parity[i]
+        if source[root] != g.pins.len() {
+            r.fixed.push(Pin { at: i, value: value })
+        } else if root == i {
+            r.extra_anchors.push(root)
+            r.minimum_choices = r.minimum_choices*sizes[root]
+        }
+        if value { first = first | unit_bit(i) }
+        if value != (root == r.roots[g.target]) { other = other | unit_bit(i) }
+    }
+    r.solutions = unit_bit(r.extra_anchors.len())
+    assert accepts_signs(g,first)
+    r.witnesses.push(first)
+    if unresolved {
+        assert accepts_signs(g,other) && member_at(first,g.target) != member_at(other,g.target)
+        r.status = "target_ambiguous"
+        r.witnesses.push(other)
+    } else { r.status = "target_fixed" }
+    r
+}
+
+test "all partial observations of a signed triangle agree with exhaustive assignments" {
+    // For each of three edges and three pins choose absent, false or true.
+    for id in 0..729 {
+        let g = ComparisonGraph { nodes: 3, target: 0, edges: Vec.new<Relation>(), pins: Vec.new<Pin>() }
+        let rest = id
+        for i in 0..3 {
+            if rest%3 != 0 {
+                g.edges.push(Relation { left: i, right: (i+1)%3, same: rest%3 == 2 })
+            }
+            rest = rest/3
+            if rest%3 != 0 { g.pins.push(Pin { at: i, value: rest%3 == 2 }) }
+            rest = rest/3
+        }
+        let r = orient(g)?
+        let yes: u64 = 0
+        let no: u64 = 0
+        for mask in 0..8 {
+            if accepts_signs(g,mask) {
+                if member_at(mask,0) { yes = yes+1 } else { no = no+1 }
+            }
+        }
+        assert r.solutions == yes+no
+        assert (r.status == "inconsistent") == (yes+no == 0)
+        assert (r.status == "target_ambiguous") == (yes != 0 && no != 0)
+        if r.solutions > 0 { assert unit_bit(r.extra_anchors.len()) == r.solutions }
+    }
+}
+
+test "a remote pin cannot orient a disconnected target" {
+    let g = std.json.decode<ComparisonGraph>(r#"{"nodes":4,"target":1,"edges":[{"left":1,"right":0,"same":false}],"pins":[{"at":3,"value":true}]}"#)?
+    let r = orient(g)?
+    assert r.solutions == 4 && r.witnesses.len() == 2 && r.minimum_choices == 2
+    g.pins.push(Pin { at: 0, value: true })
+    let ok = orient(g)?
+    assert ok.solutions == 2 && ok.status == "target_fixed" && !member_at(ok.witnesses[0],1)
+    g.pins.push(Pin { at: 1, value: true })
+    let clash = orient(g)?
+    assert clash.status == "inconsistent" && clash.conflicting_pins.len() == 2
+    g.nodes = 3
+    let invalid = try orient(g)
+    assert invalid.is_err()
+}
+
+test "an isolated input needs its own anchor and a self-conflict cannot orient it" {
+    let g = ComparisonGraph { nodes: 32, target: 31, edges: Vec.new<Relation>(), pins: Vec.new<Pin>() }
+    let free = orient(g)?
+    assert free.solutions == unit_bit(32) && free.extra_anchors.len() == 32
+    g.edges.push(Relation { left: 31, right: 31, same: false })
+    let failed = orient(g)?
+    assert failed.solutions == 0 && failed.conflicting_edge.len() == 1
+}
