@@ -1,0 +1,119 @@
+namespace observatory
+
+// Proof obligations run from a conclusion to a premise. "strict" declares
+// that the parameter decreases. A graph cannot establish that declaration.
+@derive(Copy, std.Json)
+pub struct DependencyEdge {
+    source: u64,
+    target: u64,
+    strict: bool
+}
+
+@derive(std.Json)
+pub struct ProgressGraph {
+    nodes: u64,
+    edges: Vec<DependencyEdge>
+}
+
+@derive(std.Json)
+pub struct ProgressReport {
+    ranked: bool,
+    heights: Vec<u64>,
+    cycle: Vec<u64>,
+    minimal_extra_marks: Vec<u64>
+}
+
+// Strip the sinks of the unmarked subgraph. A vertex still present when
+// stripping stops has a successor still present. Following these yields
+// a checkable closed walk. A new mark is a proof obligation, never evidence.
+priv fn ranks(d: ProgressGraph, extra: u64) -> Vec<u64> {
+    let h = Vec.filled<u64>(d.nodes,d.nodes)
+    for depth in 0..d.nodes {
+        let change: bool = false
+        for x in 0..d.nodes {
+            if h[x] == d.nodes {
+                let ready = for i in 0..d.edges.len() {
+                    let e = d.edges[i]
+                    if e.source == x && !e.strict && !member_at(extra,i) && h[e.target] >= depth {
+                        break false
+                    }
+                } else { true }
+                if ready { h[x] = depth; change = true }
+            }
+        }
+        if !change { break }
+    }
+    h
+}
+
+priv fn unranked(h: Vec<u64>) -> u64 {
+    for x in 0..h.len() {
+        if h[x] == h.len() { return x }
+    }
+    h.len()
+}
+
+pub fn progress(d: ProgressGraph) -> ProgressReport fails { std.Malformed } {
+    if d.nodes > 32 || d.edges.len() > 12 { fail std.Malformed { at: d.edges.len() } }
+    let marked: u64 = 0
+    for i in 0..d.edges.len() {
+        let e = d.edges[i]
+        if e.source >= d.nodes || e.target >= d.nodes { fail std.Malformed { at: i } }
+        if e.strict { marked = marked | unit_bit(i) }
+    }
+    let h = ranks(d,0)
+    let x = unranked(h)
+    let repairs = Vec.new<u64>()
+    if x == d.nodes {
+        repairs.push(0)
+        return ProgressReport { ranked: true, heights: move h, cycle: Vec.new<u64>(),
+            minimal_extra_marks: move repairs }
+    }
+    let visit = Vec.filled<u64>(d.nodes,d.nodes)
+    let path = Vec.new<u64>()
+    while visit[x] == d.nodes {
+        visit[x] = path.len()
+        path.push(x)
+        let y = for i in 0..d.edges.len() {
+            let e = d.edges[i]
+            if e.source == x && !e.strict && h[e.target] == d.nodes { break e.target }
+        } else { d.nodes }
+        assert y < d.nodes
+        x = y
+    }
+    path.push(x)
+    for extra in 1..unit_bit(d.edges.len()) {
+        if (extra & marked) == 0 && !contains_basis(extra,repairs) {
+            if unranked(ranks(d,extra)) == d.nodes { repairs.push(extra) }
+        }
+    }
+    assert !repairs.is_empty()
+    ProgressReport { ranked: false, heights: Vec.new<u64>(), cycle: path.slice(visit[x],path.len()),
+        minimal_extra_marks: move repairs }
+}
+
+test "a marked loop does not discharge another cycle" {
+    let d = std.json.decode<ProgressGraph>(r#"{"nodes":3,"edges":[{"source":0,"target":1,"strict":false},{"source":1,"target":0,"strict":true},{"source":1,"target":2,"strict":false},{"source":2,"target":1,"strict":false}]}"#)?
+    let a = progress(d)?
+    assert !a.ranked && a.cycle.len() == 3 && a.cycle[0] == 1 && a.cycle[2] == 1
+    assert a.minimal_extra_marks.len() == 2 && a.minimal_extra_marks[0] == 4 && a.minimal_extra_marks[1] == 8
+    d.edges[3] = DependencyEdge { source: 2, target: 1, strict: true }
+    let b = progress(d)?
+    assert b.ranked && b.heights[0] == 2 && b.heights[2] == 0 && b.minimal_extra_marks[0] == 0
+    d.nodes = 2
+    let bad = try progress(d)
+    assert bad.is_err()
+}
+
+test "empty dependency lists need no extra mark, and parallel loops each need one" {
+    let d = ProgressGraph { nodes: 0, edges: Vec.new<DependencyEdge>() }
+    let empty = progress(d)?
+    assert empty.ranked && empty.heights.is_empty()
+    d.nodes = 1
+    for i in 0..2 { d.edges.push(DependencyEdge { source: 0, target: 0, strict: false }) }
+    let loops = progress(d)?
+    assert !loops.ranked && loops.minimal_extra_marks.len() == 1 && loops.minimal_extra_marks[0] == 3
+    d.nodes = 33
+    let outside = try progress(d)
+    assert outside.is_err()
+}

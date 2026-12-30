@@ -243,6 +243,29 @@ priv fn fixture() -> str {
 
 pub fn main() needs { std.sys.Stdio, std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
     let args = std.os.args()
+    if args.len() == 2 && args[0] == "synthesise" {
+        let d = std.json.decode<FixedTarget>(std.sys.Fs.read_text(args[1])?)?
+        std.sys.Stdio.write_out(std.json.encode(design_support(d)?))?
+        std.sys.Stdio.write_out("\n")?
+        return
+    }
+    if args.len() == 2 && args[0] == "progress" {
+        let d = std.json.decode<ProgressGraph>(std.sys.Fs.read_text(args[1])?)?
+        std.sys.Stdio.write_out(std.json.encode(progress(d)?))?
+        std.sys.Stdio.write_out("\n")?
+        return
+    }
+    if args.len() == 2 && args[0] == "justify" {
+        let d = std.json.decode<SupportProgram>(std.sys.Fs.read_text(args[1])?)?
+        std.sys.Stdio.write_out(std.json.encode(justify(d)?))?
+        std.sys.Stdio.write_out("\n")?
+        return
+    }
+    if args.len() == 1 && args[0] == "foundation-census" {
+        std.sys.Stdio.write_out(std.json.encode(foundation_census()?))?
+        std.sys.Stdio.write_out("\n")?
+        return
+    }
     if args.len() == 2 && args[0] == "possibility" {
         let d = std.json.decode<PossibilityInput>(std.sys.Fs.read_text(args[1])?)?
         std.sys.Stdio.write_out(std.json.encode(possibility(d)?))?

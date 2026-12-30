@@ -1,0 +1,81 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:Justification
+    dcterms:title "Can existence, distinction, logic and possibility jointly justify themselves?"@en ;
+    dcterms:description """Suppose four claims support one another. If we accept all four, each has a reason. If we accept none, no reason fires. Both answers obey exactly the same rules. How could the rules decide between them? This study searches for rules, tests their consequences and identifies what selecting an answer would assume."""@en ;
+    obs:result """In the model below, a system that derives its own reliability from premises true in a situation must admit a denial of that reliability in the same situation. A unique positive verdict therefore excludes that derivation. This holds for arbitrary sets of claims under the stated hypotheses. The finite experiment also finds the strongest monotone operator passing the unique positive test in all six situations. Its only new inference is from two distinct objects to at least one object. It produces nothing from an empty starting set."""@en ;
+    dcterms:relation obs:JustificationExperiments, obs:JustificationSources, obs:JustificationValidation,
+        obs:Existence, obs:Distinction, obs:Reasoning, obs:Metatheory ;
+    obs:readingOrder (obs:JQuestion obs:JStable obs:JTruth obs:JDenial obs:JSynthesis obs:JInverse
+                      obs:JCounting obs:JCyclic obs:JLimit) .
+
+obs:JQuestion
+    rdfs:label "What counts as justifying oneself?"@en ;
+    dcterms:description """We distinguish four tests. Does every accepted claim have support within the set? Is there exactly one set that agrees with the rules? Can the claims be reached from no accepted claims? Would a statement that the rules preserve truth have a unique true interpretation? The first three concern the operator alone. The fourth needs a way to evaluate the claims outside the operator. No choice of these tests follows from the word justification alone."""@en ;
+    obs:example """For a software verifier, imagine that the checker trusts a certificate because the issuer is trusted, and the issuer is trusted because this checker accepts its certificate. Both trust decisions can agree on yes or on no. An independent check of a premise can break the tie. A test of agreement alone cannot identify which premise deserves trust."""@en .
+
+obs:JStable
+    rdfs:label "Derivation from nothing and agreement with oneself"@en ;
+    dcterms:description """For a set C of claims, F(X) lists all conclusions licensed in one step from X. A stable answer is X = F(X). A closed set satisfies F(X) ⊆ X. A monotone F never removes a conclusion when given additional claims. The intersection of all closed sets is then the least stable answer μF. The union of all X with X ⊆ F(X) is the greatest νF. Every stable answer contains μF and lies inside νF. Their agreement is necessary and sufficient for uniqueness. No other rule orders the alternatives by truth."""@en ;
+    obs:argument """If F(∅) = ∅ then ∅ is already stable, even without monotonicity. If F(C) = C as well and C has a member, uniqueness fails. The only way a nonempty C can be the unique answer is to license at least one conclusion with no accepted input. Doing that embeds a starting commitment in F. It need not suffice. In joint.json one conclusion has such support but a second needs the first and the last together. Starting from the first stalls."""@en ;
+    obs:method """On n claims a monotone iteration from either extreme stabilizes within n updates of the full set. Each strict change consumes a new coordinate. With decidable membership the unresolved part νF minus μF carries an exact smaller fixed point problem. Restore an answer by adjoining μF. Treating every subset of that difference as a solution would lose dependencies. The ring leaves all four claims unresolved and admits only two answers."""@en ;
+    obs:proof "proofs/JustificationFixed.lean" .
+
+obs:JTruth
+    rdfs:label "Give the claims a meaning before testing their truth"@en ;
+    dcterms:description """Use E for at least one object here, D for two distinct objects here and P for an accessible world with at least one object. L is a deliberately narrow proxy for logic. It says that every conclusion F licenses on this complete truth assignment is true there. This local assertion is weaker than a theory of logic, a proof of consistency or an explanation of why inference is possible. The external reasoning used to interpret L remains visible."""@en ;
+    obs:argument """Ignoring L, the only constraint in this class of frames is D implies E. Every assignment satisfying it is realized using 0, 1 or 2 objects here and an empty or inhabited world at the other end of one arrow. So even arbitrarily large domains give just six different observations in this vocabulary. Requiring a reflexive frame would add E implies P. Requiring inhabited domains would change the search again. These are changes to the premises."""@en ;
+    obs:method """Let b record the true claims other than L. Evaluate Good(t) meaning F(t) ⊆ t. Solve l ↔ Good(t) twice, once with t = b and once with t = b ∪ {L}. A false l works exactly when Good(b) fails. A true l works exactly when Good(b ∪ {L}) holds. Retain all four outcomes for each base, including no answer. We use two-valued truth here. The calculus does not silently choose the optimistic completion."""@en ;
+    obs:truthTable ( "Good low and good high gives true alone"
+                     "Good low and bad high gives no completion"
+                     "Bad low and good high gives both completions"
+                     "Bad low and bad high gives false alone" ) ;
+    obs:proof "proofs/JustificationReflection.lean" .
+
+obs:JDenial
+    rdfs:label "Why unique self-endorsement excludes self-derivation"@en ;
+    obs:argument """Suppose b omits L and includes every starting premise. Assume F is monotone. If Good(b) holds, every step from truths in b stays in b, by monotonicity and closure. An induction on the derivation keeps every conclusion in b. Deriving L would contradict its absence. Hence a derivation of L implies failure of Good(b), precisely what makes l = false a solution. This argument needs no decision about the truth of Good(b). For L belonging to every closed set, even monotonicity is unnecessary for the denial step."""@en ;
+    obs:example """In award.json the sole rule announces L unconditionally. With L false the announcement is false, just as the negative verdict says. With L true the announcement is true, as the positive verdict says. Both verdicts fit every base. In trust.json the sole rule infers E from L. When E is absent, denying L makes the rule silent and reliable. Asserting L makes it issue a falsehood. Neither answer fits. Dropping precisely those two bases would make E appear inevitable."""@en ;
+    obs:proof "proofs/JustificationReflection.lean#grounded_admits_denial",
+              "proofs/JustificationReflection.lean#unique_excludes_derivation",
+              "proofs/JustificationReflection.lean#both_answers",
+              "proofs/JustificationReflection.lean#selection_trap" .
+
+obs:JSynthesis
+    rdfs:label "Generate every admissible inference from a choice of situations"@en ;
+    obs:argument """Choose a nonempty collection B of bases. For each base include both assignments of L in W. When the lower truth check is decidable, unique positive reflection at every base means F(t) ⊆ t for every t in W. For each input X, form K(X) by intersecting all t in W containing X. The empty intersection is C. Every permitted monotone F satisfies F(X) ⊆ K(X), since an output persists at each t. Conversely that bound implies F(t) ⊆ K(t) ⊆ t. K itself is monotone, has K(K(X)) = K(X), and attains the bound."""@en ;
+    obs:result """With all six bases K merely preserves X and adds E if D is present. Among all four-claim monotone systems 672,000 pass the unique positive test everywhere. Of these 569,297 also support the full set. None derive any claim from nothing. The census repeats the construction for all 63 nonempty choices of bases. Even keeping only the base where E, D and P are all true cannot ground L. An empty choice would make the universal test vacuous."""@en ;
+    obs:proof "proofs/JustificationReflection.lean#synthesis_iff",
+              "proofs/JustificationReflection.lean#realizable_iff",
+              "proofs/JustificationReflection.lean#exact_four" .
+
+obs:JInverse
+    rdfs:label "Build rules from the desired stable answers"@en ;
+    obs:method """Give a family S of desired stable sets. For each X form U, the union of members of S contained in X. Seek the least member of S containing U. If there is none, return X, U and every candidate upper bound. Otherwise take that least member as R(X). The construction is monotone, returns only members of S and fixes them all. Thus R(R(X)) = R(X). Emit each conclusion with its inclusion-minimal sufficient input sets."""@en ;
+    obs:argument """Necessity follows because U ⊆ F(U) for any monotone realization F. The intersection of all closed supersets of U is then a fixed point above U and below every fixed point above U. This proves both directions for arbitrary extensional families. On finite masks extensionality is automatic. A join belongs to S even when the union itself does not. Requiring S to contain every plain union would wrongly reject join.json."""@en ;
+    obs:example """Demanding exactly the empty and full answers yields one rule requiring all four to return all four. Its stable sets and both extreme trajectories match the ring. This rule passes the local truth test on every base, while the ring passes on none. Even the complete set of stable answers leaves the rules' behavior on other inputs undetermined. Demanding only the full answer instead generates an unconditional rule giving all four. The requested conclusion has become a premise of the construction."""@en ;
+    obs:proof "proofs/JustificationSynthesis.lean#realizable_iff" .
+
+obs:JCounting
+    rdfs:label "What the exhaustive claim covers"@en ;
+    obs:method """A coordinate of F is an upward-closed truth table on the 16 possible inputs. Check each input and its immediate supersets. A chain of single additions connects any comparable pair, so these tests suffice. Each table is expressible by its minimal positive premises and every positive rule system is monotone. There are 168 such tables, independently chosen in four output positions. This counts distinct functions, regardless of how many times a rule is written."""@en ;
+    obs:argument """For each family S of inputs, count functions fixing at least S. At coordinate i the table must agree with the ith projection throughout S. Multiply the four numbers of admissible tables. To require exact equality, process each input x once. For each S omitting x subtract the current count for S ∪ {x} from the current count for S. This removes exactly the operators fixing x as well. After the last pass there is one count for each exact fixed family. All counts fit in an unsigned 64-bit integer for n ≤ 4."""@en ;
+    obs:crossCheck """Independently enumerate strict chains starting at each extreme, followed by a final loop. A pair of chains prescribes outputs on the visited inputs. Discard contradictory prescriptions. Count extensions by independent column choices. Each function has one orbit from each endpoint, so there is neither omission nor duplication. All 256 joint endpoint counts agree. Both methods share table generation. A third check constructs a realizing operator or an obstruction for every possible fixed family and compares feasibility with positivity of the count."""@en ;
+    obs:proof "proofs/JustificationCensus.lean#positive_representation",
+              "proofs/JustificationCensus.lean#extensions",
+              "proofs/JustificationCensus.lean#fixed_families" .
+
+obs:JCyclic
+    rdfs:label "When a circular proof can establish something"@en ;
+    dcterms:description """A node names a claim about a natural number. A proof edge leads from conclusion to premise. The number may never increase and must decrease on a marked edge. Assign heights that decrease on all remaining edges. Each step then decreases the pair (number, height) in lexicographic order. Local correctness must still be proved at every instance, including the case of zero with no premises. In this model every cycle having a marked step is necessary and sufficient for a uniform guarantee over interpretations of a finite graph with decidable unmarked edges."""@en ;
+    obs:example """A pointer rotating through four roles has a proof with heights 3, 2, 1, 0. One return goes to a smaller round. At round zero that edge supplies no premise. Lean checks the initial value and the local steps. Remove the decrease and even a claim false everywhere satisfies the local implication. The labels on this pointer stand for positions, without establishing any metaphysical fact. An infinite forward chain shows why a finite cover matters."""@en ;
+    obs:proof "proofs/JustificationDescent.lean#finite_sound_iff",
+              "proofs/JustificationDescent.lean#pointer_correct" .
+
+obs:JLimit
+    rdfs:label "Can we prove that no possible foundation was missed?"@en ;
+    dcterms:description """The complete search quantifies over every monotone operator on four Boolean claims and over every target family in that language. The abstract theorems quantify over larger sets subject to their explicit hypotheses. They leave open the choice of concepts, observations, admissible worlds, what counts as a reason and why to accept the surrounding logic. Even describing a candidate and recognizing a proof use distinctions, inference and a criterion of success. An empty object-level input preserves all of these commitments. An unrestricted demand to assume none of them supplies no test for when a derivation has succeeded."""@en ;
+    obs:limits """The result is conditional on the formalization. Other treatments of truth, nonmonotone revision, probabilities, proof systems and independent evidence can change the question. No theorem here establishes an absolute impossibility across every conceivable logic. Agreement among agents using the same vocabulary cannot certify that vocabulary as exhaustive. Nor does the study establish universal software correctness or coverage of requirements absent from all represented observations."""@en .

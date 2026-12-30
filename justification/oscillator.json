@@ -1,0 +1,6 @@
+{
+  "rules": [
+    { "need": 15, "ban": 0, "give": 15 },
+    { "need": 0, "ban": 15, "give": 1 }
+  ]
+}

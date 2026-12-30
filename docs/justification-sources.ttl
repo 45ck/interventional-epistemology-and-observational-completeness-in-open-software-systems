@@ -1,0 +1,51 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:JustificationSources
+    dcterms:title "Mutual justification, fixed points and proof by descent"@en ;
+    dcterms:description """These works address different meanings of justification. The exact census, self-reference experiment and rule synthesis in this study have their own definitions and proofs. No claim of historical priority follows from this selection."""@en ;
+    dcterms:references obs:JCoherenceRef, obs:JTarskiRef, obs:JProgramRef, obs:JTableRef,
+        obs:JTruthRef, obs:JWillardRef, obs:JTraceRef .
+
+obs:JCoherenceRef
+    dcterms:title "Coherentist Theories of Epistemic Justification"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/justep-coherence/> ;
+    dcterms:description """The distinction between coherence and a connection to truth motivates testing two systems that agree on all their stable answers. The fixed point test captures only one aspect of mutual support."""@en .
+
+obs:JTarskiRef
+    dcterms:title "A lattice-theoretical fixpoint theorem and its applications"@en ;
+    dcterms:creator "Alfred Tarski" ;
+    dcterms:source <https://people.csail.mit.edu/carroll/probSem/Documents/Tarski.pdf> ;
+    dcterms:description """Tarski's complete lattice theorem explains both extremal solutions and the lattice of fixed points. A join in that lattice need not coincide with union in the surrounding powerset. The inverse search exploits this distinction."""@en .
+
+obs:JProgramRef
+    dcterms:title "The Semantics of Predicate Logic as a Programming Language"@en ;
+    dcterms:creator "M. H. van Emden", "R. A. Kowalski" ;
+    dcterms:source <https://www.doc.ic.ac.uk/~rak/papers/kowalski-van_emden.pdf> ;
+    dcterms:description """The immediate consequence operator connects positive clauses to a fixed point semantics. Here alternative sufficient inputs give the clauses for each output. Rules with absence conditions receive a separate monotonicity test."""@en .
+
+obs:JTableRef
+    dcterms:title "Dedekind Number"@en ;
+    dcterms:source <https://mathworld.wolfram.com/DedekindNumber.html>, <https://oeis.org/A000372> ;
+    dcterms:description """The numbers of monotone Boolean functions for zero through four variables are 2, 3, 6, 20 and 168. The implementation regenerates them by enumerating tables. Each count is for a single output coordinate."""@en .
+
+obs:JTruthRef
+    dcterms:title "Outline of a Theory of Truth"@en ;
+    dcterms:creator "Saul Kripke" ;
+    dcterms:source <https://www.impan.pl/~kz/truthseminar/Kripke_Outline.pdf> ;
+    dcterms:description """Kripke's use of partial truth assignments highlights the choice involved in requiring a classical answer. Our two-valued completion test records gaps and multiple answers explicitly. A gap here carries no claim about all semantics of truth."""@en .
+
+obs:JWillardRef
+    dcterms:title "A Detailed Examination of Methods for Unifying, Simplifying and Extending Several Results About Self-Justifying Logics"@en ;
+    dcterms:creator "Dan E. Willard" ;
+    dcterms:source <https://arxiv.org/abs/1108.6330> ;
+    dcterms:relation <https://arxiv.org/abs/1307.0150> ;
+    dcterms:description """Willard studies forms of self-consistency in restricted axiom systems. The exact proof procedure and available arithmetic matter. One should distinguish such results from both the conditional reflection theorem in proofs/Reflection.lean and our local truth check. Neither establishes a universal ban on self-verification."""@en .
+
+obs:JTraceRef
+    dcterms:title "Abstract cyclic proofs"@en ;
+    dcterms:creator "Bahareh Afshari", "Dominik Wehr" ;
+    dcterms:source <https://doi.org/10.1017/S0960129524000070> ;
+    dcterms:description """The general theory uses traces through infinite paths and progress conditions. Our checker handles a restricted case with a single natural parameter that cannot increase along any edge. The graph test alone cannot establish local validity or implement arbitrary trace conditions."""@en .

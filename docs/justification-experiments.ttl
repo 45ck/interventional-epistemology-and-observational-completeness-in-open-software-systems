@@ -1,0 +1,174 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:JustificationExperiments
+    dcterms:title "Reproduce the search for self-justifying rules"@en ;
+    dcterms:relation obs:Justification, obs:JustificationValidation ;
+    obs:method """From the repository root with Blood 0.0.26 use 'blood run --dev -- justify justification/ring.json'. Change the command and file together as indicated below. Use 'blood run --dev -- foundation-census' for the complete finite search. Large loops are intended for a native build. The output is JSON."""@en ;
+    obs:readingOrder (obs:JFormat obs:JRun obs:JInverseRun obs:JCount obs:JPolicy obs:JProgressRun obs:JTime obs:JCheck) .
+
+obs:JFormat
+    rdfs:label "Read the masks"@en ;
+    obs:method """An individual claim has weight E = 1, D = 2, L = 4 and P = 8. Add weights for a set, so 0 is empty and 15 is full. A family of sets has bit x for membership of mask x. For example 2827 represents the six bases 0, 1, 3, 8, 9 and 11, in that order. In a rule, need, ban and give are all sets. When all needed claims are present and all banned ones absent, emit the give set. Union all emissions simultaneously without automatically retaining inputs. Use an explicit identity rule for persistence. Repeating a rule has no effect. Empty rule lists are valid. Conflicting tests on one bit, an empty output and bits outside the vocabulary are rejected."""@en .
+
+obs:JRun
+    rdfs:label "Test rules with justify"@en ;
+    obs:method """The table lists F(0) through F(15). The fixed array lists all x with F(x) = x. Both trajectories include the first repeated state. For monotone rules the minimal seeds are every inclusion-minimal set of persistent external premises reaching all four by X ↦ X ∪ F(X). A list containing zero means no extra premise is needed. For a nonmonotone map seeds are omitted as an empty list and violation gives comparable inputs whose outputs reverse an inclusion. The check uses the actual table, so a redundant negative test can still give a monotone map."""@en ;
+    obs:expected """Read the six verdicts at the six bases in increasing order. T means only true, F only false, B both, and a dash means no solution. false_outputs_if_denied and false_outputs_if_asserted identify exactly which claims were licensed falsely. uniquely_true_bases is a family mask with only the T positions. Reflection checks all six bases, independently of stable answers."""@en ;
+    obs:example """Compare ring and coalition. The same two fixed points and both extreme runs conceal a difference at input 1. The ring gives 2, inferring two objects from one or more. The coalition gives 0. Compare trust and collapse. They give the same T positions, but the first has no completion at two bases while the second admits false there. Check oscillator before treating uniqueness as convergence."""@en .
+
+obs:JInverseRun
+    rdfs:label "Request exact stable answers with synthesise"@en ;
+    obs:method """Run 'blood run --dev -- synthesise justification/incomparable.json'. Supply fixed as a list of distinct masks in any order. An impossible request returns an empty program list with [X,U] and all upper bounds. For a realizable request the single program object can be used directly as input to justify. Each generated program is internally replayed against all 16 inputs. Minimality refers to premise sets for this constructed operator. There can be other operators with the same stable answers."""@en ;
+    obs:example """For incomparable, the desired answers 1 and 2 require a least answer above both. The candidates are 7, 11 and 15. The first two are incomparable. For join the sole candidate is 7. The synthesis then adds L when E and D are given. This illustrates construction from requested answers, without any claim that the added rule preserves truth."""@en .
+
+obs:JCount a obs:JCounts ;
+    rdfs:label "Count every monotone function on four claims"@en ;
+    obs:columns 168 ; obs:operators 796594176 ; obs:families 14609 ; obs:targets 65536 ;
+    obs:unique 7056684 ; obs:uniqueFull 3489263 ; obs:emptyFixed 777796321 ; obs:fullFixed 777796321 ;
+    obs:bothFixed 759333136 ; obs:onlyExtremes 283602005 ; obs:chains 150 ;
+    obs:distribution (0 7056684 299622413 283648474 139573594 48461260 13761147 3455774 793597 175380 36564 7450 1494 284 52 8 1) ;
+    obs:method """counts[n] covers n = 0 through 4. by_fixed_count[k] counts maps with k stable answers. by_endpoints[a * 2^n + b] counts maps with least answer a and greatest b. A single column has exactly one table true at the empty input and exactly one false at the full input. Excluding one of these yields 167^4 maps, excluding both yields 166^4. The count with only the two extremes is smaller. Calling the full set the unique nonempty solution in these cases already excludes the empty alternative by stipulation."""@en ;
+    obs:observed """For 0, 1, 2, 3, 4 claims the operator totals are 1, 3, 36, 8000, 796594176. The corresponding numbers of realizable families are 1, 3, 12, 108, 14609. With zero claims the empty and full answers coincide. In all runs the orbit method and subset inversion agreed on every endpoint cell. The inverse method agreed on feasibility for every family. In the four-claim run 14,609 programs replayed and 50,927 target families had obstructions. These are exact combinatorial counts. They supply no probability distribution over plausible philosophies."""@en .
+
+obs:JPolicy a obs:JPolicies ;
+    obs:policyCount 63 ; obs:bases 2827 ; obs:admissible 672000 ; obs:admissibleFull 569297 ; obs:fromEmpty 0 ;
+    obs:choices (84 20 20 20) ; obs:strongest (0 1 3 3 4 5 7 7 8 9 11 11 12 13 15 15) ;
+    obs:method """The synthesis array enumerates the nonempty subfamilies of the six bases in descending mask order. In each case admit both truth assignments of L as inputs. For each output count all monotone tables that never license it when it is false on any admitted input. Take the union of each coordinate's retained tables and compare with the intersection of all admitted supersets at every input. The first record uses all bases. Requiring full support also removes the constant zero choice per coordinate."""@en .
+
+obs:JProgressRun
+    rdfs:label "Locate missing decreases with progress"@en ;
+    obs:method """Use 'blood run --dev -- progress justification/bypass.json'. A graph has 0 to 32 nodes numbered from 0 and up to 12 directed edges in input order. An edge runs from a conclusion to a premise. The Boolean strict declares a required decrease. Ignore marked edges and repeatedly remove sinks. The removal depth gives a height, or the residual graph yields an explicit cycle. The extra marks are inclusion-minimal edge masks that remove all remaining cycles. Parallel edges remain separate. A zero mask means the graph already satisfies the condition. A mark records what someone still needs to prove about a parameter."""@en ;
+    obs:example """The additional edge 2 to 0 in bypass leaves a loop despite the marked return from 3. Independent has two separate cycles. Any adequate choice must mark at least one edge in each. A graph with no nodes passes the structural test vacuously and proves nothing about the four claims."""@en .
+
+obs:JTime
+    rdfs:label "Asynchronous updates in TLA+"@en ;
+    obs:method """Copy temporal/Justification.tla and the seven matching configurations into a scratch directory. Run 'tlc -workers 1 -config Justification.cfg Justification.tla' and substitute the other configuration names. The model updates one coordinate of either bound per step. Weak fairness is per enabled side and coordinate. The TLA+ role indices 1, 2, 3, 4 correspond to masks 1, 2, 4, 8. Use TLC 2026.12.16.022133 to reproduce these runs."""@en ;
+    obs:observed """Justification.cfg passed the seven four-claim examples with 37 generated and 26 distinct states. JustificationAll.cfg passed all 36 monotone two-claim maps with 112 generated and 72 distinct states. That model also compared antichain generation with filtering all 256 maps and counted 12, 17, 6 and 1 maps having one through four answers. The four-claim temporal run is a sample. The full operator census concerns fixed answers, without quantifying over all four-claim schedules."""@en ;
+    obs:expected """The five negative configurations must fail. JustificationCycleFails refutes CircularIsDerived. JustificationIntervalFails refutes IntervalExact. JustificationJointFails refutes OneSeedSuffices. Each returned exit 12. JustificationUnfairFails and JustificationFlipFails refute Settles with exit 13. The first permits starvation. The second keeps weak fairness and drops monotonicity. Its unique solution is {1}, while the upper bound can alternate forever between {1,2} and {2}."""@en .
+
+obs:JCheck
+    rdfs:label "Checks and remaining trust"@en ;
+    obs:method """Run blood check, blood lint, blood build --dev and blood test --engine vm --timeout 360. Check the five proofs/Justification*.lean files with Lean 4.19.0 and -DwarningAsError=true, one file at a time. Run 'lean --run audit/Dependencies.lean proofs/Justification*.lean' to inspect dependencies. Use 'riot --validate README.ttl docs/*.ttl' and 'shacl validate --shapes docs/justification-validation.ttl --data docs/justification-experiments.ttl'."""@en ;
+    obs:observed """All 81 Blood tests passed. Separate direct enumeration of 8,040 maps for zero through three claims matched both histograms. A second evaluator checked all 63 policy results and the 29 examples, including a reachability check on the proposed graph marks. Missing inputs and malformed rule, target and edge records were rejected. Two checks on the recorded data found different solution counts behind identical endpoints and different verdicts behind identical complete solution lists and extreme runs."""@en ;
+    obs:proof """The new Lean files contain 98 named theorems including private lemmas. Lean reports no global axioms for 89. Nine counting lemmas use propext, Classical.choice and Quot.sound. The full project has 626 named theorems across 39 files. Of the 379 with no global axiom dependencies, 197 carry explicit local premises in the audit. Lean checks the formal arguments. The kernel, definitions, bit packing, compiler, arithmetic implementation, model checker and correspondence between the three languages remain separate trust obligations."""@en .
+
+# Recorded cases. Lists encoded as strings below preserve order and empty arrays.
+
+obs:JCaseAward a obs:JRule ;
+    obs:file "justification/award.json" ;
+    obs:solutions "[4]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[11]" ; obs:verdict "BBBBBB" ; obs:verifiedBases 0 .
+
+obs:JCaseBroken a obs:JRule ;
+    obs:file "justification/broken.json" ;
+    obs:solutions "[0]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[1]" ; obs:verdict "-FFTFB" ; obs:verifiedBases 256 .
+
+obs:JCaseBypass a obs:JGraph ;
+    obs:file "justification/bypass.json" ;
+    obs:ranked false ; obs:heights "[]" ; obs:cycle "[0,1,2,0]" ; obs:marks "[1,2,16]" .
+
+obs:JCaseCoalition a obs:JRule ;
+    obs:file "justification/coalition.json" ;
+    obs:solutions "[0,15]" ; obs:stableCount 2 ; obs:monotone true ; obs:seeds "[15]" ; obs:verdict "TTTTTT" ; obs:verifiedBases 2827 .
+
+obs:JCaseCollapse a obs:JRule ;
+    obs:file "justification/collapse.json" ;
+    obs:solutions "[1]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[14]" ; obs:verdict "FTTFTT" ; obs:verifiedBases 2570 .
+
+obs:JCaseDag a obs:JGraph ;
+    obs:file "justification/dag.json" ;
+    obs:ranked true ; obs:heights "[3,2,1,0]" ; obs:cycle "[]" ; obs:marks "[0]" .
+
+obs:JCaseDescending a obs:JGraph ;
+    obs:file "justification/descending.json" ;
+    obs:ranked true ; obs:heights "[3,2,1,0]" ; obs:cycle "[]" ; obs:marks "[0]" .
+
+obs:JCaseDistinction a obs:JRule ;
+    obs:file "justification/distinction.json" ;
+    obs:solutions "[0]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[14]" ; obs:verdict "TTTTTT" ; obs:verifiedBases 2827 .
+
+obs:JCaseEmpty a obs:JGraph ;
+    obs:file "justification/empty.json" ;
+    obs:ranked true ; obs:heights "[]" ; obs:cycle "[]" ; obs:marks "[0]" .
+
+obs:JCaseEnvelope a obs:JRule ;
+    obs:file "justification/envelope.json" ;
+    obs:solutions "[0,1,3,4,5,7,8,9,11,12,13,15]" ; obs:stableCount 12 ; obs:monotone true ; obs:seeds "[14]" ; obs:verdict "TTTTTT" ; obs:verifiedBases 2827 .
+
+obs:JCaseExtremes a obs:JTarget ;
+    obs:file "justification/extremes.json" ;
+    obs:realizable true ; obs:witness "[]" ; obs:bounds "[]" ; obs:programs 1 .
+
+obs:JCaseForced a obs:JTarget ;
+    obs:file "justification/forced.json" ;
+    obs:realizable true ; obs:witness "[]" ; obs:bounds "[]" ; obs:programs 1 .
+
+obs:JCaseIdentity a obs:JRule ;
+    obs:file "justification/identity.json" ;
+    obs:solutions "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]" ; obs:stableCount 16 ; obs:monotone true ; obs:seeds "[15]" ; obs:verdict "TTTTTT" ; obs:verifiedBases 2827 .
+
+obs:JCaseImpossible a obs:JTarget ;
+    obs:file "justification/impossible.json" ;
+    obs:realizable false ; obs:witness "[0,0]" ; obs:bounds "[]" ; obs:programs 0 .
+
+obs:JCaseIncomparable a obs:JTarget ;
+    obs:file "justification/incomparable.json" ;
+    obs:realizable false ; obs:witness "[3,3]" ; obs:bounds "[7,11,15]" ; obs:programs 0 .
+
+obs:JCaseIndependent a obs:JGraph ;
+    obs:file "justification/independent.json" ;
+    obs:ranked false ; obs:heights "[]" ; obs:cycle "[0,1,0]" ; obs:marks "[5,6,9,10]" .
+
+obs:JCaseJoin a obs:JTarget ;
+    obs:file "justification/join.json" ;
+    obs:realizable true ; obs:witness "[]" ; obs:bounds "[]" ; obs:programs 1 .
+
+obs:JCaseJoint a obs:JRule ;
+    obs:file "justification/joint.json" ;
+    obs:solutions "[1,15]" ; obs:stableCount 2 ; obs:monotone true ; obs:seeds "[2,4,8]" ; obs:verdict "F-FFFB" ; obs:verifiedBases 0 .
+
+obs:JCaseMixed a obs:JRule ;
+    obs:file "justification/mixed.json" ;
+    obs:solutions "[3]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[4]" ; obs:verdict "FF-FFT" ; obs:verifiedBases 2048 .
+
+obs:JCaseOscillator a obs:JRule ;
+    obs:file "justification/oscillator.json" ;
+    obs:solutions "[15]" ; obs:stableCount 1 ; obs:monotone false ; obs:seeds "[]" ; obs:verdict "BTTTTT" ; obs:verifiedBases 2826 .
+
+obs:JCasePlain a obs:JGraph ;
+    obs:file "justification/plain.json" ;
+    obs:ranked false ; obs:heights "[]" ; obs:cycle "[0,1,2,3,0]" ; obs:marks "[1,2,4,8]" .
+
+obs:JCaseRedundant a obs:JRule ;
+    obs:file "justification/redundant.json" ;
+    obs:solutions "[1]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[14]" ; obs:verdict "FTTFTT" ; obs:verifiedBases 2570 .
+
+obs:JCaseReflexive a obs:JRule ;
+    obs:file "justification/reflexive.json" ;
+    obs:solutions "[0]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[7]" ; obs:verdict "TFFTTT" ; obs:verifiedBases 2817 .
+
+obs:JCaseRing a obs:JRule ;
+    obs:file "justification/ring.json" ;
+    obs:solutions "[0,15]" ; obs:stableCount 2 ; obs:monotone true ; obs:seeds "[1,2,4,8]" ; obs:verdict "-FFFFB" ; obs:verifiedBases 0 .
+
+obs:JCaseSeeded a obs:JRule ;
+    obs:file "justification/seeded.json" ;
+    obs:solutions "[15]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[0]" ; obs:verdict "FFFFFB" ; obs:verifiedBases 0 .
+
+obs:JCaseSilent a obs:JRule ;
+    obs:file "justification/silent.json" ;
+    obs:solutions "[0]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[15]" ; obs:verdict "TTTTTT" ; obs:verifiedBases 2827 .
+
+obs:JCaseSplit a obs:JRule ;
+    obs:file "justification/split.json" ;
+    obs:solutions "[3,15]" ; obs:stableCount 2 ; obs:monotone true ; obs:seeds "[4,8]" ; obs:verdict "FF-FFB" ; obs:verifiedBases 0 .
+
+obs:JCaseTrust a obs:JRule ;
+    obs:file "justification/trust.json" ;
+    obs:solutions "[0]" ; obs:stableCount 1 ; obs:monotone true ; obs:seeds "[14]" ; obs:verdict "-TT-TT" ; obs:verifiedBases 2570 .
+
+obs:JCaseZero a obs:JTarget ;
+    obs:file "justification/zero.json" ;
+    obs:realizable true ; obs:witness "[]" ; obs:bounds "[]" ; obs:programs 1 .

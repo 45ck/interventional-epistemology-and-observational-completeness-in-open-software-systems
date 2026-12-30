@@ -1,0 +1,596 @@
+namespace observatory
+
+// A table names its true contexts by setting their bits. A family of
+// fixed points has the same encoding. Individual contexts are claim masks.
+@derive(std.Json)
+pub struct SupportCounts {
+    claims: u64,
+    columns: u64,
+    operators: u64,
+    by_fixed_count: Vec<u64>,
+    by_endpoints: Vec<u64>,
+    families: u64,
+    unique: u64,
+    empty_fixed: u64,
+    full_fixed: u64,
+    both_fixed: u64,
+    only_extremes: u64,
+    unique_full: u64,
+    paths_per_side: u64
+}
+
+priv fn up_table(t: u64, n: u64) -> bool {
+    for x in 0..unit_bit(n) {
+        if member_at(t,x) {
+            for i in 0..n {
+                if !member_at(t,x | unit_bit(i)) { return false }
+            }
+        }
+    }
+    true
+}
+
+priv fn up_tables(n: u64) -> Vec<u64> {
+    let tables = Vec.new<u64>()
+    for t in 0..unit_bit(unit_bit(n)) {
+        if up_table(t,n) { tables.push(t) }
+    }
+    tables
+}
+
+// Count the tuples of columns meeting some partial input/output pairs.
+// The coordinates are chosen independently even if their inputs coincide.
+priv fn extensions(tables: Vec<u64>, seen: u64, ones: Vec<u64>) -> u64 {
+    let product: u64 = 1
+    for i in 0..ones.len() {
+        let choices: u64 = 0
+        let target = ones[i] & seen
+        for j in 0..tables.len() {
+            if (tables[j] & seen) == target { choices = choices+1 }
+        }
+        if choices == 0 { return 0 }
+        product = product*choices
+    }
+    product
+}
+
+// Method A. Initially count operators fixing AT LEAST each given family.
+// Invert the upper subset sums one possible fixed point at a time.
+priv fn fixed_families(tables: Vec<u64>, n: u64) -> Vec<u64> {
+    let states = unit_bit(n)
+    let identity = Vec.filled<u64>(n,0)
+    for x in 0..states {
+        for i in 0..n {
+            if member_at(x,i) { identity[i] = identity[i] | unit_bit(x) }
+        }
+    }
+    let limit = unit_bit(states)
+    let hist = Vec.filled<u64>(limit,0)
+    for s in 0..limit { hist[s] = extensions(tables,s,identity) }
+    for k in 0..states {
+        let b = unit_bit(k)
+        for s in 0..limit {
+            if (s & b) == 0 {
+                assert hist[s] >= hist[s+b]
+                hist[s] = hist[s]-hist[s+b]
+            }
+        }
+    }
+    hist
+}
+
+// Method B. A monotone orbit from the bottom is an increasing chain,
+// followed by a loop. Complement the chain to get a candidate from above.
+priv struct OrbitSpec {
+    seen: u64,
+    last: u64,
+    ones: Vec<u64>
+}
+
+priv fn chain_path(s: u64, n: u64, descending: bool) -> OrbitSpec {
+    let top = unit_bit(n)-1
+    let x: u64 = if descending { top } else { 0 }
+    let seen: u64 = 0
+    let ones = Vec.filled<u64>(n,0)
+    for k in 1..(top+2) {
+        if k == top+1 || member_at(s,k) {
+            let y = if k == top+1 { x } else if descending { top-k } else { k }
+            seen = seen | unit_bit(x)
+            for i in 0..n {
+                if member_at(y,i) { ones[i] = ones[i] | unit_bit(x) }
+            }
+            x = y
+        }
+    }
+    OrbitSpec { seen: seen, last: x, ones: move ones }
+}
+
+priv fn count_paths(tables: Vec<u64>, n: u64, hist: Vec<u64>) -> u64 {
+    let states = unit_bit(n)
+    let lo = Vec.new<OrbitSpec>()
+    let hi = Vec.new<OrbitSpec>()
+    for s in 0..unit_bit(states) {
+        if member_at(s,0) {
+            let prev: u64 = 0
+            let chain = for k in 1..states {
+                if member_at(s,k) {
+                    if !below(prev,k) { break false }
+                    prev = k
+                }
+            } else { true }
+            if chain {
+                lo.push(chain_path(s,n,false))
+                hi.push(chain_path(s,n,true))
+            }
+        }
+    }
+    let counts = Vec.filled<u64>(states*states,0)
+    let required = Vec.filled<u64>(n,0)
+    for a in 0..lo.len() {
+        for b in 0..hi.len() {
+            if below(lo[a].last,hi[b].last) {
+                let common = lo[a].seen & hi[b].seen
+                let agree = for i in 0..n {
+                    if (lo[a].ones[i] & common) != (hi[b].ones[i] & common) { break false }
+                    required[i] = lo[a].ones[i] | hi[b].ones[i]
+                } else { true }
+                if agree {
+                    let cell = states*lo[a].last+hi[b].last
+                    counts[cell] = counts[cell]+extensions(tables,lo[a].seen | hi[b].seen,required)
+                }
+            }
+        }
+    }
+    for i in 0..hist.len() { assert counts[i] == hist[i] }
+    lo.len()
+}
+
+priv fn support_counts(n: u64) -> SupportCounts {
+    assert n <= 4
+    let states = unit_bit(n)
+    let top = states-1
+    let tables = up_tables(n)
+    let hist = fixed_families(tables,n)
+    let sizes = Vec.filled<u64>(states+1,0)
+    let endpoints = Vec.filled<u64>(states*states,0)
+    let total: u64 = 0
+    let families: u64 = 0
+    let empty: u64 = 0
+    let full: u64 = 0
+    let witness = Vec.filled<u64>(states,0)
+    assert hist[0] == 0
+    for s in 0..hist.len() {
+        assert (first_obstruction(s,mut witness) == states) == (hist[s] != 0)
+        if hist[s] > 0 {
+            let a = top
+            let b: u64 = 0
+            for x in 0..states {
+                if member_at(s,x) { a = a & x; b = b | x }
+            }
+            assert member_at(s,a) && member_at(s,b)
+            let cell = a*states+b
+            endpoints[cell] = endpoints[cell]+hist[s]
+            let k = weight(s)
+            sizes[k] = sizes[k]+hist[s]
+            families = families+1
+            total = total+hist[s]
+            if a == 0 { empty = empty+hist[s] }
+            if b == top { full = full+hist[s] }
+        }
+    }
+    let expected: u64 = 1
+    let single: u64 = 1
+    let both: u64 = 1
+    for i in 0..n {
+        expected = expected*tables.len()
+        single = single*(tables.len()-1)
+        both = both*(tables.len()-2)
+    }
+    assert total == expected && empty == single && full == single && endpoints[top] == both
+    let paths = count_paths(tables,n,endpoints)
+    let unique = sizes[1]
+    let all = endpoints[top*states+top]
+    SupportCounts { claims: n, columns: tables.len(), operators: total, families: families,
+        unique: unique, empty_fixed: empty, full_fixed: full, both_fixed: both, unique_full: all,
+        only_extremes: hist[1 | unit_bit(top)],
+        paths_per_side: paths, by_fixed_count: move sizes, by_endpoints: move endpoints }
+}
+
+test "two claims recover every solution count, including the constant maps" {
+    let z = support_counts(0)
+    assert z.operators == 1 && z.unique == 1 && z.both_fixed == 1
+    let d = support_counts(2)
+    assert d.operators == 36 && d.both_fixed == 16
+    assert d.by_fixed_count[1] == 12 && d.by_fixed_count[2] == 17
+    assert d.by_fixed_count[3] == 6 && d.by_fixed_count[4] == 1
+}
+
+// Bits E,D,L,P have weights 1,2,4,8. Construct the observable bases
+// from capped current cardinality and presence of an accessible object.
+priv fn base_mask() -> u64 {
+    let mask: u64 = 0
+    for n in 0..3 {
+        let here: u64 = if n == 0 { 0 } else if n == 1 { 1 } else { 3 }
+        mask = mask | unit_bit(here) | unit_bit(here+8)
+    }
+    mask
+}
+
+@derive(std.Json)
+pub struct Policy {
+    bases: u64,
+    choices: Vec<u64>,
+    systems: u64,
+    also_full_fixed: u64,
+    strongest: Vec<u64>,
+    from_empty: u64
+}
+
+// For a unique true solution of L <-> (F(t) subset t), check BOTH
+// t=b and t=b+L. Generate the strongest monotone F by taking the
+// pointwise union of all admissible columns. Independently intersect
+// all allowed supersets to verify this envelope at every context.
+priv fn synthesise(bases: u64, tables: Vec<u64>) -> Policy {
+    assert bases != 0 && below(bases,base_mask())
+    let allowed = bases | (bases << 4)
+    let choices = Vec.filled<u64>(4,0)
+    let strongest = Vec.filled<u64>(16,0)
+    let count: u64 = 1
+    let endorsing: u64 = 1
+    for i in 0..4 {
+        let ban: u64 = 0
+        for x in 0..16 {
+            if member_at(allowed,x) && !member_at(x,i) { ban = ban | unit_bit(x) }
+        }
+        let union: u64 = 0
+        for j in 0..tables.len() {
+            if (tables[j] & ban) == 0 {
+                choices[i] = choices[i]+1
+                union = union | tables[j]
+            }
+        }
+        assert up_table(union,4) && (union & ban) == 0
+        for x in 0..16 {
+            if member_at(union,x) { strongest[x] = strongest[x] | unit_bit(i) }
+        }
+        count = count*choices[i]
+        // The constantly false column is the only one false at the top.
+        endorsing = endorsing*(choices[i]-1)
+    }
+    for x in 0..16 {
+        let common: u64 = 15
+        for y in 0..16 {
+            if member_at(allowed,y) && below(x,y) { common = common & y }
+        }
+        assert strongest[x] == common && strongest[common] == common
+    }
+    let start = strongest[0]
+    assert !member_at(start,2)
+    Policy { bases: bases, choices: move choices, systems: count, also_full_fixed: endorsing,
+        strongest: move strongest, from_empty: start }
+}
+
+@derive(std.Json)
+pub struct FoundationCensus {
+    counts: Vec<SupportCounts>,
+    targets_checked: u64,
+    programs_replayed: u64,
+    synthesis: Vec<Policy>
+}
+
+pub fn foundation_census() -> FoundationCensus fails { std.Malformed } {
+    let counts = Vec.new<SupportCounts>()
+    for n in 0..5 { counts.push(support_counts(n)) }
+    let targets = unit_bit(16)
+    let realized: u64 = 0
+    for family in 0..targets {
+        let d = FixedTarget { fixed: Vec.new<u64>() }
+        for x in 0..16 {
+            if member_at(family,x) { d.fixed.push(x) }
+        }
+        if design_support(d)?.realizable { realized = realized+1 }
+    }
+    assert realized == counts[4].families
+    let tables = up_tables(4)
+    let synthesis = Vec.new<Policy>()
+    let all = base_mask()
+    let subset = all
+    while subset != 0 {
+        synthesis.push(synthesise(subset,tables))
+        subset = (subset-1) & all
+    }
+    assert synthesis.len() == unit_bit(weight(all))-1
+    FoundationCensus { counts: move counts, synthesis: move synthesis,
+        targets_checked: targets, programs_replayed: realized }
+}
+
+@derive(Copy, std.Json)
+pub struct License {
+    need: u64,
+    ban: u64,
+    give: u64
+}
+
+@derive(std.Json)
+pub struct SupportProgram {
+    rules: Vec<License>
+}
+
+@derive(Copy, std.Json)
+pub struct Verdict {
+    base: u64,
+    false_outputs_if_denied: u64,
+    false_outputs_if_asserted: u64,
+    admits_false: bool,
+    admits_true: bool
+}
+
+@derive(std.Json)
+pub struct SupportReport {
+    table: Vec<u64>,
+    fixed: Vec<u64>,
+    from_empty: Vec<u64>,
+    from_full: Vec<u64>,
+    monotone: bool,
+    violation: Vec<u64>,
+    minimal_seeds: Vec<u64>,
+    reflection: Vec<Verdict>,
+    uniquely_true_bases: u64
+}
+
+// Include the first repeat. This displays the entire eventual cycle even
+// when the operator has a unique fixed point that an orbit never visits.
+priv fn orbit(table: Vec<u64>, start: u64) -> Vec<u64> {
+    let path = Vec.new<u64>()
+    let visited: u64 = 0
+    let x = start
+    while !member_at(visited,x) {
+        visited = visited | unit_bit(x)
+        path.push(x)
+        x = table[x]
+    }
+    path.push(x)
+    path
+}
+
+priv fn violation_pair(table: Vec<u64>) -> Vec<u64> {
+    let pair = Vec.new<u64>()
+    for a in 0..16 {
+        for b in 0..16 {
+            if below(a,b) && !below(table[a],table[b]) {
+                pair.push(a)
+                pair.push(b)
+                return pair
+            }
+        }
+    }
+    pair
+}
+
+pub fn justify(d: SupportProgram) -> SupportReport fails { std.Malformed } {
+    let table = Vec.filled<u64>(16,0)
+    for i in 0..d.rules.len() {
+        let r = d.rules[i]
+        if (r.need | r.ban | r.give) > 15 || (r.need & r.ban) != 0 || r.give == 0 {
+            fail std.Malformed { at: i }
+        }
+        for x in 0..16 {
+            if below(r.need,x) && (r.ban & x) == 0 { table[x] = table[x] | r.give }
+        }
+    }
+    let violation = violation_pair(table)
+    let monotone = violation.is_empty()
+    let fixed = Vec.new<u64>()
+    let seeds = Vec.new<u64>()
+    let reflection = Vec.new<Verdict>()
+    let verified: u64 = 0
+    let bases = base_mask()
+    for x in 0..16 {
+        if table[x] == x { fixed.push(x) }
+        if monotone && !contains_basis(x,seeds) {
+            // External premises persist. Compute the least pre-fixed
+            // superset, which may differ from an exact solution of F.
+            let y = x
+            while !below(table[y],y) { y = y | table[y] }
+            if y == 15 { seeds.push(x) }
+        }
+        if member_at(bases,x) {
+            let low = table[x] & (15-x)
+            let high = table[x+4] & (11-x)
+            if low == 0 && high == 0 { verified = verified | unit_bit(x) }
+            reflection.push(Verdict { base: x, false_outputs_if_denied: low,
+                false_outputs_if_asserted: high, admits_false: low != 0, admits_true: high == 0 })
+        }
+    }
+    let lo = orbit(table,0)
+    let hi = orbit(table,15)
+    if monotone {
+        assert !fixed.is_empty() && lo[lo.len()-1] == fixed[0] && hi[hi.len()-1] == fixed[fixed.len()-1]
+        if verified != 0 { assert !member_at(fixed[0],2) }
+    }
+    SupportReport { table: move table, fixed: move fixed, from_empty: move lo, from_full: move hi,
+        monotone: monotone, violation: move violation, minimal_seeds: move seeds,
+        reflection: move reflection, uniquely_true_bases: verified }
+}
+
+test "the first step and a circular solution are distinguishable" {
+    let d = std.json.decode<SupportProgram>(r#"{"rules":[{"need":1,"ban":0,"give":2},{"need":2,"ban":0,"give":4},{"need":4,"ban":0,"give":8},{"need":8,"ban":0,"give":1}]}"#)?
+    let a = justify(d)?
+    assert a.fixed.len() == 2 && a.fixed[0] == 0 && a.fixed[1] == 15
+    assert a.minimal_seeds.len() == 4 && a.from_empty.len() == 2
+    d.rules.push(License { need: 0, ban: 0, give: 1 })
+    let b = justify(d)?
+    assert b.fixed.len() == 1 && b.fixed[0] == 15 && b.minimal_seeds[0] == 0
+    assert b.uniquely_true_bases == 0 && b.from_empty.len() == 6
+}
+
+test "each possible status of self-endorsement has a witness" {
+    let d = SupportProgram { rules: Vec.new<License>() }
+    let a = justify(d)?
+    assert a.uniquely_true_bases == base_mask() && a.fixed.len() == 1 && a.fixed[0] == 0
+    d.rules.push(License { need: 4, ban: 0, give: 1 })
+    let b = justify(d)?
+    assert !b.reflection[0].admits_true && !b.reflection[0].admits_false
+    d.rules[0] = License { need: 0, ban: 0, give: 4 }
+    let c = justify(d)?
+    assert c.reflection[0].admits_true && c.reflection[0].admits_false
+    d.rules[0] = License { need: 0, ban: 0, give: 1 }
+    let e = justify(d)?
+    assert !e.reflection[0].admits_true && e.reflection[0].admits_false
+    d.rules[0] = License { need: 1, ban: 1, give: 2 }
+    let bad = try justify(d)
+    assert bad.is_err()
+    d.rules[0] = License { need: 0, ban: 0, give: 16 }
+    let outside = try justify(d)
+    assert outside.is_err()
+}
+
+test "a unique solution unreachable from below" {
+    let d = std.json.decode<SupportProgram>(r#"{"rules":[{"need":15,"ban":0,"give":15},{"need":0,"ban":15,"give":1}]}"#)?
+    let a = justify(d)?
+    assert !a.monotone && a.violation.len() == 2 && a.minimal_seeds.is_empty()
+    assert a.fixed.len() == 1 && a.fixed[0] == 15
+    assert a.from_empty.len() == 3 && a.from_empty[2] == 0
+}
+
+// Method C. Inverse problem. For every x, the fixed points below x
+// must have a join IN THE FAMILY. The union itself need not be fixed.
+priv fn cut(family: u64, x: u64, states: u64) -> u64 {
+    let lower: u64 = 0
+    for y in 0..states {
+        if member_at(family,y) && below(y,x) { lower = lower | y }
+    }
+    lower
+}
+
+priv fn first_obstruction(family: u64, mut table: Vec<u64>) -> u64 {
+    let states = table.len()
+    for x in 0..states {
+        let lower = cut(family,x,states)
+        let join = states-1
+        for y in 0..states {
+            if member_at(family,y) && below(lower,y) { join = join & y }
+        }
+        if !member_at(family,join) { return x }
+        table[x] = join
+    }
+    states
+}
+
+@derive(std.Json)
+pub struct FixedTarget {
+    fixed: Vec<u64>
+}
+
+@derive(std.Json)
+pub struct InverseSupport {
+    realizable: bool,
+    obstruction: Vec<u64>,
+    upper_bounds: Vec<u64>,
+    program: Vec<SupportProgram>
+}
+
+// Emit the minimal positive premises for each conclusion. A clause may
+// give several conclusions with exactly the same minimal premise set.
+pub fn design_support(d: FixedTarget) -> InverseSupport fails { std.Malformed } {
+    let family: u64 = 0
+    for i in 0..d.fixed.len() {
+        let x = d.fixed[i]
+        if x > 15 || member_at(family,x) { fail std.Malformed { at: i } }
+        family = family | unit_bit(x)
+    }
+    let table = Vec.filled<u64>(16,0)
+    let bad = first_obstruction(family,mut table)
+    let report = InverseSupport { realizable: bad == 16, obstruction: Vec.new<u64>(),
+        upper_bounds: Vec.new<u64>(), program: Vec.new<SupportProgram>() }
+    if bad < 16 {
+        let lower = cut(family,bad,16)
+        report.obstruction.push(bad)
+        report.obstruction.push(lower)
+        for y in 0..16 {
+            if member_at(family,y) && below(lower,y) { report.upper_bounds.push(y) }
+        }
+        return report
+    }
+    let p = SupportProgram { rules: Vec.new<License>() }
+    for x in 0..16 {
+        let earlier: u64 = 0
+        for i in 0..4 {
+            if member_at(x,i) { earlier = earlier | table[x-unit_bit(i)] }
+        }
+        assert below(earlier,table[x])
+        if earlier != table[x] {
+            p.rules.push(License { need: x, ban: 0, give: table[x]-earlier })
+        }
+    }
+    let check = justify(p)?
+    assert check.monotone
+    for x in 0..16 {
+        assert check.table[x] == table[x] && table[table[x]] == table[x]
+        assert (table[x] == x) == member_at(family,x)
+    }
+    report.program.push(move p)
+    report
+}
+
+test "a join may add another claim, but two incomparable minimal bounds do not suffice" {
+    let d = std.json.decode<FixedTarget>(r#"{"fixed":[7,1,0,2]}"#)?
+    let a = design_support(d)?
+    assert a.realizable && a.program.len() == 1
+    let check = justify(a.program[0])?
+    assert check.fixed.len() == 4 && check.table[3] == 7
+    d.fixed.push(11)
+    d.fixed.push(15)
+    let b = design_support(d)?
+    assert !b.realizable && b.obstruction[0] == 3 && b.upper_bounds.len() == 3
+    d.fixed.push(3)
+    let c = design_support(d)?
+    assert c.realizable
+    d.fixed.push(3)
+    let duplicate = try design_support(d)
+    assert duplicate.is_err()
+}
+
+test "no stable answers and just the empty stable answer differ" {
+    let d = FixedTarget { fixed: Vec.new<u64>() }
+    let a = design_support(d)?
+    assert !a.realizable && a.obstruction[0] == 0 && a.upper_bounds.is_empty()
+    d.fixed.push(0)
+    let b = design_support(d)?
+    assert b.realizable && b.program[0].rules.is_empty()
+    d.fixed.push(16)
+    let bad = try design_support(d)
+    assert bad.is_err()
+}
+
+test "identical solutions and endpoint runs hide different reliability verdicts" {
+    let d = SupportProgram { rules: Vec.new<License>() }
+    for i in 0..4 {
+        d.rules.push(License { need: unit_bit(i), ban: 0, give: unit_bit((i+1)%4) })
+    }
+    let a = justify(d)?
+    let wanted = FixedTarget { fixed: a.fixed.slice(0,a.fixed.len()) }
+    let b = design_support(wanted)?
+    let c = justify(b.program[0])?
+    assert a.fixed.len() == 2 && c.fixed.len() == 2
+    assert c.from_empty.len() == 2 && c.from_full.len() == 2
+    for i in 0..2 {
+        assert a.fixed[i] == c.fixed[i]
+        assert a.from_empty[i] == c.from_empty[i] && a.from_full[i] == c.from_full[i]
+    }
+    assert a.table[1] == 2 && c.table[1] == 0
+    assert a.uniquely_true_bases == 0 && c.uniquely_true_bases == base_mask()
+}
+
+test "changing accessible worlds changes validity without changing the rule" {
+    let d = SupportProgram { rules: Vec.new<License>() }
+    d.rules.push(License { need: 1, ban: 0, give: 8 })
+    let p = justify(d)?
+    for i in 0..p.reflection.len() {
+        let b = p.reflection[i].base
+        assert member_at(p.uniquely_true_bases,b) == (!member_at(b,0) || member_at(b,3))
+    }
+    d.rules[0] = License { need: 2, ban: 0, give: 1 }
+    let q = justify(d)?
+    assert q.uniquely_true_bases == base_mask() && q.fixed[0] == 0
+}

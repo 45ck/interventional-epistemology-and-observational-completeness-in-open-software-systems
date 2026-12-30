@@ -1,0 +1,95 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+obs:JustificationValidation
+    obs:method "Run shacl validate --shapes docs/justification-validation.ttl --data docs/justification-experiments.ttl with Apache Jena. The shapes test the records and selected controls. Replay the computations to verify the results."@en .
+
+obs:JTrialShape a sh:NodeShape ;
+    sh:targetClass obs:JRule, obs:JGraph, obs:JTarget ;
+    sh:property [ sh:path obs:file ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^justification/[a-z]+[.]json$" ] .
+
+obs:JRuleShape a sh:NodeShape ;
+    sh:targetClass obs:JRule ;
+    sh:property [ sh:path obs:solutions ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+                [ sh:path obs:monotone ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ],
+                [ sh:path obs:stableCount ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:maxInclusive 16 ],
+                [ sh:path obs:seeds ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+                [ sh:path obs:verifiedBases ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ],
+                [ sh:path obs:verdict ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[TFB-]{6}$" ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:monotone ; sh:hasValue false ], [ sh:path obs:seeds ; sh:hasValue "[]" ] ]
+        [ sh:property [ sh:path obs:monotone ; sh:hasValue true ], [ sh:path obs:stableCount ; sh:minInclusive 1 ],
+                      [ sh:path obs:seeds ; sh:minLength 3 ] ]
+    ) ;
+    sh:sparql [
+        sh:message "Each T must set exactly its own base bit."@en ;
+        sh:select """SELECT $this WHERE {
+          $this <urn:epistemology:obs:verdict> ?v .
+          $this <urn:epistemology:obs:verifiedBases> ?m .
+          FILTER (?m != (IF(SUBSTR(?v,1,1)="T",1,0) + IF(SUBSTR(?v,2,1)="T",2,0) +
+                         IF(SUBSTR(?v,3,1)="T",8,0) + IF(SUBSTR(?v,4,1)="T",256,0) +
+                         IF(SUBSTR(?v,5,1)="T",512,0) + IF(SUBSTR(?v,6,1)="T",2048,0)))
+        }""" ] .
+
+obs:JBothEnds a sh:NodeShape ;
+    sh:targetNode obs:JCaseRing, obs:JCaseCoalition ;
+    sh:property [ sh:path obs:solutions ; sh:hasValue "[0,15]" ],
+                [ sh:path obs:stableCount ; sh:hasValue 2 ] .
+obs:JSpecimenRing a sh:NodeShape ; sh:targetNode obs:JCaseRing ;
+    sh:property [ sh:path obs:verdict ; sh:hasValue "-FFFFB" ], [ sh:path obs:seeds ; sh:hasValue "[1,2,4,8]" ] .
+obs:JSpecimenCoalition a sh:NodeShape ; sh:targetNode obs:JCaseCoalition ;
+    sh:property [ sh:path obs:verdict ; sh:hasValue "TTTTTT" ], [ sh:path obs:seeds ; sh:hasValue "[15]" ] .
+obs:JSpecimenTrust a sh:NodeShape ; sh:targetNode obs:JCaseTrust ;
+    sh:property [ sh:path obs:verdict ; sh:hasValue "-TT-TT" ] .
+obs:JSpecimenAward a sh:NodeShape ; sh:targetNode obs:JCaseAward ;
+    sh:property [ sh:path obs:verdict ; sh:hasValue "BBBBBB" ] .
+
+obs:JTargetShape a sh:NodeShape ;
+    sh:targetClass obs:JTarget ;
+    sh:property [ sh:path obs:realizable ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path obs:programs ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path obs:witness ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+                [ sh:path obs:bounds ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:realizable ; sh:hasValue true ], [ sh:path obs:programs ; sh:hasValue 1 ],
+                      [ sh:path obs:witness ; sh:hasValue "[]" ], [ sh:path obs:bounds ; sh:hasValue "[]" ] ]
+        [ sh:property [ sh:path obs:realizable ; sh:hasValue false ], [ sh:path obs:programs ; sh:hasValue 0 ],
+                      [ sh:path obs:witness ; sh:minLength 5 ] ]
+    ) .
+
+obs:JGraphShape a sh:NodeShape ;
+    sh:targetClass obs:JGraph ;
+    sh:property [ sh:path obs:ranked ; sh:minCount 1 ; sh:maxCount 1 ],
+                [ sh:path obs:heights ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+                [ sh:path obs:marks ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ],
+                [ sh:path obs:cycle ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:ranked ; sh:hasValue true ], [ sh:path obs:cycle ; sh:hasValue "[]" ],
+                      [ sh:path obs:marks ; sh:hasValue "[0]" ] ]
+        [ sh:property [ sh:path obs:ranked ; sh:hasValue false ], [ sh:path obs:cycle ; sh:minLength 5 ],
+                      [ sh:path obs:heights ; sh:hasValue "[]" ], [ sh:path obs:marks ; sh:pattern "^.[1-9]" ] ]
+    ) .
+
+obs:JCountShape a sh:NodeShape ;
+    sh:targetNode obs:JCount ;
+    sh:property [ sh:path obs:columns ; sh:hasValue 168 ; sh:maxCount 1 ],
+                [ sh:path obs:operators ; sh:hasValue 796594176 ; sh:maxCount 1 ],
+                [ sh:path obs:unique ; sh:hasValue 7056684 ; sh:maxCount 1 ],
+                [ sh:path obs:uniqueFull ; sh:hasValue 3489263 ; sh:maxCount 1 ],
+                [ sh:path obs:families ; sh:hasValue 14609 ; sh:maxCount 1 ],
+                [ sh:path obs:targets ; sh:hasValue 65536 ; sh:maxCount 1 ],
+                [ sh:path obs:bothFixed ; sh:hasValue 759333136 ; sh:maxCount 1 ],
+                [ sh:path obs:onlyExtremes ; sh:hasValue 283602005 ; sh:maxCount 1 ],
+                [ sh:path obs:emptyFixed ; sh:hasValue 777796321 ; sh:maxCount 1 ],
+                [ sh:path obs:fullFixed ; sh:hasValue 777796321 ; sh:maxCount 1 ],
+                [ sh:path obs:chains ; sh:hasValue 150 ; sh:maxCount 1 ] .
+obs:JPolicyShape a sh:NodeShape ;
+    sh:targetNode obs:JPolicy ;
+    sh:property [ sh:path obs:policyCount ; sh:hasValue 63 ; sh:maxCount 1 ],
+                [ sh:path obs:bases ; sh:hasValue 2827 ; sh:maxCount 1 ],
+                [ sh:path obs:admissible ; sh:hasValue 672000 ; sh:maxCount 1 ],
+                [ sh:path obs:admissibleFull ; sh:hasValue 569297 ; sh:maxCount 1 ],
+                [ sh:path obs:fromEmpty ; sh:hasValue 0 ; sh:maxCount 1 ] .
