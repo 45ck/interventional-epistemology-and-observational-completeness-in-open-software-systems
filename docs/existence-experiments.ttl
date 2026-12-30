@@ -1,0 +1,178 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:ExistenceExperiments
+    dcterms:title "Reproduce the empty-domain, accessibility and consequence searches"@en ;
+    dcterms:relation obs:Existence, obs:ExistenceValidation ;
+    obs:method """Use Blood 0.0.26 from the repository root. Run 'blood run --dev -- existence existence/blank.json' or 'blood run --dev -- possibility existence/other.json'. Substitute a path from the appropriate group. For each census use 'blood run --dev --' followed by its command, without a file. The results are JSON."""@en ;
+    obs:readingOrder (obs:ExLanguage obs:ExReadback obs:ExEmptyCensus obs:ExFrameCensus obs:ExLogicCensus obs:ExSchedule obs:ExProofRun) .
+
+obs:ExLanguage
+    obs:command "existence" ;
+    obs:input """Supply predicates and flags from 0 to 3 and a premises array of 0 to 8 sentences. Each entry contains words, a prefix expression with 1 to 64 tokens and at most three nested binders. Sentences are conjoined. T and F are truth and falsity. A, B and C are shared Boolean flags in order. Use not, and, or, implies, all and some with their usual arities. P, Q and R are unary predicates in order. The digit in P0, Q1 or R2 counts outward from the nearest binder starting at zero. Every occurrence must be bound. Missing fields, unknown words, unbound indices and malformed subexpressions are errors, including under a vacuous quantifier."""@en ;
+    obs:example """The sequence some some not implies P1 P0 means there exist x and y for which P(x) implies P(y) is false. With a single predicate this requires both profiles. A and B remain fixed across all objects of a candidate. The empty list of premises is valid and omitting the list is an error."""@en .
+
+obs:ExReadback
+    obs:output """Profile number p uses P as bit 0, Q as bit 1 and R as bit 2. The profiles mask contains bit p exactly when that profile occurs. The flags mask uses A as bit 0. by_size counts accepted masks and flag assignments by profile count. empty_example contains one witness when emptiness is admitted. inhabited_example contains a smallest inhabited witness when one exists. The RDF field smallestInhabited uses 0 for absence of such a witness. The count of empty models is separate."""@en ;
+    obs:method """Number premises from zero. For each candidate record the mask of all sentences it satisfies. For each bit in turn add totals from supersets with that bit to subsets without it, separately for empty and inhabited candidates. Thus each subset is tested against all its extensions. In increasing numeric order, keep a subset for its verdict only when no smaller retained subset of that verdict is contained in it. This gives every inclusion-minimal inhabited-only, empty-only and inconsistent subset as minimal_forcing, minimal_barring and minimal_conflicts. They concern subtheories, so an inconsistent input can still have smaller consistent subsets."""@en ;
+    obs:check """For each forcing certificate evaluate its selected premises on the supplied inhabited model. For a deletion, set profiles to 0 and use the recorded flags. The selected premises other than omitted must all hold, and the omitted one must fail. The inhabited witness establishes consistency. The deletion witnesses establish minimality. Ruling out every empty interpretation for the whole subset also requires checking all flag assignments. For the blank input, use the two model witnesses directly."""@en .
+
+obs:ExBlank a obs:ExistenceTrial ;
+    obs:file "existence/blank.json" ; obs:status "both" ; obs:examined 2 ;
+    obs:emptyCount 1 ; obs:inhabitedCount 1 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 0 ; obs:deletionCount 0 ; obs:conflicts 0 ;
+    obs:expected "No premises, flags or predicates. The empty mask is 0. A realised profile with no bits is represented by mask 1."@en .
+
+obs:ExUniversal a obs:ExistenceTrial ;
+    obs:file "existence/universal.json" ; obs:status "both" ; obs:examined 4 ;
+    obs:emptyCount 1 ; obs:inhabitedCount 1 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 0 ; obs:deletionCount 0 ; obs:conflicts 0 ;
+    obs:expected "All objects satisfy P. The empty domain and the single positive profile both pass."@en .
+
+obs:ExNone a obs:ExistenceTrial ;
+    obs:file "existence/none.json" ; obs:status "empty_only" ; obs:examined 2 ;
+    obs:emptyCount 1 ; obs:inhabitedCount 0 ; obs:smallestInhabited 0 ;
+    obs:forcingSets 0 ; obs:deletionCount 0 ; obs:conflicts 0 ;
+    obs:expected "All objects satisfy false. Only the empty domain works."@en .
+
+obs:ExExistential a obs:ExistenceTrial ;
+    obs:file "existence/existential.json" ; obs:status "inhabited_only" ; obs:examined 2 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 1 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 1 ; obs:deletionCount 1 ; obs:conflicts 0 ;
+    obs:expected "Some object satisfies true. The single premise supplies the existential requirement."@en .
+
+obs:ExConflict a obs:ExistenceTrial ;
+    obs:file "existence/conflict.json" ; obs:status "inconsistent" ; obs:examined 2 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 0 ; obs:smallestInhabited 0 ;
+    obs:forcingSets 1 ; obs:deletionCount 1 ; obs:conflicts 1 ;
+    obs:expected "The two premises separately forbid and force objects. Together they have no model. Their minimal conflict mask is 3."@en .
+
+obs:ExIndirect a obs:ExistenceTrial ;
+    obs:file "existence/indirect.json" ; obs:status "inhabited_only" ; obs:examined 4 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 2 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 1 ; obs:deletionCount 1 ; obs:conflicts 0 ;
+    obs:expected "Refuting a universal condition excludes emptiness without using a syntactic existential. The finite Boolean models must include a negative P profile."@en .
+
+obs:ExVacuous a obs:ExistenceTrial ;
+    obs:file "existence/vacuous.json" ; obs:status "empty_only" ; obs:examined 4 ;
+    obs:emptyCount 1 ; obs:inhabitedCount 0 ; obs:smallestInhabited 0 ;
+    obs:forcingSets 0 ; obs:deletionCount 0 ; obs:conflicts 0 ;
+    obs:expected "All objects have P and none has P. Either premise alone allows inhabitants. The pair permits only the empty model."@en .
+
+obs:ExTwo a obs:ExistenceTrial ;
+    obs:file "existence/two.json" ; obs:status "inhabited_only" ; obs:examined 4 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 1 ; obs:smallestInhabited 2 ;
+    obs:forcingSets 2 ; obs:deletionCount 2 ; obs:conflicts 0 ;
+    obs:expected "The two premises force opposite P values. Each alone forces at least one object. Jointly they need two."@en .
+
+obs:ExNested a obs:ExistenceTrial ;
+    obs:file "existence/nested.json" ; obs:status "inhabited_only" ; obs:examined 4 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 1 ; obs:smallestInhabited 2 ;
+    obs:forcingSets 1 ; obs:deletionCount 1 ; obs:conflicts 0 ;
+    obs:expected "A false implication from the outer P value to the inner one requires two profiles, even without an equality test."@en .
+
+obs:ExCycle a obs:ExistenceTrial ;
+    obs:file "existence/cycle.json" ; obs:status "both" ; obs:examined 8 ;
+    obs:emptyCount 1 ; obs:inhabitedCount 2 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 0 ; obs:deletionCount 0 ; obs:conflicts 0 ;
+    obs:expected "A and B imply one another. If B holds, an object is required. Both flags can remain false."@en .
+
+obs:ExJoint a obs:ExistenceTrial ;
+    obs:file "existence/joint.json" ; obs:status "inhabited_only" ; obs:examined 4 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 1 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 1 ; obs:deletionCount 2 ; obs:conflicts 0 ;
+    obs:expected "A holds, and A implies that there is an object. Delete the first premise and A can be false. Delete the second and A can be true in an empty domain."@en .
+
+obs:ExChain a obs:ExistenceTrial ;
+    obs:file "existence/chain.json" ; obs:status "inhabited_only" ; obs:examined 8 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 1 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 1 ; obs:deletionCount 3 ; obs:conflicts 0 ;
+    obs:expected "A holds, A implies B, and B implies an object. All three premises are needed."@en .
+
+obs:ExAlternative a obs:ExistenceTrial ;
+    obs:file "existence/alternative.json" ; obs:status "inhabited_only" ; obs:examined 4 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 1 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 2 ; obs:deletionCount 3 ; obs:conflicts 0 ;
+    obs:expected "Masks 3 and 4 each force an object. One uses two premises, the other a single direct requirement."@en .
+
+obs:ExEight a obs:ExistenceTrial ;
+    obs:file "existence/eight.json" ; obs:status "inhabited_only" ; obs:examined 16 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 8 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 1 ; obs:deletionCount 8 ; obs:conflicts 0 ;
+    obs:expected "Eight conditional requirements cover all three-bit assignments. Deleting premise i restores exactly the empty model with flag assignment i."@en .
+
+obs:ExSeven a obs:ExistenceTrial ;
+    obs:file "existence/seven.json" ; obs:status "both" ; obs:examined 16 ;
+    obs:emptyCount 1 ; obs:inhabitedCount 8 ; obs:smallestInhabited 1 ;
+    obs:forcingSets 0 ; obs:deletionCount 0 ; obs:conflicts 0 ;
+    obs:expected "Removing the last conditional leaves the all-true flag assignment compatible with emptiness."@en .
+
+obs:ExFull a obs:ExistenceTrial ;
+    obs:file "existence/full.json" ; obs:status "inhabited_only" ; obs:examined 256 ;
+    obs:emptyCount 0 ; obs:inhabitedCount 1 ; obs:smallestInhabited 8 ;
+    obs:forcingSets 8 ; obs:deletionCount 8 ; obs:conflicts 0 ;
+    obs:expected "One object of each of eight profiles is required. Each individual premise already requires an object. This checks the difference between number of objects and number of necessary premises."@en .
+
+obs:ExEmptyCensus
+    obs:command "empty-census" ; obs:theories 256 ; obs:inspected 4096 ; obs:both 15 ;
+    obs:emptyOnly 1 ; obs:inhabitedOnly 65 ; obs:inconsistent 175 ; obs:disagreements 0 ;
+    obs:method """For two predicates, four profiles give 16 possible supports. Choose any allowed set A and required set B. Encode every forbidden profile by negating an existential and every required one by an existential. Independently compare with B ⊆ S ⊆ A for each candidate support S. In the consistent case the minimum support is B and the number of models is 2 raised to the cardinality of A minus B as a set difference."""@en ;
+    obs:observed """Per profile there are three consistent choices, forbidden, optional and required. Of 4^4 total specifications, 3^4 are consistent. Sixteen permit the empty domain. Just one of these forbids every profile. Minimum sizes 0 to 4 occur in 16, 32, 24, 8 and 1 specifications respectively. An independent check also examined 87296 labelled assignments, including duplicate profiles, on domains of size 0 through 4. This census ranges over the specified family of requirements, not every way of writing a unary theory."""@en .
+
+obs:ExFrameCensus
+    obs:command "frame-census" ; obs:frames 531 ; obs:assignments 4165 ; obs:points 12420 ; obs:disagreements 0 ;
+    obs:input """For the separate possibility command, worlds is 0 to 7, relation is an adjacency mask with bit i * worlds + j for an edge from i to j, and actual contains the indices of populated worlds as set bits. No bits outside those ranges are permitted. A zero-world frame therefore has only one input. The relation is given explicitly, without adding transitive or reflexive edges."""@en ;
+    obs:output """possible and necessary record pointwise truth under the input assignment. dead_ends identifies vacuous necessities. The three implication masks report validity at each point over every assignment on that frame. The census checks these masks by explicit loops over all frames and assignments of size 0 through 3. Index the outcomes array by actuality + 2 times possibility + 4 times necessity. A graph with no points contributes one assignment and no point evaluations."""@en .
+
+obs:ExNowhere a obs:FrameTrial ;
+    obs:file "existence/nowhere.json" ; obs:points 0 ; obs:actual 0 ; obs:possible 0 ;
+    obs:necessary 0 ; obs:deadEnds 0 ;
+    obs:expected "An empty set of worlds has no evaluation point. Zero truth masks are not a verdict at a point."@en .
+
+obs:ExIsolated a obs:FrameTrial ;
+    obs:file "existence/isolated.json" ; obs:points 1 ; obs:actual 0 ; obs:possible 0 ;
+    obs:necessary 1 ; obs:deadEnds 1 ;
+    obs:expected "There is a world but it has no successors. Necessity holds vacuously and possibility fails."@en .
+
+obs:ExLoop a obs:FrameTrial ;
+    obs:file "existence/loop.json" ; obs:points 1 ; obs:actual 0 ; obs:possible 0 ;
+    obs:necessary 0 ; obs:deadEnds 0 ;
+    obs:expected "An empty world can access itself. Accessibility alone supplies no object."@en .
+
+obs:ExOther a obs:FrameTrial ;
+    obs:file "existence/other.json" ; obs:points 2 ; obs:actual 2 ; obs:possible 1 ;
+    obs:necessary 3 ; obs:deadEnds 2 ;
+    obs:expected "World 0 can access the populated world 1. World 0 is empty and existence is possible there."@en .
+
+obs:ExBarren a obs:FrameTrial ;
+    obs:file "existence/barren.json" ; obs:points 2 ; obs:actual 0 ; obs:possible 0 ;
+    obs:necessary 2 ; obs:deadEnds 2 ;
+    obs:expected "Same frame as other.json. Emptying world 1 removes the possibility at world 0."@en .
+
+obs:ExHere a obs:FrameTrial ;
+    obs:file "existence/here.json" ; obs:points 2 ; obs:actual 1 ; obs:possible 0 ;
+    obs:necessary 2 ; obs:deadEnds 2 ;
+    obs:expected "Populate only world 0. It can see only world 1. Actuality at world 0 does not imply possibility there."@en .
+
+obs:ExReflexive a obs:FrameTrial ;
+    obs:file "existence/reflexive.json" ; obs:points 2 ; obs:actual 1 ; obs:possible 1 ;
+    obs:necessary 1 ; obs:deadEnds 0 ;
+    obs:expected "Each world sees only itself. The three verdicts agree at each point."@en .
+
+obs:ExLogicCensus
+    obs:command "logic-census" ; obs:tables 256 ; obs:structural 7 ; obs:substitutionClosed 3 ;
+    obs:common 0 ; obs:structuralCommon 228 ; obs:substitutionCommon 228 ;
+    obs:method """Use two uninterpreted expression labels. A context g is a two-bit mask of premises. Bit 2*g+i of a consequence table says whether expression i follows. Test all 256 tables. The first filter requires reflexivity, weakening and cut. The second additionally requires closure under every one of four maps of the two labels, including maps identifying them. This is a small instance of the general proof. It differs from the earlier three-expression spectrum by asking which judgements survive intersection and substitution."""@en ;
+    obs:observed """The raw intersection is empty. Tables 228, 236, 238, 244, 245, 252 and 255 pass the first filter. Tables 228, 252 and 255 pass both. Both filtered intersections are 228, the membership relation, with empty-context bits both zero. structural_theorems counts how many tables produce each conclusion mask from zero premises. The two labels have no built-in meanings or truth conditions."""@en .
+
+obs:ExSchedule
+    obs:method """Copy temporal/Existence.tla and its seven configurations into a scratch directory. With TLC 2026.12.16.022133 run 'tlc -workers 1 -config Existence.cfg Existence.tla' and repeat with each configuration. Weak fairness of the inspection action is used for eventual completion. ExactTrials compares the search to all extensions of the required set within the allowed set. An empty set of possible sizes means no model. The singleton containing 0 records a successful empty model."""@en ;
+    obs:observed """Existence.cfg covered all inspection orders on the unconstrained target, with 524290 generated and 65536 distinct states. ExistenceAll.cfg used a fixed order on all 256 theories with 4608 generated and 4352 distinct states. ExistenceOrders.cfg examined interleavings of outcomes while grouping equivalent steps by rejection or accepted size, with 35492 generated and 14459 distinct states. All three passed at depth 17."""@en ;
+    obs:negativeControl """ExistenceSkipFails.cfg violates ExactTrials by omitting the empty support. ExistenceConsistentFails.cfg violates ConsistentImpliesInhabited. ExistencePossibleFails.cfg violates PossibleImpliesNecessary. These three returned exit 12. ExistenceUnfairFails.cfg violates Completes by allowing stuttering with 15 supports inspected and returned exit 13. Verify the named properties when replaying."""@en .
+
+obs:ExProofRun
+    obs:method """Run blood check, blood lint, blood build --dev and blood test --engine vm --timeout 360. With Lean 4.19.0 check each proofs/Existence*.lean file using lean -DwarningAsError=true. Run 'lean --run audit/Dependencies.lean proofs/Existence*.lean'. For a second check append #print axioms and each fully qualified theorem name to a temporary copy. Inspect local premises and definitions as well as global axiom lists."""@en ;
+    obs:observed """The build succeeded, lint reported no findings and all 71 project tests passed. A separate evaluator checked 16 supplied theories and 33 further inputs, comparing 67924 premise truth masks with a temporary instrumented build. It also checked 2007 premise subsets, 47 certificate witnesses and 58 deletions against the ordinary output. Missing records, a flag outside the signature, an invalid hidden branch, empty words, excessive nesting and an out-of-range population bit were rejected. The extra checks are reported run observations. The maintained regression cases live in the Blood sources and JSON fixtures."""@en ;
+    obs:proof """Four new Lean files contributed 69 named theorems including private lemmas. Of these 66 had no reported global axioms. The cardinality proof uses propositional extensionality and quotient soundness. Across 34 files the dependency reports agreed on 528 named theorems. Among 290 with no global axioms, 133 have explicit proposition-valued premises. Empty lists do not establish reasoning without logic. The proof, Blood implementation and temporal model are independently checked. There is no formal refinement proof from compiled Blood to Lean."""@en .

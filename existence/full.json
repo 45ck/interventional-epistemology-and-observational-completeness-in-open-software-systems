@@ -1,0 +1,14 @@
+{
+  "predicates": 3,
+  "flags": 0,
+  "premises": [
+    {"words": ["some", "and", "not", "P0", "and", "not", "Q0", "not", "R0"]},
+    {"words": ["some", "and", "P0", "and", "not", "Q0", "not", "R0"]},
+    {"words": ["some", "and", "not", "P0", "and", "Q0", "not", "R0"]},
+    {"words": ["some", "and", "P0", "and", "Q0", "not", "R0"]},
+    {"words": ["some", "and", "not", "P0", "and", "not", "Q0", "R0"]},
+    {"words": ["some", "and", "P0", "and", "not", "Q0", "R0"]},
+    {"words": ["some", "and", "not", "P0", "and", "Q0", "R0"]},
+    {"words": ["some", "and", "P0", "and", "Q0", "R0"]}
+  ]
+}

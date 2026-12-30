@@ -1,0 +1,9 @@
+{
+  "predicates": 0,
+  "flags": 2,
+  "premises": [
+    {"words": ["implies", "A", "B"]},
+    {"words": ["implies", "B", "A"]},
+    {"words": ["implies", "B", "some", "T"]}
+  ]
+}

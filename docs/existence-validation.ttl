@@ -1,0 +1,119 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+obs:ExistenceValidation
+    obs:method "Run shacl validate --shapes docs/existence-validation.ttl --data docs/existence-experiments.ttl with Apache Jena. These shapes check the recorded outcomes. Replay the executable to check the calculations."@en .
+
+obs:ExistExampleShape a sh:NodeShape ;
+    sh:targetClass obs:ExistenceTrial, obs:FrameTrial ;
+    sh:property [ sh:path obs:file ; sh:datatype xsd:string ; sh:pattern "^existence/[a-z]+[.]json$" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:expected ; sh:datatype rdf:langString ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+obs:ExistenceTrialShape a sh:NodeShape ;
+    sh:targetNode obs:ExBlank, obs:ExUniversal, obs:ExNone, obs:ExExistential, obs:ExConflict, obs:ExIndirect, obs:ExVacuous, obs:ExTwo, obs:ExNested, obs:ExCycle, obs:ExJoint, obs:ExChain, obs:ExAlternative, obs:ExEight, obs:ExSeven, obs:ExFull ;
+    sh:targetClass obs:ExistenceTrial ; sh:class obs:ExistenceTrial ;
+    sh:property [ sh:path obs:status ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:examined ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 2048 ] ;
+    sh:property [ sh:path obs:emptyCount ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 8 ] ;
+    sh:property [ sh:path obs:inhabitedCount ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 2040 ] ;
+    sh:property [ sh:path obs:smallestInhabited ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 8 ] ;
+    sh:property [ sh:path obs:forcingSets ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 256 ] ;
+    sh:property [ sh:path obs:deletionCount ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 2048 ] ;
+    sh:property [ sh:path obs:conflicts ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 256 ] ;
+    sh:property [ sh:path obs:examined ; sh:minInclusive 2 ],
+                [ sh:path obs:emptyCount ; sh:lessThanOrEquals obs:examined ],
+                [ sh:path obs:inhabitedCount ; sh:lessThanOrEquals obs:examined ],
+                [ sh:path obs:forcingSets ; sh:lessThanOrEquals obs:deletionCount ] ;
+    sh:or (
+        [ sh:property [ sh:path obs:status ; sh:hasValue "both" ],
+                      [ sh:path obs:emptyCount ; sh:minInclusive 1 ],
+                      [ sh:path obs:inhabitedCount ; sh:minInclusive 1 ],
+                      [ sh:path obs:smallestInhabited ; sh:minInclusive 1 ],
+                      [ sh:path obs:deletionCount ; sh:hasValue 0 ],
+                      [ sh:path obs:conflicts ; sh:hasValue 0 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "empty_only" ],
+                      [ sh:path obs:emptyCount ; sh:minInclusive 1 ],
+                      [ sh:path obs:inhabitedCount ; sh:hasValue 0 ],
+                      [ sh:path obs:smallestInhabited ; sh:hasValue 0 ],
+                      [ sh:path obs:deletionCount ; sh:hasValue 0 ],
+                      [ sh:path obs:conflicts ; sh:hasValue 0 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "inhabited_only" ],
+                      [ sh:path obs:emptyCount ; sh:hasValue 0 ],
+                      [ sh:path obs:inhabitedCount ; sh:minInclusive 1 ],
+                      [ sh:path obs:smallestInhabited ; sh:minInclusive 1 ],
+                      [ sh:path obs:forcingSets ; sh:minInclusive 1 ],
+                      [ sh:path obs:conflicts ; sh:hasValue 0 ] ]
+        [ sh:property [ sh:path obs:status ; sh:hasValue "inconsistent" ],
+                      [ sh:path obs:emptyCount ; sh:hasValue 0 ],
+                      [ sh:path obs:inhabitedCount ; sh:hasValue 0 ],
+                      [ sh:path obs:smallestInhabited ; sh:hasValue 0 ],
+                      [ sh:path obs:conflicts ; sh:minInclusive 1 ] ]
+    ) .
+
+obs:ExistFrameShape a sh:NodeShape ;
+    sh:targetNode obs:ExNowhere, obs:ExIsolated, obs:ExLoop, obs:ExOther, obs:ExBarren, obs:ExHere, obs:ExReflexive ;
+    sh:targetClass obs:FrameTrial ; sh:class obs:FrameTrial ;
+    sh:property [ sh:path obs:points ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 7 ] ;
+    sh:property [ sh:path obs:actual ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 127 ] ;
+    sh:property [ sh:path obs:possible ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 127 ] ;
+    sh:property [ sh:path obs:necessary ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 127 ] ;
+    sh:property [ sh:path obs:deadEnds ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 127 ] ;
+    sh:sparql [
+        sh:message "A dead end must be necessary by vacuity and cannot be possible. No bits may refer to a missing world."@en ;
+        sh:select """PREFIX obs: <urn:epistemology:obs:>
+SELECT $this WHERE {
+  $this obs:points ?n ; obs:actual ?a ; obs:possible ?p ; obs:necessary ?m ; obs:deadEnds ?d .
+  { BIND(0 AS ?i) BIND(1 AS ?b) }
+  UNION { BIND(1 AS ?i) BIND(2 AS ?b) }
+  UNION { BIND(2 AS ?i) BIND(4 AS ?b) }
+  UNION { BIND(3 AS ?i) BIND(8 AS ?b) }
+  UNION { BIND(4 AS ?i) BIND(16 AS ?b) }
+  UNION { BIND(5 AS ?i) BIND(32 AS ?b) }
+  UNION { BIND(6 AS ?i) BIND(64 AS ?b) }
+  BIND (FLOOR(?d / ?b) - 2 * FLOOR(?d / (2 * ?b)) AS ?dead)
+  BIND (FLOOR(?m / ?b) - 2 * FLOOR(?m / (2 * ?b)) AS ?nec)
+  BIND (FLOOR(?p / ?b) - 2 * FLOOR(?p / (2 * ?b)) AS ?poss)
+  FILTER((?i = ?n && (?a >= ?b || ?d >= ?b || ?m >= ?b || ?p >= ?b)) ||
+         (?dead = 1 && (?nec = 0 || ?poss = 1)))
+}"""
+    ] .
+
+obs:ExEightShape a sh:NodeShape ;
+    sh:targetNode obs:ExEight ;
+    sh:property [ sh:path obs:forcingSets ; sh:hasValue 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:deletionCount ; sh:hasValue 8 ; sh:maxCount 1 ] .
+
+obs:ExFullShape a sh:NodeShape ;
+    sh:targetNode obs:ExFull ;
+    sh:property [ sh:path obs:smallestInhabited ; sh:hasValue 8 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:forcingSets ; sh:hasValue 8 ; sh:maxCount 1 ] .
+
+obs:ExEmptyCensusShape a sh:NodeShape ;
+    sh:targetNode obs:ExEmptyCensus ;
+    sh:property [ sh:path obs:theories ; sh:hasValue 256 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:inspected ; sh:hasValue 4096 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:both ; sh:hasValue 15 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:emptyOnly ; sh:hasValue 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:inhabitedOnly ; sh:hasValue 65 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:inconsistent ; sh:hasValue 175 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:disagreements ; sh:hasValue 0 ; sh:maxCount 1 ] .
+
+obs:ExFrameCensusShape a sh:NodeShape ;
+    sh:targetNode obs:ExFrameCensus ;
+    sh:property [ sh:path obs:frames ; sh:hasValue 531 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:assignments ; sh:hasValue 4165 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:points ; sh:hasValue 12420 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:disagreements ; sh:hasValue 0 ; sh:maxCount 1 ] .
+
+obs:ExLogicCensusShape a sh:NodeShape ;
+    sh:targetNode obs:ExLogicCensus ;
+    sh:property [ sh:path obs:tables ; sh:hasValue 256 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:structural ; sh:hasValue 7 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:substitutionClosed ; sh:hasValue 3 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:common ; sh:hasValue 0 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:structuralCommon ; sh:hasValue 228 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path obs:substitutionCommon ; sh:hasValue 228 ; sh:maxCount 1 ] .

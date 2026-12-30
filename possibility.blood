@@ -1,0 +1,195 @@
+namespace observatory
+
+// No world is designated by default. Report the truth of each question
+// at every available point. An edge i -> j is bit i*n+j of relation.
+@derive(Copy, std.Json)
+pub struct PossibilityInput {
+    worlds: u64,
+    relation: u64,
+    actual: u64
+}
+
+@derive(Copy, std.Json)
+pub struct PossibilityReport {
+    points: u64,
+    actual: u64,
+    possible: u64,
+    necessary: u64,
+    dead_ends: u64,
+    actual_implies_possible: u64,
+    possible_implies_actual: u64,
+    necessary_implies_possible: u64
+}
+
+pub fn possibility(d: PossibilityInput) -> PossibilityReport fails { std.Malformed } {
+    let n = d.worlds
+    if n > 7 || d.actual >= unit_bit(n) || d.relation >= unit_bit(n*n) {
+        fail std.Malformed { at: n }
+    }
+    let all = unit_bit(n)-1
+    let r = PossibilityReport { points: n, actual: d.actual, possible: 0, necessary: 0, dead_ends: 0,
+        actual_implies_possible: 0, possible_implies_actual: 0, necessary_implies_possible: 0 }
+    for i in 0..n {
+        let successors = (d.relation >> (i*n)) & all
+        let here = unit_bit(i)
+        if (successors & d.actual) != 0 { r.possible = r.possible | here }
+        if below(successors,d.actual) { r.necessary = r.necessary | here }
+        if successors == 0 { r.dead_ends = r.dead_ends | here }
+        // The three implications are quantified over all occupancies.
+        if (successors & here) != 0 { r.actual_implies_possible = r.actual_implies_possible | here }
+        if below(successors,here) { r.possible_implies_actual = r.possible_implies_actual | here }
+        if successors != 0 { r.necessary_implies_possible = r.necessary_implies_possible | here }
+    }
+    r
+}
+
+@derive(std.Json)
+pub struct FrameCensus {
+    frames: u64,
+    assignments: u64,
+    points: u64,
+    outcomes: Vec<u64>,
+    disagreements: u64
+}
+
+// Check the three frame correspondences pointwise. The independent
+// loop enumerates successors directly instead of using row masks.
+pub fn frame_census() -> FrameCensus fails { std.Malformed } {
+    let r = FrameCensus { frames: 0, assignments: 0, points: 0,
+        outcomes: Vec.filled<u64>(8,0), disagreements: 0 }
+    for n in 0..4 {
+        let full = unit_bit(n)-1
+        for edges in 0..unit_bit(n*n) {
+            r.frames = r.frames+1
+            let ap = full
+            let pa = full
+            let np = full
+            for a in 0..unit_bit(n) {
+                r.assignments = r.assignments+1
+                let q = possibility(PossibilityInput { worlds: n, relation: edges, actual: a })?
+                for i in 0..n {
+                    let yes: bool = false
+                    let no: bool = false
+                    for j in 0..n {
+                        if member_at(edges,i*n+j) {
+                            if member_at(a,j) { yes = true } else { no = true }
+                        }
+                    }
+                    let now = member_at(a,i)
+                    let code: u64 = 0
+                    if now { code = code+1 }
+                    if yes { code = code+2 }
+                    if !no { code = code+4 }
+                    r.outcomes[code] = r.outcomes[code]+1
+                    r.points = r.points+1
+                    if yes != member_at(q.possible,i) || no == member_at(q.necessary,i) ||
+                       (!yes && !no) != member_at(q.dead_ends,i) { r.disagreements = r.disagreements+1 }
+                    let keep = full-unit_bit(i)
+                    if now && !yes { ap = ap & keep }
+                    if yes && !now { pa = pa & keep }
+                    if !no && !yes { np = np & keep }
+                }
+            }
+            let spec = possibility(PossibilityInput { worlds: n, relation: edges, actual: 0 })?
+            if ap != spec.actual_implies_possible || pa != spec.possible_implies_actual ||
+               np != spec.necessary_implies_possible { r.disagreements = r.disagreements+1 }
+        }
+    }
+    assert r.disagreements == 0
+    r
+}
+
+// Completely arbitrary consequence tables on two syntactic marks.
+// Bit 2*context+i says that this table licenses conclusion i.
+priv fn conclusions(table: u64, context: u64) -> u64 { (table >> (2*context)) & 3 }
+
+priv fn structural(table: u64) -> bool {
+    for g in 0..4 {
+        let cg = conclusions(table,g)
+        if !below(g,cg) { return false }
+        for d in 0..4 {
+            let cd = conclusions(table,d)
+            if below(g,d) && !below(cg,cd) { return false }
+            if below(d,cg) && !below(cd,cg) { return false }
+        }
+    }
+    true
+}
+
+priv fn rename_marks(context: u64, map: u64) -> u64 {
+    let result: u64 = 0
+    for i in 0..2 {
+        if member_at(context,i) {
+            let target = (map >> i) & 1
+            result = result | unit_bit(target)
+        }
+    }
+    result
+}
+
+priv fn invariant_substitution(table: u64) -> bool {
+    for map in 0..4 {
+        for g in 0..4 {
+            let after = conclusions(table,rename_marks(g,map))
+            if !below(rename_marks(conclusions(table,g),map),after) { return false }
+        }
+    }
+    true
+}
+
+@derive(std.Json)
+pub struct ConsequenceIntersection {
+    arbitrary: u64,
+    common: u64,
+    structural_tables: Vec<u64>,
+    substitution_tables: Vec<u64>,
+    structural_common: u64,
+    substitution_common: u64,
+    structural_theorems: Vec<u64>
+}
+
+pub fn common_consequences() -> ConsequenceIntersection {
+    let r = ConsequenceIntersection { arbitrary: 0, common: 255, structural_tables: Vec.new<u64>(),
+        substitution_tables: Vec.new<u64>(), structural_common: 255,
+        substitution_common: 255, structural_theorems: Vec.filled<u64>(4,0) }
+    for t in 0..256 {
+        r.arbitrary = r.arbitrary+1
+        r.common = r.common & t
+        if structural(t) {
+            r.structural_tables.push(t)
+            r.structural_common = r.structural_common & t
+            let th = conclusions(t,0)
+            r.structural_theorems[th] = r.structural_theorems[th]+1
+            if invariant_substitution(t) {
+                r.substitution_tables.push(t)
+                r.substitution_common = r.substitution_common & t
+            }
+        }
+    }
+    assert !r.substitution_tables.is_empty()
+    for g in 0..4 {
+        assert conclusions(r.structural_common,g) == g && conclusions(r.substitution_common,g) == g
+    }
+    r
+}
+
+test "there may be no world, no successor, or no objects at any successor" {
+    let zero = possibility(PossibilityInput { worlds: 0, relation: 0, actual: 0 })?
+    assert zero.points == 0 && zero.possible == 0 && zero.necessary == 0
+    let q = possibility(PossibilityInput { worlds: 2, relation: 2, actual: 2 })?
+    assert q.actual == 2 && q.possible == 1 && q.necessary == 3 && q.dead_ends == 2
+    assert q.actual_implies_possible == 0 && q.possible_implies_actual == 2
+    assert q.necessary_implies_possible == 1
+    let empty = possibility(PossibilityInput { worlds: 2, relation: 2, actual: 0 })?
+    assert empty.necessary == 2 && empty.possible == 0
+    let bad = try possibility(PossibilityInput { worlds: 0, relation: 1, actual: 0 })
+    assert bad.is_err()
+}
+
+test "substitution adds no theorem to the common structural consequences" {
+    let a = common_consequences()
+    assert a.arbitrary == 256 && a.common == 0
+    assert conclusions(a.structural_common,0) == 0 && conclusions(a.substitution_common,0) == 0
+    assert a.structural_tables.contains(255) && !a.structural_tables.contains(0)
+    assert a.substitution_tables.contains(a.structural_common)
+}

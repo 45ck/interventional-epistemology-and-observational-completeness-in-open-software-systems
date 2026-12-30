@@ -1,0 +1,13 @@
+{
+  "predicates": 0,
+  "flags": 3,
+  "premises": [
+    {"words": ["implies", "and", "not", "A", "and", "not", "B", "not", "C", "some", "T"]},
+    {"words": ["implies", "and", "A", "and", "not", "B", "not", "C", "some", "T"]},
+    {"words": ["implies", "and", "not", "A", "and", "B", "not", "C", "some", "T"]},
+    {"words": ["implies", "and", "A", "and", "B", "not", "C", "some", "T"]},
+    {"words": ["implies", "and", "not", "A", "and", "not", "B", "C", "some", "T"]},
+    {"words": ["implies", "and", "A", "and", "not", "B", "C", "some", "T"]},
+    {"words": ["implies", "and", "not", "A", "and", "B", "C", "some", "T"]}
+  ]
+}

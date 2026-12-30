@@ -1,0 +1,417 @@
+namespace observatory
+
+// Prefix syntax keeps the scope of each binder explicit. An atom P0
+// uses the nearest binder, P1 the next enclosing one. Flags are nullary.
+@derive(std.Json)
+pub struct Premise {
+    words: Vec<str>
+}
+
+@derive(std.Json)
+pub struct ExistenceInput {
+    predicates: u64,
+    flags: u64,
+    premises: Vec<Premise>
+}
+
+@derive(Copy, std.Json)
+pub struct ProfileModel {
+    flags: u64,
+    profiles: u64,
+    size: u64
+}
+
+@derive(Copy, std.Json)
+pub struct EmptyAfterDeletion {
+    omitted: u64,
+    flags: u64
+}
+
+@derive(std.Json)
+pub struct ImportProof {
+    subset: u64,
+    inhabited: ProfileModel,
+    deletions: Vec<EmptyAfterDeletion>
+}
+
+@derive(std.Json)
+pub struct ExistenceReport {
+    status: str,
+    examined: u64,
+    empty: u64,
+    inhabited: u64,
+    by_size: Vec<u64>,
+    empty_example: Vec<ProfileModel>,
+    inhabited_example: Vec<ProfileModel>,
+    minimal_forcing: Vec<u64>,
+    certificates: Vec<ImportProof>,
+    minimal_barring: Vec<u64>,
+    minimal_conflicts: Vec<u64>
+}
+
+@derive(Copy)
+priv struct OpCode {
+    tag: u64,
+    left: u64,
+    right: u64,
+    free: u64,
+    depth: u64
+}
+
+priv struct Parsed {
+    nodes: Vec<OpCode>
+}
+
+priv fn logical_token(word: str) -> u64 {
+    if word == "F" { return 0 }
+    if word == "T" { return 1 }
+    if word == "not" { return 2 }
+    if word == "and" { return 3 }
+    if word == "or" { return 4 }
+    if word == "implies" { return 5 }
+    if word == "all" { return 6 }
+    if word == "some" { return 7 }
+    if word == "A" { return 8 }
+    if word == "B" { return 9 }
+    if word == "C" { return 10 }
+    if word == "P0" { return 11 }
+    if word == "Q0" { return 12 }
+    if word == "R0" { return 13 }
+    if word == "P1" { return 14 }
+    if word == "Q1" { return 15 }
+    if word == "R1" { return 16 }
+    if word == "P2" { return 17 }
+    if word == "Q2" { return 18 }
+    if word == "R2" { return 19 }
+    20
+}
+
+// Validate both branches before evaluation, including under vacuous
+// quantifiers and Boolean short circuits. Only closed sentences pass.
+priv fn parse_premise(p: Premise, predicates: u64, flags: u64) -> Parsed fails { std.Malformed } {
+    let n = p.words.len()
+    if n == 0 || n > 64 { fail std.Malformed { at: n } }
+    let code = Vec.new<OpCode>()
+    let stack = Vec.filled<u64>(n,0)
+    let count: u64 = 0
+    let i = n
+    while i > 0 {
+        i = i-1
+        let t = logical_token(p.words[i])
+        if t == 20 || (t >= 8 && t <= 10 && t-8 >= flags) ||
+           (t >= 11 && (t-11)%3 >= predicates) { fail std.Malformed { at: i } }
+        let op = OpCode { tag: t, left: 0, right: 0, free: 0, depth: 0 }
+        if t >= 11 { op.free = 1+(t-11)/3 }
+        if t >= 2 && t <= 7 {
+            if count == 0 { fail std.Malformed { at: i } }
+            count = count-1
+            op.left = stack[count]
+            op.free = code[op.left].free
+            op.depth = code[op.left].depth
+            if t >= 3 && t <= 5 {
+                if count == 0 { fail std.Malformed { at: i } }
+                count = count-1
+                op.right = stack[count]
+                if code[op.right].free > op.free { op.free = code[op.right].free }
+                if code[op.right].depth > op.depth { op.depth = code[op.right].depth }
+            }
+            if t >= 6 {
+                if op.free > 0 { op.free = op.free-1 }
+                op.depth = op.depth+1
+                if op.depth > 3 { fail std.Malformed { at: i } }
+            }
+        }
+        stack[count] = code.len()
+        count = count+1
+        code.push(op)
+    }
+    if count != 1 || code[n-1].free != 0 { fail std.Malformed { at: n } }
+    Parsed { nodes: move code }
+}
+
+// Each of the three binder slots holds a three-bit profile identifier.
+priv fn holds_at(p: Parsed, i: u64, m: ProfileModel, env: u64) -> bool {
+    let op = p.nodes[i]
+    let t = op.tag
+    if t < 2 { return t == 1 }
+    if t >= 11 { return member_at((env >> (3*((t-11)/3))) & 7,(t-11)%3) }
+    if t >= 8 { return member_at(m.flags,t-8) }
+    if t >= 6 {
+        let active = m.profiles
+        let x: u64 = 0
+        while active != 0 {
+            if (active & 1) != 0 {
+                let b = holds_at(p,op.left,m,env*8+x)
+                if b == (t == 7) { return b }
+            }
+            active = active/2
+            x = x+1
+        }
+        return t == 6
+    }
+    let a = holds_at(p,op.left,m,env)
+    if t == 2 { return !a }
+    if t == 3 { return a && holds_at(p,op.right,m,env) }
+    if t == 4 { return a || holds_at(p,op.right,m,env) }
+    !a || holds_at(p,op.right,m,env)
+}
+
+priv fn model_status(empty: u64, inhabited: u64) -> str {
+    if empty > 0 {
+        if inhabited > 0 { return "both" }
+        return "empty_only"
+    }
+    if inhabited > 0 { return "inhabited_only" }
+    "inconsistent"
+}
+
+// Start from exact premise truth patterns. Sum supersets by adding
+// one bit at a time. Each subtheory now has two independent counts.
+priv fn premise_totals(mut counts: Vec<u64>, n: u64) {
+    for j in 0..n {
+        let b = unit_bit(j)
+        for mask in 0..counts.len() {
+            if (mask & b) == 0 { counts[mask] = counts[mask]+counts[mask+b] }
+        }
+    }
+}
+
+// An inhabited example rules out vacuous implication by contradiction.
+// For each included premise, give an empty interpretation satisfying
+// every other member of this subset. It must fail the omitted one.
+priv fn explain_import(mask: u64, n: u64, types: u64, truth: Vec<u64>) -> ImportProof {
+    let block = unit_bit(types)
+    let at = for i in 0..truth.len() {
+        if i%block != 0 && below(mask,truth[i]) { break i }
+    } else { truth.len() }
+    assert at < truth.len()
+    let live = ProfileModel { flags: at/block, profiles: at%block, size: weight(at%block) }
+    let drops = Vec.new<EmptyAfterDeletion>()
+    for j in 0..n {
+        if member_at(mask,j) {
+            let rest = mask-unit_bit(j)
+            let f = for v in 0..(truth.len()/block) {
+                if below(rest,truth[v*block]) { break v }
+            } else { truth.len() }
+            assert f < truth.len()/block && !member_at(truth[f*block],j)
+            for i in 0..drops.len() { assert drops[i].flags != f }
+            drops.push(EmptyAfterDeletion { omitted: j, flags: f })
+        }
+    }
+    ImportProof { subset: mask, inhabited: live, deletions: move drops }
+}
+
+pub fn existence(d: ExistenceInput) -> ExistenceReport fails { std.Malformed } {
+    let n = d.premises.len()
+    if d.predicates > 3 || d.flags > 3 || n > 8 { fail std.Malformed { at: n } }
+    let terms = Vec.new<Parsed>()
+    for i in 0..n { terms.push(parse_premise(d.premises[i],d.predicates,d.flags)?) }
+    let types = unit_bit(d.predicates)
+    let all = unit_bit(n)-1
+    let empty = Vec.filled<u64>(all+1,0)
+    let inhabited = Vec.filled<u64>(all+1,0)
+    let truth = Vec.new<u64>()
+    let r = ExistenceReport { status: "", examined: 0, empty: 0, inhabited: 0,
+        by_size: Vec.filled<u64>(types+1,0), empty_example: Vec.new<ProfileModel>(),
+        inhabited_example: Vec.new<ProfileModel>(), minimal_forcing: Vec.new<u64>(),
+        certificates: Vec.new<ImportProof>(), minimal_barring: Vec.new<u64>(), minimal_conflicts: Vec.new<u64>() }
+    let best = types+1
+    for flags in 0..unit_bit(d.flags) {
+        for mask in 0..unit_bit(types) {
+            let m = ProfileModel { flags: flags, profiles: mask, size: weight(mask) }
+            r.examined = r.examined+1
+            let ok: u64 = 0
+            for j in 0..n {
+                if holds_at(terms[j],terms[j].nodes.len()-1,m,0) { ok = ok | unit_bit(j) }
+            }
+            truth.push(ok)
+            if mask == 0 { empty[ok] = empty[ok]+1 }
+            else { inhabited[ok] = inhabited[ok]+1 }
+            if ok == all {
+                r.by_size[m.size] = r.by_size[m.size]+1
+                if mask == 0 {
+                    if r.empty_example.is_empty() { r.empty_example.push(m) }
+                }
+                else if m.size < best {
+                    best = m.size
+                    r.inhabited_example.clear()
+                    r.inhabited_example.push(m)
+                }
+            }
+        }
+    }
+    premise_totals(mut empty,n)
+    premise_totals(mut inhabited,n)
+    assert empty[0]+inhabited[0] == r.examined
+    r.empty = empty[all]
+    r.inhabited = inhabited[all]
+    r.status = model_status(r.empty,r.inhabited)
+    for m in 0..(all+1) {
+        if empty[m] == 0 && inhabited[m] == 0 {
+            if !contains_basis(m,r.minimal_conflicts) { r.minimal_conflicts.push(m) }
+        }
+        else if empty[m] == 0 {
+            if !contains_basis(m,r.minimal_forcing) {
+                r.minimal_forcing.push(m)
+                r.certificates.push(explain_import(m,n,types,truth))
+            }
+        }
+        else if inhabited[m] == 0 {
+            if !contains_basis(m,r.minimal_barring) { r.minimal_barring.push(m) }
+        }
+    }
+    r
+}
+
+@derive(std.Json)
+pub struct EmptyCensus {
+    theories: u64,
+    inspected: u64,
+    both: u64,
+    empty_only: u64,
+    inhabited_only: u64,
+    inconsistent: u64,
+    by_minimum: Vec<u64>,
+    disagreements: u64
+}
+
+// Translate a partial profile specification to the same syntax used
+// by the CLI. Contradictory specifications are deliberately retained.
+priv fn demand_profile(i: u64, present: bool) -> Premise {
+    let s = Premise { words: Vec.new<str>() }
+    if !present { s.words.push("not") }
+    s.words.push("some")
+    s.words.push("and")
+    if !member_at(i,0) { s.words.push("not") }
+    s.words.push("P0")
+    if !member_at(i,1) { s.words.push("not") }
+    s.words.push("Q0")
+    s
+}
+
+pub fn empty_census() -> EmptyCensus fails { std.Malformed } {
+    let r = EmptyCensus { theories: 0, inspected: 0, both: 0, empty_only: 0,
+        inhabited_only: 0, inconsistent: 0, by_minimum: Vec.filled<u64>(5,0), disagreements: 0 }
+    for allowed in 0..16 {
+        for required in 0..16 {
+            let input = ExistenceInput { predicates: 2, flags: 0, premises: Vec.new<Premise>() }
+            for i in 0..4 {
+                if !member_at(allowed,i) { input.premises.push(demand_profile(i,false)) }
+                if member_at(required,i) { input.premises.push(demand_profile(i,true)) }
+            }
+            let result = existence(input)?
+            r.theories = r.theories+1
+            r.inspected = r.inspected+result.examined
+            if result.status == "inconsistent" { r.inconsistent = r.inconsistent+1 }
+            if result.status == "empty_only" { r.empty_only = r.empty_only+1 }
+            if result.status == "inhabited_only" { r.inhabited_only = r.inhabited_only+1 }
+            if result.status == "both" { r.both = r.both+1 }
+            let direct = Vec.filled<u64>(5,0)
+            for s in 0..16 {
+                if below(required,s) && below(s,allowed) { direct[weight(s)] = direct[weight(s)]+1 }
+            }
+            for k in 0..5 {
+                if direct[k] != result.by_size[k] { r.disagreements = r.disagreements+1 }
+            }
+            if below(required,allowed) {
+                let least = weight(required)
+                r.by_minimum[least] = r.by_minimum[least]+1
+                assert result.by_size[least] == 1
+                assert result.empty+result.inhabited == unit_bit(weight(allowed)-least)
+            }
+            else { assert result.empty+result.inhabited == 0 }
+        }
+    }
+    assert r.disagreements == 0
+    r
+}
+
+test "zero predicates still have an empty support and a realised zero profile" {
+    let d = std.json.decode<ExistenceInput>(r#"{"predicates":0,"flags":0,"premises":[]}"#)?
+    let free = existence(d)?
+    assert free.status == "both" && free.examined == 2
+    assert free.empty_example[0].profiles == 0 && free.inhabited_example[0].profiles == 1
+    d.premises.push(std.json.decode<Premise>(r#"{"words":["all","F"]}"#)?)
+    let empty = existence(d)?
+    assert empty.status == "empty_only" && empty.minimal_barring[0] == 1
+    d.premises.push(std.json.decode<Premise>(r#"{"words":["some","T"]}"#)?)
+    let conflict = existence(d)?
+    assert conflict.status == "inconsistent" && conflict.minimal_conflicts[0] == 3
+    assert conflict.minimal_barring[0] == 1 && conflict.minimal_forcing[0] == 2
+    assert conflict.empty_example.is_empty() && conflict.inhabited_example.is_empty()
+}
+
+test "a shared flag lets premises exclude the empty domain only together" {
+    let d = std.json.decode<ExistenceInput>(r#"{"predicates":0,"flags":1,"premises":[{"words":["A"]},{"words":["implies","A","some","T"]}]}"#)?
+    let a = existence(d)?
+    assert a.status == "inhabited_only" && a.inhabited == 1 && a.empty == 0
+    assert a.minimal_forcing.len() == 1 && a.minimal_forcing[0] == 3
+    assert a.certificates[0].deletions[0].flags == 0 && a.certificates[0].deletions[1].flags == 1
+    d.premises[0].words[0] = "T"
+    let b = existence(d)?
+    assert b.status == "both" && b.empty == 1 && b.inhabited == 2
+    assert b.minimal_forcing.is_empty()
+}
+
+test "nested binders must distinguish the outer argument from the new one" {
+    let d = std.json.decode<ExistenceInput>(r#"{"predicates":1,"flags":0,"premises":[{"words":["all","some","not","implies","P1","P0"]}]}"#)?
+    let a = existence(d)?
+    assert a.status == "empty_only"
+    d.premises[0].words[0] = "some"
+    let b = existence(d)?
+    assert b.status == "inhabited_only" && b.inhabited_example[0].size == 2
+    d.premises[0].words[4] = "P0"
+    let c = existence(d)?
+    assert c.status == "inconsistent"
+}
+
+test "validate hidden branches, missing operands, closed scope and bounds before search" {
+    let d = std.json.decode<ExistenceInput>(r#"{"predicates":1,"flags":0,"premises":[{"words":["or","T","A"]}]}"#)?
+    let flag = try existence(d)
+    assert flag.is_err()
+    d.premises[0].words[2] = "P0"
+    let free = try existence(d)
+    assert free.is_err()
+    d.premises[0].words[0] = "all"
+    let extra = try existence(d)
+    assert extra.is_err()
+    d.premises[0].words[1] = "all"
+    d.premises[0].words[2] = "Q0"
+    let outside = try existence(d)
+    assert outside.is_err()
+    d.premises[0].words[2] = "some"
+    let missing = try existence(d)
+    assert missing.is_err()
+    d.premises[0].words.push("some")
+    d.premises[0].words.push("F")
+    let deep = try existence(d)
+    assert deep.is_err()
+    d.premises.clear()
+    d.predicates = 4
+    let large = try existence(d)
+    assert large.is_err()
+}
+
+test "eight different empty models make all eight premises indispensable" {
+    let d = ExistenceInput { predicates: 0, flags: 3, premises: Vec.new<Premise>() }
+    let flag = Vec.new<str>()
+    flag.push("A")
+    flag.push("B")
+    flag.push("C")
+    for i in 0..8 {
+        let p = Premise { words: Vec.new<str>() }
+        p.words.push("implies")
+        for j in 0..3 {
+            if j < 2 { p.words.push("and") }
+            if !member_at(i,j) { p.words.push("not") }
+            p.words.push(flag[j].clone())
+        }
+        p.words.push("some")
+        p.words.push("T")
+        d.premises.push(move p)
+    }
+    let a = existence(d)?
+    assert a.empty == 0 && a.inhabited == 8 && a.minimal_forcing.len() == 1
+    assert a.certificates[0].subset == 255 && a.certificates[0].deletions.len() == 8
+    for i in 0..8 { assert a.certificates[0].deletions[i].flags == i }
+}

@@ -7,6 +7,12 @@
 # Begin here. This file is human-readable RDF 1.1 Turtle.
 # Run from the repository root with Blood 0.0.26 installed.
 #   blood test --engine vm --timeout 360
+#   blood run --dev -- existence existence/blank.json
+#   blood run --dev -- existence existence/eight.json
+#   blood run --dev -- possibility existence/other.json
+#   blood run --dev -- empty-census
+#   blood run --dev -- frame-census
+#   blood run --dev -- logic-census
 #   blood run --dev -- first-law distinction/successor.json
 #   blood run --dev -- first-laws
 #   blood run --dev -- distinguish distinction/opposite.json
@@ -45,11 +51,11 @@
 obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
     dcterms:title "Interventional Epistemology and Observational Completeness in Open Software Systems"@en ;
     schema:codeRepository <https://github.com/45ck/interventional-epistemology-and-observational-completeness-in-open-software-systems> ;
-    schema:version "0.8.0" ;
+    schema:version "0.9.0" ;
     dcterms:creator "45ck and contributors" ;
     dcterms:license <https://spdx.org/licenses/MIT.html> ;
     schema:programmingLanguage "Blood", "Lean 4", "TLA+" ;
-    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss. The seventh derives what a reasoner must distinguish to succeed and what an observer must know to judge success. The eighth asks which rules force the existence of a difference even when all names may denote the same object."""@en ;
+    dcterms:description """Can agents discover a distinction none of them has named? The first study examines anonymous positions in raw observations. The second designs instruments and interventions from permitted operations. The third infers equations and constructs competing laws. The fourth derives states, operations, generating sets and coordinates from action sequences. The fifth discovers rules of inference and axioms used to reason about those objects. The sixth asks which assumptions justify the proofs themselves and which ones every experiment could miss. The seventh derives what a reasoner must distinguish to succeed and what an observer must know to judge success. The eighth asks which rules force the existence of a difference even when all names may denote the same object. The ninth removes the nonempty-domain assumption and checks what can establish the possibility of any object at all."""@en ;
     dcterms:hasPart obs:Method, obs:Laboratory, obs:Scope, obs:PriorArt, obs:Validation,
         obs:Invention, obs:Experiments, obs:InventionSources, obs:DesignValidation,
         obs:Laws, obs:LawExperiments, obs:LawSources, obs:LawValidation,
@@ -57,9 +63,11 @@ obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
         obs:Foundations, obs:FoundationExperiments, obs:FoundationSources, obs:FoundationValidation,
         obs:Metatheory, obs:MetaExperiments, obs:MetaSources, obs:MetaValidation,
         obs:Reasoning, obs:ReasonExperiments, obs:ReasonSources, obs:ReasonValidation,
-        obs:Distinction, obs:DistinctionExperiments, obs:DistinctionSources, obs:DistinctionValidation ;
+        obs:Distinction, obs:DistinctionExperiments, obs:DistinctionSources, obs:DistinctionValidation,
+        obs:Existence, obs:ExistenceExperiments, obs:ExistenceSources, obs:ExistenceValidation ;
     obs:entryPoint "main.blood" ;
-    obs:readingOrder (obs:Distinction obs:DistinctionExperiments obs:DistinctionSources obs:DistinctionValidation
+    obs:readingOrder (obs:Existence obs:ExistenceExperiments obs:ExistenceSources obs:ExistenceValidation
+                      obs:Distinction obs:DistinctionExperiments obs:DistinctionSources obs:DistinctionValidation
                       obs:Reasoning obs:ReasonExperiments obs:ReasonSources obs:ReasonValidation
                       obs:Metatheory obs:MetaExperiments obs:MetaSources obs:MetaValidation
                       obs:Foundations obs:FoundationExperiments obs:FoundationSources obs:FoundationValidation
@@ -67,6 +75,18 @@ obs:Study a schema:SoftwareSourceCode, schema:ResearchProject ;
                       obs:Laws obs:LawExperiments obs:LawSources obs:LawValidation
                       obs:Invention obs:Experiments obs:InventionSources obs:DesignValidation
                       obs:Laboratory obs:Method obs:Scope obs:PriorArt obs:Validation) .
+
+# What if the domain, the world set or the starting rules can be empty?
+
+obs:Existence obs:file "docs/existence.ttl" ;
+    rdfs:label "What would establish the possibility of existence?"@en ;
+    dcterms:description """With no premises, an empty model and an inhabited model both work. What did the investigator assume to construct those models? What changes if the proof rules or the set of possible worlds can also be empty? The study finds minimal assumptions and returns counterexamples when each is removed."""@en .
+obs:ExistenceExperiments obs:file "docs/existence-experiments.ttl" ;
+    rdfs:label "Reproduce the searches and inspect witnesses for each deletion"@en .
+obs:ExistenceSources obs:file "docs/existence-sources.ttl" ;
+    rdfs:label "Empty domains, modal logic, consequence and finite models"@en .
+obs:ExistenceValidation obs:file "docs/existence-validation.ttl" ;
+    rdfs:label "Check the distinction between zero objects and zero models"@en .
 
 # What would rule out a world with just one object?
 

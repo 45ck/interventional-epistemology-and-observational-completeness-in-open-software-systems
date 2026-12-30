@@ -1,0 +1,8 @@
+{
+  "predicates": 0,
+  "flags": 0,
+  "premises": [
+    {"words": ["all", "F"]},
+    {"words": ["some", "T"]}
+  ]
+}

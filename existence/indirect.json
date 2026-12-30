@@ -1,0 +1,7 @@
+{
+  "predicates": 1,
+  "flags": 0,
+  "premises": [
+    {"words": ["not", "all", "P0"]}
+  ]
+}

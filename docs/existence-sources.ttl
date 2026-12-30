@@ -1,0 +1,52 @@
+@prefix obs: <urn:epistemology:obs:> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+obs:ExistenceSources
+    dcterms:title "Empty domains, consequence and the meaning of possibility"@en ;
+    dcterms:description """These sources locate the questions and methods. The executable counts, theorems and limits of this particular implementation are given in the companion files. This study makes no historical priority claim."""@en ;
+    dcterms:references obs:ExFreeRef, obs:ExNothingRef, obs:ExMonadicRef, obs:ExModalRef, obs:ExLogicRef, obs:ExRuleRef, obs:ExConstructiveRef .
+
+obs:ExFreeRef
+    dcterms:title "Free Logic"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-free/> ;
+    dcterms:relation obs:ExistZero ;
+    dcterms:description """The section on inclusive logic distinguishes removing a nonempty-domain convention from allowing singular terms that do not denote. Our language has no singular constants. Its domains may be empty."""@en .
+
+obs:ExNothingRef
+    dcterms:title "Nothingness"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/nothingness/> ;
+    dcterms:relation obs:ExistBoundary ;
+    dcterms:description """The philosophical discussion of empty worlds motivates separating a mathematical choice of domain from claims about reality. Here even a model with no objects is interpreted within an external mathematical framework."""@en .
+
+obs:ExMonadicRef
+    dcterms:title "Finite models for monadic first-order logic"@en ;
+    dcterms:source <https://www21.in.tum.de/teaching/logic/SS21/assets/decision-problem.pdf#page=9>,
+        <https://www.mpi-inf.mpg.de/fileadmin/inf/rg1/Documents/lec-arII-19-13.pdf#page=25> ;
+    dcterms:relation obs:ExistSearch ;
+    dcterms:description """The standard construction identifies elements with the same unary predicate values. It gives at most 2^k representatives. Our proof explicitly includes empty domains and distinguishes a semantic subset, a finite bit mask and the existence of some successful mask."""@en .
+
+obs:ExModalRef
+    dcterms:title "Modal Logic"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/logic-modal/> ;
+    dcterms:relation obs:ExistFrames ;
+    dcterms:description """Relational semantics evaluates possibility at an accessible point and necessity across all accessible points. Frame correspondences motivate checking when implications between actuality, possibility and necessity hold for every assignment of domain occupancy."""@en .
+
+obs:ExLogicRef
+    dcterms:title "Logical Consequence"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/logical-consequence/> ;
+    dcterms:relation obs:ExistLogic ;
+    dcterms:description """Accounts of consequence distinguish truth preservation and derivability. That distinction motivates comparing arbitrary relations, structural relations, and those constrained by interpretations."""@en .
+
+obs:ExRuleRef
+    dcterms:title "Cambridge Discrete Mathematics II, chapter on inductive definitions and derivations"@en ;
+    dcterms:source <https://www.cl.cam.ac.uk/teaching/1213/DiscMathII/Ch5.pdf> ;
+    dcterms:relation obs:ExistProofs ;
+    dcterms:description """Rule instances and derivation trees motivate distinguishing a starting rule from a cycle of dependent judgements. The Lean file also investigates arbitrary premise types and the conditions under which a starting rule can be proved to exist."""@en .
+
+obs:ExConstructiveRef
+    dcterms:title "Constructive Mathematics"@en ;
+    dcterms:source <https://plato.stanford.edu/entries/mathematics-constructive/> ;
+    dcterms:relation obs:ExistStrength ;
+    dcterms:description """Constructive treatments of existence and excluded middle motivate checking what additional logical principles are needed when a finite search is replaced by a statement about arbitrary theories or arbitrary given models."""@en .
