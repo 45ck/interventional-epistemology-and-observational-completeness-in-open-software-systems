@@ -582,3 +582,52 @@ test "five anonymous cases need at least three more binary readings" {
     assert r.observation_classes == 1 && r.largest_class == 5
     assert r.unresolved_pairs == 10 && r.extra_bits_lower_bound == 3
 }
+
+test "care deadline separates timely silence from a missing message" {
+    // Each history has the fare. Frames 10 and 01 name A and B, 00 is silence.
+    // Only the target has access to the true carer on a silent history.
+    for last_a in 0..3 {
+        for last_b in 0..3 {
+            for cut in 0..3 {
+                for losses in 0..4 {
+                    let funds = ""
+                    let target = ""
+                    let frames = Vec.new<str>()
+                    for carer in 0..2 {
+                        let last = if carer == 0 { last_a } else { last_b }
+                        for t in 0..(last + 1) {
+                            funds.push("1")
+                            target.push(digit(carer))
+                            if t > cut { frames.push("00") }
+                            else if carer == 0 { frames.push("10") }
+                            else { frames.push("01") }
+                        }
+                        let lost = if carer == 0 { losses % 2 } else { losses / 2 }
+                        if lost == 1 {
+                            funds.push("1")
+                            target.push(digit(carer))
+                            frames.push("00")
+                        }
+                    }
+                    let channels = Vec.new<Channel>()
+                    channels.push(Channel { id: 1, signal: move funds, links: Vec.new<u64>() })
+                    let panel = Panel { seed: 1, target: move target, channels: move channels, frames: move frames }
+                    let r = discover(panel)?
+                    let late_a: u64 = if last_a > cut { last_a - cut } else { 0 }
+                    let late_b: u64 = if last_b > cut { last_b - cut } else { 0 }
+                    let count = (late_a + losses % 2) * (late_b + losses / 2)
+                    assert r.decision_conflicts == count
+                    if count == 0 {
+                        assert r.decision_status == "determined_on_panel"
+                    } else {
+                        assert r.decision_example.len() == 2
+                        let x = r.decision_example[0]
+                        let y = r.decision_example[1]
+                        assert panel.frames[x] == "00" && panel.frames[y] == "00"
+                        assert panel.target.byte(x) != panel.target.byte(y)
+                    }
+                }
+            }
+        }
+    }
+}

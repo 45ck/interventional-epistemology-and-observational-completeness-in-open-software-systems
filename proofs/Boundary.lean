@@ -237,3 +237,173 @@ theorem omitted_link :
     exact h.elim id (by decide : true ≠ false)
 
 end Boundary
+
+/-!
+A shift has one place. Either worker can take it for one fare. On revision
+the unique authorised carer must stay home. The roster is fixed before
+dispatch and remains valid throughout the shift. Each received message
+truthfully identifies that carer. The log includes only messages received
+by the inclusive cutoff. A delayed message and a lost one both look silent.
+
+A delivery law describes the *possible* receipt times for each carer.
+None means no receipt. Its bounds must come from outside the observed log.
+-/
+namespace Boundary.Care
+
+inductive Worker where
+  | a | b
+  deriving DecidableEq
+
+def Worker.other : Worker → Worker
+  | .a => .b
+  | .b => .a
+
+abbrev Law := Worker → Option Nat → Prop
+
+structure History (law : Law) where
+  carer : Worker
+  stamp : Option Nat
+  possible : law carer stamp
+
+inductive Probe where
+  | wallet | message
+
+inductive Reading where
+  | funds (oneFare : Bool)
+  | report (seen : Option Worker)
+
+def arrived (cut : Nat) : Option Nat → Prop
+  | none => False
+  | some t => t ≤ cut
+
+instance (cut : Nat) (stamp : Option Nat) : Decidable (arrived cut stamp) := by
+  cases stamp <;> simp only [arrived] <;> infer_instance
+
+variable {law : Law}
+
+def read (fare : Bool) (cut : Nat) (h : History law) : Probe → Reading
+  | .wallet => .funds fare
+  | .message => .report (if arrived cut h.stamp then some h.carer else none)
+
+def guaranteed (law : Law) (cut : Nat) (c : Worker) : Prop :=
+  ∀ t, law c t → arrived cut t
+
+def identifies (law : Law) (cut : Nat) (fare : Bool) : Prop :=
+  Decodes (fun _ => True) (read (law := law) fare cut) (fun h => h.carer = .a)
+
+-- Changing the goal from "is a shift affordable?" to "who can leave?"
+-- can change the answer even when neither the wallet nor the job changes.
+theorem work_only (law : Law) (cut : Nat) :
+    Decodes (fun p => p = .wallet)
+      (fun w : Bool × History law => read w.1 cut w.2)
+      (fun w => w.1 = true) := by
+  exact ⟨fun log => log ⟨.wallet, rfl⟩ = .funds true, fun _ => by
+    simp [profile, read]⟩
+
+theorem silent_pair (cut : Nat) (fare : Bool)
+    (ha : ¬ guaranteed law cut .a) (hb : ¬ guaranteed law cut .b) :
+    ∃ x y : History law, x.carer = .a ∧ y.carer = .b ∧
+      ∀ p, read fare cut x p = read fare cut y p := by
+  have missed (c : Worker) (absent : ¬ guaranteed law cut c) :
+      ∃ t, law c t ∧ ¬ arrived cut t := by
+    obtain ⟨t, bad⟩ := Classical.not_forall.mp absent
+    exact ⟨t, Classical.byContradiction (fun h => bad (fun ht => False.elim (h ht))),
+      fun shown => bad (fun _ => shown)⟩
+  obtain ⟨s, hs, lateA⟩ := missed .a ha
+  obtain ⟨t, ht, lateB⟩ := missed .b hb
+  refine ⟨⟨.a,s,hs⟩, ⟨.b,t,ht⟩, rfl, rfl, ?_⟩
+  intro p
+  cases p <;> simp [read, lateA, lateB]
+
+-- Silence is informative if one carer *cannot* produce a silent log.
+theorem identifies_iff (cut : Nat) (fare : Bool) :
+    identifies law cut fare ↔ guaranteed law cut .a ∨ guaranteed law cut .b := by
+  rw [identifies, decodes_iff]
+  constructor
+  · intro enough
+    apply Classical.byContradiction
+    intro h
+    obtain ⟨x, y, hx, hy, same⟩ :=
+      silent_pair cut fare (mt Or.inl h) (mt Or.inr h)
+    have bad := (enough x y (fun p _ => same p)).mp hx
+    rw [hy] at bad
+    contradiction
+  · intro timely x y same
+    have eq := same .message trivial
+    by_cases sx : arrived cut x.stamp
+    · by_cases sy : arrived cut y.stamp
+      · simp [read, sx, sy] at eq
+        rw [eq]
+      · simp [read, sx, sy] at eq
+    · by_cases sy : arrived cut y.stamp
+      · simp [read, sx, sy] at eq
+      · have excludes (c : Worker) (g : guaranteed law cut c) :
+            x.carer ≠ c ∧ y.carer ≠ c :=
+          ⟨fun e => sx (g _ (e ▸ x.possible)), fun e => sy (g _ (e ▸ y.possible))⟩
+        rcases timely with a | b
+        · have h := excludes .a a
+          simp [h.1, h.2]
+        · have h := excludes .b b
+          cases ex : x.carer <;> cases ey : y.carer <;> simp_all
+
+-- A policy can adaptively query either probe any number of times.
+-- With exactly two workers the only safe dispatch is the other worker.
+def canDispatch (law : Law) (cut : Nat) (fare : Bool) : Prop :=
+  ∃ policy : Policy (fun _ : Probe => True) Reading Worker, ∀ h : History law,
+    fare = true ∧ evaluate (read fare cut) h policy = h.carer.other
+
+def send (silentCarer : Worker) : Policy (fun _ : Probe => True) Reading Worker :=
+  .ask .message trivial fun answer =>
+    match answer with
+    | .report (some c) => .stop c.other
+    | _ => .stop silentCarer.other
+
+theorem dispatch_iff (cut : Nat) (fare : Bool) (actual : History law) :
+    canDispatch law cut fare ↔ fare = true ∧ identifies law cut fare := by
+  rw [identifies_iff]
+  constructor
+  · rintro ⟨policy, ok⟩
+    refine ⟨(ok actual).1, ?_⟩
+    apply Classical.byContradiction
+    intro bad
+    obtain ⟨x, y, hx, hy, same⟩ :=
+      silent_pair cut fare (mt Or.inl bad) (mt Or.inr bad)
+    exact adaptive_obstruction (available := fun _ => True)
+      (read fare cut) (fun h => h.carer.other) x y (fun p _ => same p)
+      (by simp [hx, hy, Worker.other]) ⟨policy, fun h => (ok h).2⟩
+  · rintro ⟨paid, ha | hb⟩
+    · refine ⟨send .b, fun h => ⟨paid, ?_⟩⟩
+      rcases h with ⟨c, t, ht⟩
+      cases c
+      · simp [send, evaluate, read, ha t ht]
+      · by_cases seen : arrived cut t <;> simp [send, evaluate, read, seen]
+    · refine ⟨send .a, fun h => ⟨paid, ?_⟩⟩
+      rcases h with ⟨c, t, ht⟩
+      cases c
+      · by_cases seen : arrived cut t <;> simp [send, evaluate, read, seen]
+      · simp [send, evaluate, read, hb t ht]
+
+def bounded (last : Worker → Nat) : Law :=
+  fun c t => arrived (last c) t
+
+theorem sharp_deadline (last : Worker → Nat) (cut : Nat) (fare : Bool) :
+    identifies (bounded last) cut fare ↔ min (last .a) (last .b) ≤ cut := by
+  have bound (c : Worker) : guaranteed (bounded last) cut c ↔ last c ≤ cut := by
+    constructor
+    · intro h
+      exact h (some (last c)) (Nat.le_refl _)
+    · intro h t ht
+      cases t with
+      | none => exact ht
+      | some _ => exact Nat.le_trans ht h
+  rw [identifies_iff, bound, bound]
+  omega
+
+theorem omission_defeats_identification (cut : Nat) (fare : Bool)
+    (lost : ∀ c, law c none) : ¬ identifies law cut fare := by
+  rw [identifies_iff]
+  rintro (a | b)
+  · exact a none (lost .a)
+  · exact b none (lost .b)
+
+end Boundary.Care

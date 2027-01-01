@@ -35,6 +35,47 @@ remain separate tasks."""@en ;
                     obs:Predictions obs:Standards obs:EvidenceLimits) ;
     obs:nextExperiment obs:ReceiptStudy .
 
+obs:Study dcterms:hasPart obs:CareWindow .
+
+obs:CareWindow
+    dcterms:title "When does silence identify the person who must stay home?"@en ;
+    obs:source "proofs/Boundary.lean", "main.blood" ;
+    obs:theorem "Boundary.Care.identifies_iff", "Boundary.Care.sharp_deadline",
+        "Boundary.Care.dispatch_iff", "Boundary.Care.omission_defeats_identification" ;
+    obs:method """One worker can take a shift for one fare. First ask whether
+the shared wallet can pay. Then require the only authorised carer to stay
+home. Reports name the carer truthfully if delivered by the dispatch cutoff.
+Compare two histories with a funded wallet and no report, one per carer.
+The same work log now requires opposite dispatches."""@en ;
+    obs:result """If delivery is guaranteed within two ticks for A and five
+for B, silence at tick two identifies B. At tick one, either worker could
+be the carer. For upper bounds that admit each endpoint, the earlier bound
+is the exact identification threshold. If each carer can instead have a
+lost report, no finite cutoff suffices. Even a fully informative log cannot
+fund the shift when the wallet is empty."""@en ;
+    obs:commands """lean -DwarningAsError=true proofs/Boundary.lean
+lean --run audit/Dependencies.lean proofs/Boundary.lean
+blood test --engine vm -k "care deadline" --timeout 360""" ;
+    obs:expected """The Blood test enumerates 108 panels. Each worker’s last
+receipt tick and the cutoff vary independently from 0 through 2, with four
+choices of which workers may lose reports. Frames 10 and 01 identify A and B.
+Frame 00 is silence. Each pair of opposite silent histories contributes one
+decision conflict. The test checks the count and the reported witness."""@en ;
+    obs:timing """In temporal, run the two configurations separately with
+TLC. CareWindow.cfg drains all reports at the cutoff before dispatch.
+CareEarlyFails.cfg permits dispatch just before that delivery step.
+Require the first model to pass and the second to violate DispatchSafe.
+If A must care and A's bound and receipt are both zero, treating the
+initial silence as evidence can send A to work at tick zero."""@en ;
+    obs:models "temporal/CareWindow.tla", "temporal/CareWindow.cfg", "temporal/CareEarlyFails.cfg" ;
+    obs:replay """tlc -workers 1 -config CareWindow.cfg CareWindow.tla
+tlc -workers 1 -config CareEarlyFails.cfg CareWindow.tla""" ;
+    obs:limits """These are synthetic histories with a stable roster, exactly
+one carer, no false reports and a fixed cutoff. The model excludes stale
+authorisations, additional carers, fallback transport and changing the
+decision after commitment. Delivery guarantees require separate evidence.
+The Blood test checks a finite encoding, not equivalence with Lean."""@en .
+
 # Try the central result in two runs
 #
 # From the repository root with Blood 0.0.26 and its matching standard store
