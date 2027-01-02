@@ -501,6 +501,43 @@ obs:PriorArt obs:file "docs/prior-art.ttl" ;
 obs:Validation obs:file "docs/validation.ttl" ;
     rdfs:label "SHACL constraints on experimental claims in the laboratory graph"@en .
 
+# ## Theories and assumptions
+#
+# Full entries: THEORIES.md
+#
+# - T-01: Exact decodability of a yes/no or finite-valued question from observations requires that cases with identical observations always have identical answers, and this condition is sufficient
+# - T-02: Adaptive choice of probes cannot recover an answer that differs between two cases which agree on every accessible probe, so coverage of one domain gives no certificate for an unrestricted larger domain
+# - T-03: Following every reference returned by a seed instrument discovers exactly the instruments reachable from that seed once no reference is pending, if each report is complete and has no false references
+# - T-04: Deleting anonymous measurement coordinates one at a time while every tied pair of cases stays separated yields a set from which no single coordinate can be removed, but not necessarily the smallest such set
+# - T-05: An experiment that branches on intermediate meter readings, or that gains one added coupling operation, can measure hidden device bits that no fixed sequence of the original operations can measure
+# - T-06: Point measurements on a triangular integer grid with (d+1)(d+2)/2 sites are necessary and sufficient to identify a two-input integer response law whose difference order is known to be at most d (ten sites for order three)
+# - T-07: No finite set of point readings can certify a single polynomial response law when the degree is unrestricted, because a different polynomial matches every reading taken
+# - T-08: An inverse pressure-volume relation with an intercept fitted to the first 13 rows of Boyle's 1662 air table predicts the remaining 12 rows far better than a straight line
+# - T-09: Grouping action histories by identical readings after every continuation gives the smallest state representation that predicts all future experiments of a resettable deterministic system, up to renaming
+# - T-10: A known upper bound N on the number of states lets a finite set of reset experiments replace all continuations: two deterministic machines with at most N and M states that agree up to length N+M-2 agree forever
+# - T-11: Observed predictions can fix the predictive states of a controlled system while leaving its binary coordinates and its primitive operations non-unique
+# - T-12: A complete list of premise-free theorems does not identify the inference rules of a logic, because classical logic and the Logic of Paradox agree on all negation and disjunction theorems yet differ on what premises entail
+# - T-13: Complete knowledge of every consequence of a logic does not determine which minimal set of rules generated it
+# - T-14: Under a monotone justification property, the sufficient assumption sets are uniquely determined by tests only when every minimal success and every maximal failure has been observed
+# - T-15: Requiring a matching source countermodel for every rejected target conclusion, uniformly over all semantics, is equivalent over constructive reasoning to double negation elimination
+# - T-16: The minimum number of stored states for answering a question about n bits rises from 2 to 2^n when the question arrives after the bits are compressed instead of before
+# - T-17: An exact evidence-based list of the prerequisites of each situation exists if and only if every needed prerequisite is expressible and situations with the same evidence need the same prerequisites
+# - T-18: Among sentences of the form for all x there is y over one binary relation, any that has a nonempty model has one with at most four objects, and some require exactly four
+# - T-19: Premises that a one-object world satisfies cannot force a second object, and positive formulas over freely interpreted relations are all satisfied there
+# - T-20: No conclusion follows from the empty premise set in every consequence relation satisfying reflexivity, weakening, cut and substitution, so the existence of anything cannot be derived from structural rules alone
+# - T-21: A monotone rule system that derives a statement of its own reliability from premises true in a situation also admits a denial of that reliability there, so its positive self-endorsement cannot be the unique verdict
+# - T-22: If the correct standard of justification can vary independently of everything observed, then no record of choices, however complete or from however many observers, identifies that standard
+# - T-23: A complete record of choices over menus is explained by one ranking with ties exactly when it satisfies contraction and expansion consistency, which says nothing about whether that ranking is justified
+# - T-24: Zero detected misses in n independent audits of an unchanged population bounds the detectable miss rate below 1 - 0.05^(1/n) with one-sided 95 percent confidence
+# - T-25: A timely observation of the final seat allocation, independent of the application record, separates a correct booking confirmation from a false one that the confirmation-time reports cannot separate
+# - A-01: The set of cases is stipulated in advance and each case gives stable readings that are aligned to the right case
+# - A-02: Instrument reports and recorded trial results are complete and faithful about what they report
+# - A-03: The experimenter has a reliable reset, repeatable deterministic responses and a correct model of the allowed actions on an isolated system
+# - A-04: The simulated motion law depends only on the last two positions at unit time steps with exact integer readings
+# - A-05: The question asked and the intended correct answers are supplied from outside and are justified separately from the proofs
+# - A-06: The Lean checker, the surrounding metatheory and the Blood runtime are trusted, and the Blood programs are assumed to match the formal statements where no proof links them
+# - A-07: The temporal models assume a fair scheduler so that enabled investigation steps are eventually taken
+
 # Command reference
 #
 # Run each command from the repository root. See docs/laboratory.ttl for
